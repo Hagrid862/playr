@@ -185,7 +185,7 @@ describe('AuthController', () => {
   describe('forgot-password', () => {
     it('should execute ForgotPasswordCommand', async () => {
       const dto: ForgotPasswordRequestDto = { email: 'test@example.com' };
-      const expectedResult = { isEmailSent: true };
+      const expectedResult = { accepted: true };
       commandBus.execute.mockResolvedValue(expectedResult);
 
       const result = await controller.forgotPassword(dto);

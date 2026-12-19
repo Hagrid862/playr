@@ -359,6 +359,13 @@ export class RefreshTokenRepository {
     });
   }
 
+  async revokeAllByUserId(userId: string): Promise<void> {
+    await this.prisma.client.refreshToken.updateMany({
+      where: { session: { userId }, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+
   // ─────────────────────────────────────────────────────────────
   // DELETE
   // ─────────────────────────────────────────────────────────────

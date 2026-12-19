@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OtpCodeService } from '@/features/auth/services/otp-code.service';
 import { UserRepository } from '@/shared/repositories/user.repository';
 import { EmailAddressRepository } from '@/shared/repositories/email-address.repository';
+import { RefreshTokenRepository } from '@/shared/repositories/refresh-token.repository';
+import { SessionRepository } from '@/shared/repositories/session.repository';
+import { UnitOfWorkService } from '@/shared/services/unit-of-work.service';
 import { HashingService } from '@/shared/services/hashing.service';
 import { RecoverPasswordCommand } from '../impl/recover-password.command';
 import { RecoverPasswordHandler } from './recover-password.handler';
@@ -16,12 +19,19 @@ describe('RecoverPasswordHandler', () => {
   let userRepository: DeepMocked<UserRepository>;
   let emailAddressRepository: DeepMocked<EmailAddressRepository>;
   let hashingService: DeepMocked<HashingService>;
+  let refreshTokens: DeepMocked<RefreshTokenRepository>;
+  let sessions: DeepMocked<SessionRepository>;
+  let unitOfWork: DeepMocked<UnitOfWorkService>;
 
   beforeEach(async () => {
     otpCodeService = createMock<OtpCodeService>();
     userRepository = createMock<UserRepository>();
     emailAddressRepository = createMock<EmailAddressRepository>();
     hashingService = createMock<HashingService>();
+    refreshTokens = createMock<RefreshTokenRepository>();
+    sessions = createMock<SessionRepository>();
+    unitOfWork = createMock<UnitOfWorkService>();
+    unitOfWork.runInTransaction.mockImplementation((work) => work());
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -30,6 +40,9 @@ describe('RecoverPasswordHandler', () => {
         { provide: UserRepository, useValue: userRepository },
         { provide: EmailAddressRepository, useValue: emailAddressRepository },
         { provide: HashingService, useValue: hashingService },
+        { provide: RefreshTokenRepository, useValue: refreshTokens },
+        { provide: SessionRepository, useValue: sessions },
+        { provide: UnitOfWorkService, useValue: unitOfWork },
       ],
     }).compile();
 
@@ -52,104 +65,53 @@ describe('RecoverPasswordHandler', () => {
     };
     const command = new RecoverPasswordCommand(mockPayload);
 
-    it('should successfully recover password and return success', async () => {
-      // Arrange
-      const mockEmailObject = emailAddressBuilder({
-        email: 'test@example.com',
-      });
-      const mockUserObject = userBuilder({
-        id: 'user-id-123',
-      });
-      const hashedPassword = 'hashed-password';
+    const user = userBuilder();
+    const account = { ...emailAddressBuilder({ email: mockPayload.email, userId: user.id }), user };
 
-      emailAddressRepository.getByEmail.mockResolvedValue(mockEmailObject as any);
-      userRepository.getByEmail.mockResolvedValue(mockUserObject as any);
+    it('updates the password and revokes sessions and refresh tokens in one transaction', async () => {
+      emailAddressRepository.getPrimaryByEmailWithUser.mockResolvedValue(account);
       otpCodeService.verifyOTPCode.mockResolvedValue(true);
-      hashingService.hash.mockResolvedValue(hashedPassword);
-      userRepository.update.mockResolvedValue(mockUserObject as any);
+      hashingService.hash.mockResolvedValue('hashed-password');
+      userRepository.update.mockResolvedValue(user);
 
-      // Act
-      const result = await handler.execute(command);
+      await expect(handler.execute(command)).resolves.toEqual({ success: true });
 
-      // Assert
-      expect(emailAddressRepository.getByEmail).toHaveBeenCalledWith(mockPayload.email);
-      expect(userRepository.getByEmail).toHaveBeenCalledWith(mockPayload.email);
       expect(otpCodeService.verifyOTPCode).toHaveBeenCalledWith(
-        mockEmailObject,
+        account,
         mockPayload.otpCode,
         'passwordReset',
       );
-      expect(hashingService.hash).toHaveBeenCalledWith(mockPayload.newPassword);
-      expect(userRepository.update).toHaveBeenCalledWith(mockUserObject.id, {
-        password: hashedPassword,
-      });
-      expect(result).toEqual({ success: true });
+      expect(unitOfWork.runInTransaction).toHaveBeenCalledTimes(1);
+      expect(userRepository.update).toHaveBeenCalledWith(user.id, { password: 'hashed-password' });
+      expect(sessions.revokeAllByUserId).toHaveBeenCalledWith(user.id);
+      expect(refreshTokens.revokeAllByUserId).toHaveBeenCalledWith(user.id);
     });
 
-    it('should return success false if email is not found', async () => {
-      // Arrange
-      emailAddressRepository.getByEmail.mockResolvedValue(null);
-
-      // Act
-      const result = await handler.execute(command);
-
-      // Assert
-      expect(result).toEqual({ success: false });
-      expect(userRepository.getByEmail).not.toHaveBeenCalled();
-    });
-
-    it('should return success false if user is not found', async () => {
-      // Arrange
-      const mockEmailObject = emailAddressBuilder({
-        email: 'test@example.com',
-      });
-      emailAddressRepository.getByEmail.mockResolvedValue(mockEmailObject as any);
-      userRepository.getByEmail.mockResolvedValue(null);
-
-      // Act
-      const result = await handler.execute(command);
-
-      // Assert
-      expect(result).toEqual({ success: false });
-      expect(otpCodeService.verifyOTPCode).not.toHaveBeenCalled();
-    });
-
-    it('should throw BadRequestException if OTP code is invalid', async () => {
-      // Arrange
-      const mockEmailObject = emailAddressBuilder({
-        email: 'test@example.com',
-      });
-      const mockUserObject = userBuilder();
-      emailAddressRepository.getByEmail.mockResolvedValue(mockEmailObject as any);
-      userRepository.getByEmail.mockResolvedValue(mockUserObject as any);
+    it.each([
+      ['missing account', null],
+      ['invalid code', account],
+    ] as const)('rejects a reset for %s with the same error', async (_, result) => {
+      emailAddressRepository.getPrimaryByEmailWithUser.mockResolvedValue(result);
       otpCodeService.verifyOTPCode.mockResolvedValue(false);
 
-      // Act & Assert
-      await expect(handler.execute(command)).rejects.toThrow(BadRequestException);
-      await expect(handler.execute(command)).rejects.toThrow('Invalid or expired OTP code');
-      expect(hashingService.hash).not.toHaveBeenCalled();
-      expect(userRepository.update).not.toHaveBeenCalled();
+      await expect(handler.execute(command)).rejects.toEqual(
+        new BadRequestException('Invalid or expired OTP code'),
+      );
+      expect(unitOfWork.runInTransaction).not.toHaveBeenCalled();
     });
 
-    it('should throw InternalServerErrorException if password update fails', async () => {
-      // Arrange
-      const mockEmailObject = emailAddressBuilder({
-        email: 'test@example.com',
-      });
-      const mockUserObject = userBuilder({
-        id: 'user-id-123',
-      });
-      const hashedPassword = 'hashed-password';
-
-      emailAddressRepository.getByEmail.mockResolvedValue(mockEmailObject as any);
-      userRepository.getByEmail.mockResolvedValue(mockUserObject as any);
+    it('reports a write failure without exposing the database error', async () => {
+      emailAddressRepository.getPrimaryByEmailWithUser.mockResolvedValue(account);
       otpCodeService.verifyOTPCode.mockResolvedValue(true);
-      hashingService.hash.mockResolvedValue(hashedPassword);
+      hashingService.hash.mockResolvedValue('hashed-password');
       userRepository.update.mockRejectedValue(new Error('Database error'));
 
-      // Act & Assert
-      await expect(handler.execute(command)).rejects.toThrow(InternalServerErrorException);
-      await expect(handler.execute(command)).rejects.toThrow('Failed to update user password');
+      await expect(handler.execute(command)).rejects.toMatchObject({
+        constructor: InternalServerErrorException,
+        message: 'Failed to reset password',
+      });
+      expect(sessions.revokeAllByUserId).not.toHaveBeenCalled();
+      expect(refreshTokens.revokeAllByUserId).not.toHaveBeenCalled();
     });
   });
 });

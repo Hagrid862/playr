@@ -1,6 +1,5 @@
-import { InternalServerErrorException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { emailAddressBuilder } from '@repo/testing/builders';
+import { emailAddressBuilder, userBuilder } from '@repo/testing/builders';
 import { createMock, DeepMocked } from '@repo/testing/nestjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EmailAddressRepository } from '@/shared/repositories/email-address.repository';
@@ -40,50 +39,31 @@ describe('ForgotPasswordHandler', () => {
     const mockPayload = { email: 'test@example.com' };
     const command = new ForgotPasswordCommand(mockPayload);
 
-    it('should successfully send password reset email and return isEmailSent', async () => {
-      // Arrange
-      const mockEmailObject = emailAddressBuilder({
-        email: 'test@example.com',
-      });
-      emailAddressRepository.getByEmail.mockResolvedValue(mockEmailObject as any);
-      emailAuthService.beginOtpVerificationViaEmail.mockResolvedValue(true);
+    const account = { ...emailAddressBuilder(mockPayload), user: userBuilder() };
 
-      // Act
-      const result = await handler.execute(command);
+    it.each([true, false])('accepts known email regardless of delivery result %s', async (sent) => {
+      emailAddressRepository.getPrimaryByEmailWithUser.mockResolvedValue(account);
+      emailAuthService.beginOtpVerificationViaEmail.mockResolvedValue(sent);
 
-      // Assert
-      expect(emailAddressRepository.getByEmail).toHaveBeenCalledWith(mockPayload.email);
+      await expect(handler.execute(command)).resolves.toEqual({ accepted: true });
       expect(emailAuthService.beginOtpVerificationViaEmail).toHaveBeenCalledWith(
-        mockEmailObject,
+        account,
         'passwordReset',
       );
-      expect(result).toEqual({ isEmailSent: true });
     });
 
-    it('should return isEmailSent false if email is not found', async () => {
-      // Arrange
-      emailAddressRepository.getByEmail.mockResolvedValue(null);
+    it('accepts an unknown address', async () => {
+      emailAddressRepository.getPrimaryByEmailWithUser.mockResolvedValue(null);
 
-      // Act
-      const result = await handler.execute(command);
-
-      // Assert
-      expect(result).toEqual({ isEmailSent: false });
+      await expect(handler.execute(command)).resolves.toEqual({ accepted: true });
+      expect(emailAuthService.beginOtpVerificationViaEmail).not.toHaveBeenCalled();
     });
 
-    it('should throw BadRequestException if sending email fails', async () => {
-      // Arrange
-      const mockEmailObject = emailAddressBuilder({
-        email: 'test@example.com',
-      });
-      emailAddressRepository.getByEmail.mockResolvedValue(mockEmailObject as any);
-      emailAuthService.beginOtpVerificationViaEmail.mockResolvedValue(false);
+    it('accepts the request when the email lookup fails', async () => {
+      emailAddressRepository.getPrimaryByEmailWithUser.mockRejectedValue(new Error('DB error'));
 
-      // Act &Assert
-      await expect(handler.execute(command)).rejects.toThrow(InternalServerErrorException);
-      await expect(handler.execute(command)).rejects.toThrow(
-        'Failed to send email for password retrieval',
-      );
+      await expect(handler.execute(command)).resolves.toEqual({ accepted: true });
+      expect(emailAuthService.beginOtpVerificationViaEmail).not.toHaveBeenCalled();
     });
   });
 });
