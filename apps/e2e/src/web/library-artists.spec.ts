@@ -66,14 +66,14 @@ test.describe("Library Artist CRUD Workflow", () => {
     await page.close();
   });
 
-  // ─── Prerequisites: Library & Private Profile ───────────────────
+  // ─── Prerequisites: Library ─────────────────────────────────────
 
   test("should create a library", async () => {
     await page.goto("/app/library/overview");
 
-    const libraryCreatedState = page.getByText("Your Private Library");
+    const libraryCreatedState = page.getByText("Your Library");
     const libraryNotCreatedState = page.getByText(
-      "You don't have a private library yet",
+      "You don't have a library yet",
     );
 
     await expect(libraryCreatedState.or(libraryNotCreatedState)).toBeVisible();
@@ -81,27 +81,6 @@ test.describe("Library Artist CRUD Workflow", () => {
     if (await libraryNotCreatedState.isVisible()) {
       await page.getByRole("button", { name: "Create Library" }).click();
       await expect(libraryCreatedState).toBeVisible({ timeout: 30000 });
-    }
-  });
-
-  test("should create a private profile", async () => {
-    await page.goto("/app/library/overview/private");
-
-    const lockedState = page.getByText("Private Library Locked");
-    const contentState = page.getByText(
-      "No content in your private library yet",
-    );
-
-    // Wait for either state to load
-    await expect(lockedState.or(contentState)).toBeVisible({ timeout: 10000 });
-
-    if (await lockedState.isVisible()) {
-      await page
-        .getByRole("button", { name: /Create Private Profile/ })
-        .last()
-        .click();
-      // Wait for the profile to be created and the locked state to disappear
-      await expect(lockedState).not.toBeVisible({ timeout: 15000 });
     }
   });
 

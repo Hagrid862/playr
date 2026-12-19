@@ -39,7 +39,7 @@ export class DashboardPage {
       .getByText("Just a sec...")
       .waitFor({ state: "visible", timeout: 2000 })
       .catch(() => {});
-    await expect(this.page.getByText("Your Private Library")).toBeVisible({
+    await expect(this.page.getByText("Your Library")).toBeVisible({
       timeout: 15000,
     });
   }
