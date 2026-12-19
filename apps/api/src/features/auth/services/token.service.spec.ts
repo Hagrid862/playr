@@ -13,6 +13,8 @@ import { PrismaService } from '../../../shared/services/prisma.service';
 import { UnitOfWorkService } from '../../../shared/services/unit-of-work.service';
 import { TokenService } from './token.service';
 
+const hashed = (t: string) => TokenService.hashRefreshToken(t);
+
 describe('TokenService', () => {
   let service: TokenService;
   let jwtService: DeepMocked<JwtService>;
@@ -85,9 +87,12 @@ describe('TokenService', () => {
       expect(sessionRepository.create).toHaveBeenCalled();
       expect(jwtService.signAsync).toHaveBeenCalledTimes(2);
       expect(refreshTokenRepository.create).toHaveBeenCalledWith({
-        token: 'mock-token',
+        token: hashed('mock-token'),
         session: { connect: { id: 'new-session-id' } },
       });
+      expect(sessionRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ expiresAt: expect.any(Date) }),
+      );
       expect(result).toEqual({
         accessToken: 'mock-token',
         refreshToken: 'mock-token',
@@ -105,9 +110,9 @@ describe('TokenService', () => {
 
       // Assert
       expect(sessionRepository.create).not.toHaveBeenCalled();
-      expect(refreshTokenRepository.revokeByToken).toHaveBeenCalledWith(oldToken);
+      expect(refreshTokenRepository.revokeByToken).toHaveBeenCalledWith(hashed(oldToken));
       expect(refreshTokenRepository.create).toHaveBeenCalledWith({
-        token: 'new-token',
+        token: hashed('new-token'),
         session: { connect: { id: sessionId } },
       });
     });
@@ -273,6 +278,35 @@ describe('TokenService', () => {
       jwtService.verifyAsync.mockRejectedValue(new UnauthorizedException('Specific reason'));
 
       await expect(service.verifyAccessToken(mockToken)).rejects.toThrow('Specific reason');
+    });
+  });
+
+  describe('hashRefreshToken', () => {
+    it('is deterministic, hex and never equals the input', () => {
+      const h = TokenService.hashRefreshToken('abc');
+      expect(h).toBe(TokenService.hashRefreshToken('abc'));
+      expect(h).toMatch(/^[0-9a-f]{64}$/);
+      expect(h).not.toBe('abc');
+    });
+  });
+
+  describe('session expiry', () => {
+    it('rejects refresh when the session has expired', async () => {
+      jwtService.verifyAsync.mockResolvedValue({ sub: 'user-123', sessionId: 'session-123' });
+      refreshTokenRepository.getByToken.mockResolvedValue(refreshTokenBuilder({ revokedAt: null }));
+      sessionRepository.getById.mockResolvedValue(
+        sessionBuilder({ userId: 'user-123', expiresAt: new Date(Date.now() - 1000) }),
+      );
+      await expect(service.verifyRefreshToken('t')).rejects.toThrow('Session expired');
+    });
+
+    it('rejects authorization when the session has expired', async () => {
+      sessionRepository.getById.mockResolvedValue(
+        sessionBuilder({ userId: 'user-123', expiresAt: new Date(Date.now() - 1000) }),
+      );
+      await expect(
+        service.toAuthenticatedUser({ sub: 'user-123', sessionId: 'session-123' } as JwtPayload),
+      ).rejects.toThrow('Session expired');
     });
   });
 

@@ -2,9 +2,10 @@ import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nes
 import { ConfigService } from '@nestjs/config';
 import { Response as ExpressResponse } from 'express';
 import { map } from 'rxjs/operators';
+import { parseDurationMs } from '@/common/utils/duration.util';
 import {
   REFRESH_TOKEN_COOKIE_NAME,
-  REFRESH_TOKEN_COOKIE_OPTIONS,
+  getRefreshTokenCookieOptions,
 } from '../constants/cookie.constants';
 
 @Injectable()
@@ -20,7 +21,9 @@ export class RefreshTokenInterceptor implements NestInterceptor {
           const { refreshToken, ...rest } = data;
 
           response.cookie(REFRESH_TOKEN_COOKIE_NAME, refreshToken, {
-            ...REFRESH_TOKEN_COOKIE_OPTIONS,
+            ...getRefreshTokenCookieOptions(
+              parseDurationMs(this.config.getOrThrow<string>('JWT_REFRESH_EXPIRES_IN')),
+            ),
             secure: this.config.get('NODE_ENV') === 'production',
           });
 
