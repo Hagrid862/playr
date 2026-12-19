@@ -1,7 +1,7 @@
 import type { ZodUser } from '@repo/contracts';
 import { userBuilder } from '@repo/testing/builders';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useAuthStore } from './auth.store';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { restoreSessionFromCookie, useAuthStore } from './auth.store';
 
 vi.mock('./idb-storage', () => ({
   idbStorage: {
@@ -73,5 +73,40 @@ describe('auth.store', () => {
     expect(state.isAuthenticated).toBe(false);
     expect(mockClearLibrary).toHaveBeenCalledTimes(1);
     expect(mockResetForLogout).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('restoreSessionFromCookie', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('stores the refreshed access token in memory only', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue({
+          ok: true,
+          status: 200,
+          json: async () => ({ data: { accessToken: 'fresh' } }),
+        }),
+    );
+    await restoreSessionFromCookie();
+    expect(useAuthStore.getState().accessToken).toBe('fresh');
+  });
+
+  it('signs out when the refresh cookie is rejected', async () => {
+    useAuthStore.setState({ isAuthenticated: true, user: { id: 'u' } as never });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401 }));
+    await restoreSessionFromCookie();
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+  });
+
+  it('keeps the session when the API is unreachable', async () => {
+    useAuthStore.setState({ isAuthenticated: true, user: { id: 'u' } as never });
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    await restoreSessionFromCookie();
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
   });
 });
