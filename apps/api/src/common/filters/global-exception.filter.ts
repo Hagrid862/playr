@@ -1,5 +1,6 @@
 import {
   ArgumentsHost,
+  BadRequestException,
   Catch,
   ExceptionFilter,
   HttpException,
@@ -20,7 +21,12 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
   constructor(private readonly config: ConfigService) {}
 
-  catch(exception: unknown, host: ArgumentsHost) {
+  catch(rawException: unknown, host: ArgumentsHost) {
+    // Multer 2.5 changed an error message that Nest uses to map upload errors to 400.
+    const exception =
+      rawException instanceof Error && rawException.name === 'MulterError'
+        ? new BadRequestException(rawException.message)
+        : rawException;
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();

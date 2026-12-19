@@ -25,10 +25,12 @@ vi.mock('@repo/contracts', async () => {
   const actual = await vi.importActual<typeof import('@repo/contracts')>('@repo/contracts');
   return {
     ...actual,
-    CreateLibraryTrackRequestSchema: {
-      ...actual.CreateLibraryTrackRequestSchema,
-      safeParse: vi.fn().mockImplementation(actual.CreateLibraryTrackRequestSchema.safeParse),
-    },
+    CreateLibraryTrackRequestSchema: Object.assign(
+      Object.create(actual.CreateLibraryTrackRequestSchema),
+      {
+        safeParse: vi.fn().mockImplementation(actual.CreateLibraryTrackRequestSchema.safeParse),
+      },
+    ),
   };
 });
 
