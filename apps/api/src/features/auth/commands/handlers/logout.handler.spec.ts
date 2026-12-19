@@ -4,22 +4,27 @@ import { LogoutCommand } from '../impl/logout.command';
 import { SessionRepository } from '../../../../shared/repositories/session.repository';
 import { RefreshTokenRepository } from '../../../../shared/repositories/refresh-token.repository';
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import { EventBus } from '@nestjs/cqrs';
+import { SessionRevokedEvent } from '../../events/session-revoked.event';
 import { createMock, DeepMocked } from '@repo/testing/nestjs';
 
 describe('LogoutHandler', () => {
   let handler: LogoutHandler;
   let sessionRepository: DeepMocked<SessionRepository>;
   let refreshTokenRepository: DeepMocked<RefreshTokenRepository>;
+  let eventBus: DeepMocked<EventBus>;
 
   beforeEach(async () => {
     sessionRepository = createMock<SessionRepository>();
     refreshTokenRepository = createMock<RefreshTokenRepository>();
+    eventBus = createMock<EventBus>();
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         LogoutHandler,
         { provide: SessionRepository, useValue: sessionRepository },
         { provide: RefreshTokenRepository, useValue: refreshTokenRepository },
+        { provide: EventBus, useValue: eventBus },
       ],
     }).compile();
 
@@ -35,6 +40,11 @@ describe('LogoutHandler', () => {
   });
 
   describe('execute', () => {
+    it('publishes SessionRevokedEvent so live sockets are closed', async () => {
+      await handler.execute(new LogoutCommand('sid'));
+      expect(eventBus.publish).toHaveBeenCalledWith(new SessionRevokedEvent('sid'));
+    });
+
     it('should revoke session and all refresh tokens for that session', async () => {
       // Arrange
       const sessionId = 'session-id-123';

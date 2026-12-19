@@ -19,6 +19,7 @@ import { SetShuffleStateHandler } from './commands/handlers/set-shuffle-state.ha
 import { SetTrackStateHandler } from './commands/handlers/set-track-state.handler';
 import { SetVolumeLevelStateHandler } from './commands/handlers/set-volume-level.handler';
 import { ShuffleQueueHandler } from './commands/handlers/shuffle-queue.handler';
+import { SessionRevokedHandler } from './events/session-revoked.handler';
 import { PlaybackGateway } from './playback.gateway';
 import { GetPlaybackStateHandler } from './queries/handlers/get-playback-state.handler';
 import { GetQueueStateHandler } from './queries/handlers/get-queue-state.handler';
@@ -61,6 +62,7 @@ export const CommandHandlers = [
     PlaybackLibraryFlagsService,
     PlaybackStatePersistenceService,
     PlaybackGateway,
+    SessionRevokedHandler,
     {
       provide: PLAYBACK_REDIS,
       useFactory: (redisProvider: RedisProvider) => redisProvider.client,
