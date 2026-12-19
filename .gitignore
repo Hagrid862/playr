@@ -49,3 +49,5 @@ apps/api/src/metadata.ts
 .idea/
 .vscode/**/*
 !.vscode/tasks.json
+# graphify
+graphify-out/
