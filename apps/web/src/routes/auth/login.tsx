@@ -1,10 +1,9 @@
 import { LoginForm } from '@/components/auth/LoginForm';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { AuthCard, AuthPage } from '@/components/auth/AuthCard';
 import { useLogin } from '@/hooks/api/auth';
 import { useLoginForm } from '@/hooks/forms/useLoginForm';
 import { useAuthStore } from '@/stores/auth.store';
-import { ArrowLeftIcon } from '@phosphor-icons/react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { SyntheticEvent } from 'react';
 import { toast } from 'sonner';
@@ -49,39 +48,28 @@ export function RouteComponent() {
   };
 
   return (
-    <div className="flex min-h-screen w-full justify-center bg-background relative">
-      <div className="absolute top-4 left-4 md:top-8 md:left-8">
-        <Button variant="ghost" size="icon" asChild className="h-10 w-10">
-          <Link to="/app">
-            <ArrowLeftIcon size={24} />
-          </Link>
-        </Button>
-      </div>
-      <div className="flex w-full max-w-480 flex-col items-center justify-center p-4">
-        <Card className="w-full max-w-sm">
-          <CardHeader>
-            <CardTitle className="text-2xl">Login to your account</CardTitle>
-            <CardDescription className="py-2">
-              Welcome back! Please enter your credentials to access your account.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <LoginForm
-              formData={formData}
-              isLoading={isLoading}
-              isValid={isFormValid}
-              onSubmit={onSubmit}
-              onChange={handleChange}
-              onBlur={handleBlur}
-              getFieldError={getFieldError}
-            />
-          </CardContent>
-          {/* Footer is handled inside LoginForm for button, specific link for register below */}
-        </Card>
-        <Button asChild variant="link" color="primary" className="w-full mt-4">
+    <AuthPage
+      showBackLink
+      below={
+        <Button asChild variant="link" color="primary">
           <Link to="/auth/register">Don&apos;t have an account? Sign up!</Link>
         </Button>
-      </div>
-    </div>
+      }
+    >
+      <AuthCard
+        title="Login to your account"
+        description="Welcome back! Please enter your credentials to access your account."
+      >
+        <LoginForm
+          formData={formData}
+          isLoading={isLoading}
+          isValid={isFormValid}
+          onSubmit={onSubmit}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          getFieldError={getFieldError}
+        />
+      </AuthCard>
+    </AuthPage>
   );
 }

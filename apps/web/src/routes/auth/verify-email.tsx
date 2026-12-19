@@ -5,7 +5,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { useVerifyEmailForm } from '@/hooks/forms/useVerifyEmailForm';
 import { VerifyEmailForm } from '@/components/auth/VerifyEmailForm';
 import { z } from 'zod';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { AuthCard, AuthPage } from '@/components/auth/AuthCard';
 import { useResendTimer } from '@/hooks/use-resend-timer';
 import { ApiError } from '@/lib/api-error';
 import { SignOutIcon } from '@phosphor-icons/react';
@@ -105,62 +105,61 @@ export function RouteComponent() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen w-full items-center justify-center bg-background">
-      <Card className="mx-auto max-w-md">
-        <CardHeader>
-          <CardTitle className="text-2xl">Verify your Email</CardTitle>
-          <CardDescription className="py-2">
+    <AuthPage>
+      <AuthCard
+        title="Verify your Email"
+        description={
+          <>
             Enter the verification code we sent to your email address:{' '}
             <span className="font-medium text-foreground">{formData.email}</span>.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-6">
-          <VerifyEmailForm
-            formData={formData}
-            isValid={isFormValid}
-            isVerifyEmailLoading={verifyEmailIsLoading}
-            onSubmit={onSubmit}
-            onChange={handleChange}
-            onBlur={handleBlur}
-            getFieldError={getFieldError}
-            onResend={onResendEmail}
-            isResendLoading={resendEmailVerificationCodeIsLoading}
-            resendTimer={resendTimer}
-          />
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                type="button"
-                disabled={verifyEmailIsLoading}
-                className="flex items-center justify-center gap-1 text-muted-foreground hover:text-primary"
-              >
+          </>
+        }
+      >
+        <VerifyEmailForm
+          formData={formData}
+          isValid={isFormValid}
+          isVerifyEmailLoading={verifyEmailIsLoading}
+          onSubmit={onSubmit}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          getFieldError={getFieldError}
+          onResend={onResendEmail}
+          isResendLoading={resendEmailVerificationCodeIsLoading}
+          resendTimer={resendTimer}
+        />
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              type="button"
+              disabled={verifyEmailIsLoading}
+              className="flex items-center justify-center gap-1 text-muted-foreground hover:text-primary"
+            >
+              <SignOutIcon />
+              <span>Log out</span>
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Logging out will reset your email verification progress. You&apos;ll need to verify
+                your email again when you sign back in.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogAction onClick={handleLogout} variant="outline" size="sm">
                 <SignOutIcon />
                 <span>Log out</span>
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Logging out will reset your email verification progress. You&apos;ll need to
-                  verify your email again when you sign back in.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogAction onClick={handleLogout} variant="outline" size="sm">
-                  <SignOutIcon />
-                  <span>Log out</span>
-                </AlertDialogAction>
-                <AlertDialogCancel variant="default" size="sm">
-                  Cancel
-                </AlertDialogCancel>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </CardContent>
-      </Card>
-    </div>
+              </AlertDialogAction>
+              <AlertDialogCancel variant="default" size="sm">
+                Cancel
+              </AlertDialogCancel>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </AuthCard>
+    </AuthPage>
   );
 }
