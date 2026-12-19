@@ -69,4 +69,25 @@ describe('LoginForm', () => {
       expect(mockProps.onSubmit).toHaveBeenCalled();
     }
   });
+
+  it('focuses the email field on mount', async () => {
+    customRenderWithRouter(<LoginForm {...mockProps} />);
+    expect(await screen.findByLabelText(/email/i)).toHaveFocus();
+  });
+
+  it('renders "Forgot your password?" as a single focusable link', async () => {
+    customRenderWithRouter(<LoginForm {...mockProps} />);
+    const link = await screen.findByRole('link', { name: /forgot your password/i });
+    expect(link).toHaveAttribute('href', '/auth/forgot-password');
+    expect(screen.queryByRole('button', { name: /forgot your password/i })).not.toBeInTheDocument();
+  });
+
+  it('sets autocomplete hints for password managers', async () => {
+    customRenderWithRouter(<LoginForm {...mockProps} />);
+    expect(await screen.findByLabelText(/email/i)).toHaveAttribute('autocomplete', 'email');
+    expect(await screen.findByLabelText(/password/i)).toHaveAttribute(
+      'autocomplete',
+      'current-password',
+    );
+  });
 });

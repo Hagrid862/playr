@@ -41,6 +41,8 @@ export function RegisterForm({
     <form id={id} className="flex flex-col gap-2" onSubmit={onSubmit}>
       <TextField
         label="Username"
+        autoComplete="username"
+        autoFocus
         placeholder="johndoe"
         value={formData.username}
         error={getFieldError('username')}
@@ -48,9 +50,10 @@ export function RegisterForm({
         onBlur={() => onBlur('username')}
       />
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <TextField
           label="First name"
+          autoComplete="given-name"
           placeholder="John"
           value={formData.firstName}
           error={getFieldError('firstName')}
@@ -59,6 +62,7 @@ export function RegisterForm({
         />
         <TextField
           label="Last name"
+          autoComplete="family-name"
           placeholder="Doe"
           value={formData.lastName}
           error={getFieldError('lastName')}
@@ -67,7 +71,7 @@ export function RegisterForm({
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <DatePickerField
           label="Birth date"
           value={formData.birthDate}
@@ -88,6 +92,7 @@ export function RegisterForm({
       <TextField
         label="Email"
         type="email"
+        autoComplete="email"
         placeholder="john@example.com"
         value={formData.email}
         error={getFieldError('email')}
@@ -118,6 +123,7 @@ export function RegisterForm({
       <TextField
         label="Confirm password"
         type="password"
+        autoComplete="new-password"
         placeholder="••••••••"
         value={formData.confirmPassword}
         error={getFieldError('confirmPassword')}

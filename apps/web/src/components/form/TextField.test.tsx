@@ -73,4 +73,30 @@ describe('TextField', () => {
       expect(input).toHaveClass('border-destructive');
     });
   });
+
+  describe('accessibility', () => {
+    it('links the error message to the input', () => {
+      customRender(<TextField {...getDefaultProps()} error="Username is required" />);
+
+      const input = screen.getByLabelText('Username');
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(input).toHaveAccessibleDescription('Username is required');
+    });
+
+    it('does not mark a valid input as invalid', () => {
+      customRender(<TextField {...getDefaultProps()} />);
+
+      const input = screen.getByLabelText('Username');
+      expect(input).toHaveAttribute('aria-invalid', 'false');
+      expect(input).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('passes autocomplete and autofocus to the input', () => {
+      customRender(<TextField {...getDefaultProps()} autoComplete="username" autoFocus />);
+
+      const input = screen.getByLabelText('Username');
+      expect(input).toHaveAttribute('autocomplete', 'username');
+      expect(input).toHaveFocus();
+    });
+  });
 });

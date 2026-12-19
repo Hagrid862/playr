@@ -1,5 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { VerifyEmailForm } from './VerifyEmailForm';
+import { InputOTP } from '@/components/ui/input-otp';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Mock the InputOTP component to prevent window-related errors during tests
@@ -117,5 +118,13 @@ describe('VerifyEmailForm', () => {
   it('should disable verify button when isValid is false', () => {
     render(<VerifyEmailForm {...defaultProps} isValid={false} />);
     expect(screen.getByRole('button', { name: /verify/i })).toBeDisabled();
+  });
+
+  it('focuses the code input on mount', () => {
+    render(<VerifyEmailForm {...defaultProps} />);
+    expect(vi.mocked(InputOTP)).toHaveBeenCalledWith(
+      expect.objectContaining({ autoFocus: true }),
+      undefined,
+    );
   });
 });

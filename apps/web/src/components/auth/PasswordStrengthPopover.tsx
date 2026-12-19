@@ -67,6 +67,8 @@ export function PasswordStrengthPopover({
         <Input
           id={id}
           type="password"
+          autoComplete="new-password"
+          aria-invalid={hasError}
           placeholder="••••••••"
           value={value}
           onChange={(e) => onChange(e.target.value)}

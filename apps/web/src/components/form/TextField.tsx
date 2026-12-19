@@ -11,6 +11,8 @@ interface TextFieldProps {
   onChange: (value: string) => void;
   onBlur: () => void;
   className?: string;
+  autoComplete?: string;
+  autoFocus?: boolean;
 }
 
 export function TextField({
@@ -22,8 +24,11 @@ export function TextField({
   onChange,
   onBlur,
   className,
+  autoComplete,
+  autoFocus,
 }: TextFieldProps) {
   const id = useId();
+  const errorId = `${id}-error`;
   return (
     <Field data-invalid={!!error} className={className}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -35,10 +40,14 @@ export function TextField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onBlur={onBlur}
+          autoComplete={autoComplete}
+          autoFocus={autoFocus}
+          aria-invalid={!!error}
+          aria-describedby={error ? errorId : undefined}
           className={error ? 'border-destructive focus-visible:ring-destructive/50' : ''}
         />
       </FieldContent>
-      {error && <FieldError>{error}</FieldError>}
+      {error && <FieldError id={errorId}>{error}</FieldError>}
     </Field>
   );
 }

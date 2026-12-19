@@ -151,8 +151,10 @@ export function RouteComponent() {
           description={
             <>
               If an account exists for{' '}
-              <span className="font-medium text-foreground">{recoverPasswordFormData.email}</span>,
-              we sent it a reset code. Enter the code and choose a new password.
+              <span className="font-medium text-foreground break-all">
+                {recoverPasswordFormData.email}
+              </span>
+              , we sent it a reset code. Enter the code and choose a new password.
             </>
           }
         >

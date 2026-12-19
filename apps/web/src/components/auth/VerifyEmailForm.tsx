@@ -43,6 +43,7 @@ export function VerifyEmailForm({
           <InputOTP
             maxLength={8}
             id="otp-verification"
+            autoFocus
             required
             inputMode="numeric"
             pattern={REGEXP_ONLY_DIGITS}
@@ -51,7 +52,7 @@ export function VerifyEmailForm({
             onBlur={() => onBlur('otpCode')}
             disabled={isVerifyEmailLoading}
           >
-            <InputOTPGroup className="gap-1 *:data-[slot=input-otp-slot]:h-12 *:data-[slot=input-otp-slot]:w-10 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border *:data-[slot=input-otp-slot]:text-xl">
+            <InputOTPGroup className="gap-1 *:data-[slot=input-otp-slot]:h-10 *:data-[slot=input-otp-slot]:w-8 sm:*:data-[slot=input-otp-slot]:h-12 sm:*:data-[slot=input-otp-slot]:w-10 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border *:data-[slot=input-otp-slot]:text-xl">
               <InputOTPSlot index={0} />
               <InputOTPSlot index={1} />
               <InputOTPSlot index={2} />

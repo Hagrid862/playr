@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { RecoverPasswordForm } from './RecoverPasswordForm';
+import { InputOTP } from '@/components/ui/input-otp';
 
 vi.mock('@phosphor-icons/react', () => ({
   CircleNotchIcon: vi.fn((props: React.SVGProps<SVGSVGElement>) => (
@@ -312,5 +313,13 @@ describe('RecoverPasswordForm', () => {
       />,
     );
     expect(screen.getByRole('button', { name: /resend code/i })).toBeDisabled();
+  });
+
+  it('focuses the code input on mount', () => {
+    render(<RecoverPasswordForm {...defaultProps} />);
+    expect(vi.mocked(InputOTP)).toHaveBeenCalledWith(
+      expect.objectContaining({ autoFocus: true }),
+      undefined,
+    );
   });
 });

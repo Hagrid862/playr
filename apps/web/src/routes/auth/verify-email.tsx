@@ -113,7 +113,7 @@ export function RouteComponent() {
         description={
           <>
             Enter the code we sent to{' '}
-            <span className="font-medium text-foreground">{formData.email}</span>.
+            <span className="font-medium text-foreground break-all">{formData.email}</span>.
           </>
         }
       >

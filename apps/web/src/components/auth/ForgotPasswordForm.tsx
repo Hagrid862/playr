@@ -36,6 +36,10 @@ export function ForgotPasswordForm({
         <Input
           id="email"
           type="email"
+          autoComplete="email"
+          autoFocus
+          aria-invalid={!!emailError}
+          aria-describedby={emailError ? 'email-error' : undefined}
           placeholder="john@example.com"
           value={formData.email}
           onChange={(e) => onChange('email', e.target.value)}
@@ -43,7 +47,7 @@ export function ForgotPasswordForm({
           disabled={isLoading}
           required
         />
-        {emailError && <FieldError>{emailError}</FieldError>}
+        {emailError && <FieldError id="email-error">{emailError}</FieldError>}
       </Field>
       <Button
         type="submit"
