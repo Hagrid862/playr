@@ -84,13 +84,11 @@ describe('restoreSessionFromCookie', () => {
   it('stores the refreshed access token in memory only', async () => {
     vi.stubGlobal(
       'fetch',
-      vi
-        .fn()
-        .mockResolvedValue({
-          ok: true,
-          status: 200,
-          json: async () => ({ data: { accessToken: 'fresh' } }),
-        }),
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ data: { accessToken: 'fresh' } }),
+      }),
     );
     await restoreSessionFromCookie();
     expect(useAuthStore.getState().accessToken).toBe('fresh');
