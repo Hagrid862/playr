@@ -33,9 +33,6 @@ import { Route as AppLibraryGenresIndexRouteImport } from './routes/app/library/
 import { Route as AppLibraryArtistsIndexRouteImport } from './routes/app/library/artists/index'
 import { Route as AppLibraryAlbumsIndexRouteImport } from './routes/app/library/albums/index'
 import { Route as AppPlaylistsPlaylistIdEditRouteImport } from './routes/app/playlists/$playlistId/edit'
-import { Route as AppLibraryOverviewPublicRouteImport } from './routes/app/library/overview/public'
-import { Route as AppLibraryOverviewPrivateRouteImport } from './routes/app/library/overview/private'
-import { Route as AppLibraryOverviewCommunityRouteImport } from './routes/app/library/overview/community'
 import { Route as AppLibraryGenresGenreIdRouteImport } from './routes/app/library/genres/$genreId'
 import { Route as AppLibraryArtistsCreateRouteImport } from './routes/app/library/artists/create'
 import { Route as AppLibraryAlbumsCreateRouteImport } from './routes/app/library/albums/create'
@@ -169,24 +166,6 @@ const AppPlaylistsPlaylistIdEditRoute =
     path: '/$playlistId/edit',
     getParentRoute: () => AppPlaylistsRoute,
   } as any)
-const AppLibraryOverviewPublicRoute =
-  AppLibraryOverviewPublicRouteImport.update({
-    id: '/public',
-    path: '/public',
-    getParentRoute: () => AppLibraryOverviewRoute,
-  } as any)
-const AppLibraryOverviewPrivateRoute =
-  AppLibraryOverviewPrivateRouteImport.update({
-    id: '/private',
-    path: '/private',
-    getParentRoute: () => AppLibraryOverviewRoute,
-  } as any)
-const AppLibraryOverviewCommunityRoute =
-  AppLibraryOverviewCommunityRouteImport.update({
-    id: '/community',
-    path: '/community',
-    getParentRoute: () => AppLibraryOverviewRoute,
-  } as any)
 const AppLibraryGenresGenreIdRoute = AppLibraryGenresGenreIdRouteImport.update({
   id: '/$genreId',
   path: '/$genreId',
@@ -263,9 +242,6 @@ export interface FileRoutesByFullPath {
   '/app/library/albums/create': typeof AppLibraryAlbumsCreateRoute
   '/app/library/artists/create': typeof AppLibraryArtistsCreateRoute
   '/app/library/genres/$genreId': typeof AppLibraryGenresGenreIdRoute
-  '/app/library/overview/community': typeof AppLibraryOverviewCommunityRoute
-  '/app/library/overview/private': typeof AppLibraryOverviewPrivateRoute
-  '/app/library/overview/public': typeof AppLibraryOverviewPublicRoute
   '/app/playlists/$playlistId/edit': typeof AppPlaylistsPlaylistIdEditRoute
   '/app/library/albums/': typeof AppLibraryAlbumsIndexRoute
   '/app/library/artists/': typeof AppLibraryArtistsIndexRoute
@@ -295,9 +271,6 @@ export interface FileRoutesByTo {
   '/app/library/albums/create': typeof AppLibraryAlbumsCreateRoute
   '/app/library/artists/create': typeof AppLibraryArtistsCreateRoute
   '/app/library/genres/$genreId': typeof AppLibraryGenresGenreIdRoute
-  '/app/library/overview/community': typeof AppLibraryOverviewCommunityRoute
-  '/app/library/overview/private': typeof AppLibraryOverviewPrivateRoute
-  '/app/library/overview/public': typeof AppLibraryOverviewPublicRoute
   '/app/playlists/$playlistId/edit': typeof AppPlaylistsPlaylistIdEditRoute
   '/app/library/albums': typeof AppLibraryAlbumsIndexRoute
   '/app/library/artists': typeof AppLibraryArtistsIndexRoute
@@ -335,9 +308,6 @@ export interface FileRoutesById {
   '/app/library/albums/create': typeof AppLibraryAlbumsCreateRoute
   '/app/library/artists/create': typeof AppLibraryArtistsCreateRoute
   '/app/library/genres/$genreId': typeof AppLibraryGenresGenreIdRoute
-  '/app/library/overview/community': typeof AppLibraryOverviewCommunityRoute
-  '/app/library/overview/private': typeof AppLibraryOverviewPrivateRoute
-  '/app/library/overview/public': typeof AppLibraryOverviewPublicRoute
   '/app/playlists/$playlistId/edit': typeof AppPlaylistsPlaylistIdEditRoute
   '/app/library/albums/': typeof AppLibraryAlbumsIndexRoute
   '/app/library/artists/': typeof AppLibraryArtistsIndexRoute
@@ -376,9 +346,6 @@ export interface FileRouteTypes {
     | '/app/library/albums/create'
     | '/app/library/artists/create'
     | '/app/library/genres/$genreId'
-    | '/app/library/overview/community'
-    | '/app/library/overview/private'
-    | '/app/library/overview/public'
     | '/app/playlists/$playlistId/edit'
     | '/app/library/albums/'
     | '/app/library/artists/'
@@ -408,9 +375,6 @@ export interface FileRouteTypes {
     | '/app/library/albums/create'
     | '/app/library/artists/create'
     | '/app/library/genres/$genreId'
-    | '/app/library/overview/community'
-    | '/app/library/overview/private'
-    | '/app/library/overview/public'
     | '/app/playlists/$playlistId/edit'
     | '/app/library/albums'
     | '/app/library/artists'
@@ -447,9 +411,6 @@ export interface FileRouteTypes {
     | '/app/library/albums/create'
     | '/app/library/artists/create'
     | '/app/library/genres/$genreId'
-    | '/app/library/overview/community'
-    | '/app/library/overview/private'
-    | '/app/library/overview/public'
     | '/app/playlists/$playlistId/edit'
     | '/app/library/albums/'
     | '/app/library/artists/'
@@ -645,27 +606,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPlaylistsPlaylistIdEditRouteImport
       parentRoute: typeof AppPlaylistsRoute
     }
-    '/app/library/overview/public': {
-      id: '/app/library/overview/public'
-      path: '/public'
-      fullPath: '/app/library/overview/public'
-      preLoaderRoute: typeof AppLibraryOverviewPublicRouteImport
-      parentRoute: typeof AppLibraryOverviewRoute
-    }
-    '/app/library/overview/private': {
-      id: '/app/library/overview/private'
-      path: '/private'
-      fullPath: '/app/library/overview/private'
-      preLoaderRoute: typeof AppLibraryOverviewPrivateRouteImport
-      parentRoute: typeof AppLibraryOverviewRoute
-    }
-    '/app/library/overview/community': {
-      id: '/app/library/overview/community'
-      path: '/community'
-      fullPath: '/app/library/overview/community'
-      preLoaderRoute: typeof AppLibraryOverviewCommunityRouteImport
-      parentRoute: typeof AppLibraryOverviewRoute
-    }
     '/app/library/genres/$genreId': {
       id: '/app/library/genres/$genreId'
       path: '/$genreId'
@@ -814,16 +754,10 @@ const AppLibraryGenresRouteWithChildren =
   AppLibraryGenresRoute._addFileChildren(AppLibraryGenresRouteChildren)
 
 interface AppLibraryOverviewRouteChildren {
-  AppLibraryOverviewCommunityRoute: typeof AppLibraryOverviewCommunityRoute
-  AppLibraryOverviewPrivateRoute: typeof AppLibraryOverviewPrivateRoute
-  AppLibraryOverviewPublicRoute: typeof AppLibraryOverviewPublicRoute
   AppLibraryOverviewIndexRoute: typeof AppLibraryOverviewIndexRoute
 }
 
 const AppLibraryOverviewRouteChildren: AppLibraryOverviewRouteChildren = {
-  AppLibraryOverviewCommunityRoute: AppLibraryOverviewCommunityRoute,
-  AppLibraryOverviewPrivateRoute: AppLibraryOverviewPrivateRoute,
-  AppLibraryOverviewPublicRoute: AppLibraryOverviewPublicRoute,
   AppLibraryOverviewIndexRoute: AppLibraryOverviewIndexRoute,
 }
 

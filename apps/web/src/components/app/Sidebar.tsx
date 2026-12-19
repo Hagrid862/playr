@@ -165,7 +165,7 @@ export function AppSidebar() {
               <SidebarMenuItem>
                 <SidebarMenuButton asChild>
                   <Link
-                    to={getPersistentLink('overview', '/app/library/overview')}
+                    to="/app/library/overview"
                     activeOptions={{ exact: false }}
                     className={getLinkClassName('/app/library/overview')}
                   >
