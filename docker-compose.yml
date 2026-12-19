@@ -21,17 +21,17 @@ services:
       - playr-network
 
   minio:
-    image: minio/minio
+    image: cgr.dev/chainguard/minio:latest-dev@sha256:442674929c79b0dc4a7c962045a68390d53b4181b7325977fc2e41fe4f1092eb
     environment:
       MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minioadmin}
       MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-minioadmin}
-    command: server /data --console-address ":${S3_CONSOLE_PORT:-9001}"
+    command: server /data --console-address ":9001"
     ports:
       - "${S3_PORT:-9000}:9000"
       - "${S3_CONSOLE_PORT:-9001}:9001"
     # MinIO listens on 9000 inside the container; S3_PORT only maps the host port.
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9000/minio/health/live"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -41,7 +41,7 @@ services:
       - playr-network
 
   minio-setup:
-    image: minio/mc
+    image: cgr.dev/chainguard/minio-client:latest-dev@sha256:799f7e86017c3ee8d00f6372e1ee28dd73453f271d5b306a47af8e8a408a777a
     depends_on:
       minio:
         condition: service_healthy
@@ -57,16 +57,20 @@ services:
       no_proxy: "*"
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
       S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
-    entrypoint: >
-      /bin/sh -c "
-        set -eu; 
-        /usr/bin/mc alias set myminio http://minio:9000 \"${S3_ACCESS_KEY:-minioadmin}\" \"${S3_SECRET_KEY:-minioadmin}\";  
-        /usr/bin/mc mb myminio/public --ignore-existing;
-        /usr/bin/mc anonymous set download myminio/public;
-        /usr/bin/mc mb myminio/private --ignore-existing;
-        echo 'MinIO setup completed successfully';
-        exit 0;
-      "
+      S3_PUBLIC_BUCKET: ${S3_PUBLIC_BUCKET:-public}
+      S3_PRIVATE_BUCKET: ${S3_PRIVATE_BUCKET:-private}
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        if [ "$$S3_PUBLIC_BUCKET" = "$$S3_PRIVATE_BUCKET" ]; then
+          echo "S3_PUBLIC_BUCKET and S3_PRIVATE_BUCKET must be different" >&2
+          exit 1
+        fi
+        /usr/bin/mc alias set myminio http://minio:9000 "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY"
+        /usr/bin/mc mb --ignore-existing "myminio/$$S3_PUBLIC_BUCKET"
+        /usr/bin/mc mb --ignore-existing "myminio/$$S3_PRIVATE_BUCKET"
+        /usr/bin/mc anonymous set download "myminio/$$S3_PUBLIC_BUCKET"
     networks:
       - playr-network
 
@@ -92,7 +96,7 @@ services:
       - .:/app
       - api_node_modules:/app/node_modules
     ports:
-      - "8000:${API_PORT:-8000}"
+      - "${API_PORT:-8000}:8000"
     environment:
       PORT: 8000
       # Same as minio-setup: host-injected proxies break in-cluster HTTP to db/minio/redis.
@@ -113,7 +117,7 @@ services:
       S3_USE_SSL: ${S3_USE_SSL:-false}
       S3_PUBLIC_BUCKET: ${S3_PUBLIC_BUCKET:-public}
       S3_PRIVATE_BUCKET: ${S3_PRIVATE_BUCKET:-private}
-      S3_PUBLIC_URL: http://localhost:${S3_PORT:-9000}/public
+      S3_PUBLIC_URL: http://localhost:${S3_PORT:-9000}/${S3_PUBLIC_BUCKET:-public}
       MAIL_HOST: mailhog
       MAIL_PORT: ${MAIL_PORT:-1025}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-test-access-secret}
@@ -132,6 +136,12 @@ services:
       pnpm turbo run prisma:generate --filter=@repo/db && 
       pnpm turbo run prisma:push --filter=@repo/db && 
       pnpm turbo run dev --filter=@repo/api"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/health').then(r => { if (!r.ok) process.exitCode = 1; }).catch(() => { process.exitCode = 1; })"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
     depends_on:
       db:
         condition: service_healthy
@@ -156,7 +166,8 @@ services:
       VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
     command: /bin/sh -c "corepack enable && pnpm install && pnpm turbo run dev:host --filter=@repo/web"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     networks:
       - playr-network
 
@@ -167,12 +178,13 @@ services:
       - .:/app
       - admin_node_modules:/app/node_modules
     ports:
-      - "3002:3000"
+      - "3002:3002"
     environment:
       VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
     command: /bin/sh -c "corepack enable && pnpm install && pnpm turbo run dev:host --filter=@repo/admin"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     networks:
       - playr-network
 
@@ -183,12 +195,13 @@ services:
       - .:/app
       - artist_node_modules:/app/node_modules
     ports:
-      - "3001:3000"
+      - "3001:3001"
     environment:
       VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
     command: /bin/sh -c "corepack enable && pnpm install && pnpm turbo run dev:host --filter=@repo/artist"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     networks:
       - playr-network
 

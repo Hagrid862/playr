@@ -1,135 +1,47 @@
-# Turborepo starter
+# Playr
 
-This Turborepo starter is maintained by the Turborepo core team.
+Playr streams music from a personal library. The monorepo contains the NestJS API, the React web player, the admin and artist apps, and the Playwright tests.
 
-## Using this example
+## Start on a fresh checkout
 
-Run the following command:
+Use Node.js 24 or newer, pnpm 10.32.1, and Docker Compose.
 
 ```sh
-npx create-turbo@latest
+pnpm install --frozen-lockfile
+cp .env.example .env
+pnpm prisma:generate
+docker compose up -d
+docker compose logs -f api
 ```
 
-## What's inside?
+Open the player at <http://localhost:3000>. The API listens at <http://localhost:8000>, and Mailhog shows signup and password reset messages at <http://localhost:8025>. The first container start installs dependencies and initializes the local database.
 
-This Turborepo includes the following packages/apps:
+Run checks from the repository root.
 
-### Apps and Packages
-
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build
-yarn dlx turbo build
-pnpm exec turbo build
+```sh
+pnpm check-types
+pnpm test:unit
+pnpm test:integration
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+To run Playwright against the local stack, install Chromium and start Compose with the test override.
 
-```
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build --filter=docs
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build --filter=docs
-yarn exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
+```sh
+pnpm --filter @repo/e2e ci:install-browsers
+pnpm docker:test:up
+pnpm test:e2e
 ```
 
-### Develop
+## Where to set variables
 
-To develop all apps and packages, run the following command:
+| Process                                 | Configuration                                                                                                                                         |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker Compose and host Prisma commands | [.env.example](.env.example). Copy it to `.env` at the repository root.                                                                               |
+| API launched directly from `apps/api`   | [apps/api/.env.example](apps/api/.env.example). See the [API guide](apps/api/README.md).                                                              |
+| Web launched directly from `apps/web`   | [apps/web/.env.example](apps/web/.env.example). Use the API URL reachable from the browser. Compose takes `VITE_API_URL` from the root configuration. |
 
-```
-cd my-turborepo
+## Production configuration
 
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev
+Before running `docker compose -f docker-compose.prod.yml up -d`, supply deployment values for the database, separate JWT secrets, MinIO credentials, CORS origins, and browser-facing API URL. Set `RESEND_API_KEY` and `MAIL_FROM` to an address on your verified sending domain. Keep the environment file out of Git. The production API exposes health at `/health` by default and omits the Swagger routes. [Resend sending domains](https://resend.com/docs/dashboard/domains/introduction)
 
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev
-yarn exec turbo dev
-pnpm exec turbo dev
-```
-
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-```
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev --filter=web
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev --filter=web
-yarn exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo login
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo login
-yarn exec turbo login
-pnpm exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-```
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo link
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo link
-yarn exec turbo link
-pnpm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+To verify delivery, register a test account with an inbox you control. Check that the verification email arrives from `MAIL_FROM` and that the code verifies the account.

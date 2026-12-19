@@ -6,7 +6,7 @@ import {
   NestModule,
   RequestMethod,
 } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConditionalModule, ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
@@ -21,8 +21,6 @@ import { MailerModule } from '@nestjs-modules/mailer';
 import { HandlebarsAdapter } from '@nestjs-modules/mailer/adapters/handlebars.adapter';
 import { join } from 'path';
 
-const useSmtpMail = !process.env.RESEND_API_KEY;
-
 function requestPathFromContext(context: ExecutionContext): string {
   const req = context.switchToHttp().getRequest<{ originalUrl?: string; url?: string }>();
   const raw = req.originalUrl ?? req.url ?? '';
@@ -35,11 +33,6 @@ function isAuthRoutePath(context: ExecutionContext): boolean {
   return path.includes('/auth/') || path.endsWith('/auth');
 }
 
-/** Matches `ThrottlerModule` `skipIf` checks (raw env string, not Zod-parsed config). */
-function throttlingDisabled(): boolean {
-  return process.env.THROTTLE_ENABLED === 'false';
-}
-
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -47,68 +40,73 @@ function throttlingDisabled(): boolean {
       validate: validateEnv,
     }),
     JwtModule.register({ global: true }),
-    ThrottlerModule.forRoot([
-      {
-        name: 'default',
-        ttl: 60000,
-        limit: 600,
-        skipIf: (context: ExecutionContext) => throttlingDisabled() || isAuthRoutePath(context),
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService<Env, true>) => {
+        const enabled = configService.get('THROTTLE_ENABLED', { infer: true });
+        return [
+          {
+            name: 'default',
+            ttl: 60000,
+            limit: 600,
+            skipIf: (context: ExecutionContext) => !enabled || isAuthRoutePath(context),
+          },
+          {
+            name: 'auth',
+            ttl: 60000,
+            limit: 10,
+            skipIf: (context: ExecutionContext) => !enabled || !isAuthRoutePath(context),
+          },
+        ];
       },
-      {
-        name: 'auth',
-        ttl: 60000,
-        limit: 10,
-        skipIf: (context: ExecutionContext) => throttlingDisabled() || !isAuthRoutePath(context),
-      },
-    ]),
+    }),
     BullModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService<Env>) => ({
         connection: getRedisConnectionOptions(configService),
       }),
     }),
-    ...(useSmtpMail
-      ? [
-          MailerModule.forRootAsync({
-            inject: [ConfigService],
-            useFactory: (configService: ConfigService<Env>) => {
-              const port = configService.get('MAIL_PORT', { infer: true });
-
-              return {
-                transport: {
-                  host: configService.get('MAIL_HOST', { infer: true }),
-                  port: port,
-                  auth: configService.get('MAIL_USER', { infer: true })
-                    ? {
-                        user: configService.get('MAIL_USER', { infer: true }),
-                        pass: configService.get('MAIL_PASS', { infer: true }),
-                      }
-                    : undefined,
-                  secure: port === 465,
-                },
-                defaults: {
-                  from: `"Playr" <${configService.get('MAIL_FROM', { infer: true })}>`,
-                },
-                template: {
-                  dir: join(import.meta.dirname, 'templates'),
-                  adapter: new HandlebarsAdapter(),
-                  options: {
-                    strict: true,
-                  },
-                },
-                options: {
-                  partials: {
-                    dir: join(import.meta.dirname, 'templates/partials'),
-                    options: {
-                      strict: true,
-                    },
-                  },
-                },
-              };
+    ConditionalModule.registerWhen(
+      MailerModule.forRootAsync({
+        inject: [ConfigService],
+        useFactory: (configService: ConfigService<Env>) => {
+          const port = configService.get('MAIL_PORT', { infer: true });
+          return {
+            transport: {
+              host: configService.get('MAIL_HOST', { infer: true }),
+              port: port,
+              auth: configService.get('MAIL_USER', { infer: true })
+                ? {
+                    user: configService.get('MAIL_USER', { infer: true }),
+                    pass: configService.get('MAIL_PASS', { infer: true }),
+                  }
+                : undefined,
+              secure: port === 465,
             },
-          }),
-        ]
-      : []),
+            defaults: {
+              from: `"Playr" <${configService.get('MAIL_FROM', { infer: true })}>`,
+            },
+            template: {
+              dir: join(import.meta.dirname, 'templates'),
+              adapter: new HandlebarsAdapter(),
+              options: {
+                strict: true,
+              },
+            },
+            options: {
+              partials: {
+                dir: join(import.meta.dirname, 'templates/partials'),
+                options: {
+                  strict: true,
+                },
+              },
+            },
+          };
+        },
+      }),
+      (env) => !env.RESEND_API_KEY,
+      { debug: false },
+    ),
     RedisModule,
     FeaturesModule,
     SharedModule,
