@@ -46,28 +46,48 @@ export class RegisterHandler implements ICommandHandler<RegisterCommand> {
     const isoFormattedBirthDate = birthDate;
 
     // Use transaction to ensure atomicity - if email creation fails, user is rolled back
-    const user = await this.unitOfWork.runInTransaction(async () => {
-      return this.prisma.client.user.create({
-        data: {
-          username,
-          password: hashedPassword,
-          firstName,
-          lastName,
-          birthDate: isoFormattedBirthDate,
-          gender,
-          emailAddresses: {
-            create: {
-              email,
-              status: EmailStatus.created,
-              type: EmailType.primary,
+    const user = await this.unitOfWork
+      .runInTransaction(() =>
+        this.prisma.client.user.create({
+          data: {
+            username,
+            password: hashedPassword,
+            firstName,
+            lastName,
+            birthDate: isoFormattedBirthDate,
+            gender,
+            emailAddresses: {
+              create: {
+                email,
+                status: EmailStatus.created,
+                type: EmailType.primary,
+              },
             },
           },
-        },
-        include: {
-          emailAddresses: true,
-        },
+          include: {
+            emailAddresses: true,
+          },
+        }),
+      )
+      .catch((error: unknown) => {
+        if (error instanceof Error && 'code' in error && error.code === 'P2002') {
+          const meta = (error as { meta?: { target?: unknown; driverAdapterError?: unknown } })
+            .meta;
+          const fields =
+            meta?.target ??
+            (
+              meta?.driverAdapterError as
+                | { cause?: { constraint?: { fields?: unknown } } }
+                | undefined
+            )?.cause?.constraint?.fields;
+
+          if (Array.isArray(fields) && fields.length === 1) {
+            if (fields[0] === 'email') throw new ConflictException('Email already exists');
+            if (fields[0] === 'username') throw new ConflictException('Username already exists');
+          }
+        }
+        throw error;
       });
-    });
 
     const sanitizedUser = UserWithPrimaryEmailSchema.parse(user);
     const primaryEmailObject = sanitizedUser.emailAddresses[0];
