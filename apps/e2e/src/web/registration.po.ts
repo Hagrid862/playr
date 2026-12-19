@@ -38,7 +38,7 @@ export class RegistrationPage {
     this.confirmPasswordInput = page.getByLabel("Confirm password");
     this.submitButton = page.getByRole("button", { name: "Create account" });
     this.loginLink = page.getByRole("link", {
-      name: "Already have an account? Sign in!",
+      name: "Already have an account? Sign in",
     });
     this.errorMessage = page.locator(".text-destructive").first();
   }

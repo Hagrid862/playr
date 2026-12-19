@@ -18,8 +18,8 @@ export class VerifyEmailPage {
     this.page = page;
     // input-otp renders a hidden <input data-input-otp> that captures keyboard input
     this.hiddenInput = page.locator("input[data-input-otp]");
-    this.verifyButton = page.getByRole("button", { name: "Verify" });
-    this.resendButton = page.getByRole("button", { name: /Resend Code/i });
+    this.verifyButton = page.getByRole("button", { name: "Verify email" });
+    this.resendButton = page.getByRole("button", { name: /Resend code/i });
     this.logoutTriggerButton = page
       .getByRole("button", { name: /log out/i })
       .first();
@@ -34,7 +34,7 @@ export class VerifyEmailPage {
     this.fieldError = page.locator('[data-slot="field-error"]');
     this.pageTitle = page
       .locator('[data-slot="card-title"]')
-      .filter({ hasText: "Verify your Email" });
+      .filter({ hasText: "Verify your email" });
     this.pageDescription = page.locator("div.text-muted-foreground");
   }
 
@@ -80,9 +80,7 @@ export class VerifyEmailPage {
   }
 
   async expectResendTimerVisible() {
-    await expect(
-      this.page.getByText(/Wait \d+s to Resend code/i),
-    ).toBeVisible();
+    await expect(this.page.getByText(/Resend in \d+s/)).toBeVisible();
   }
 
   async expectAlertDialogVisible() {
