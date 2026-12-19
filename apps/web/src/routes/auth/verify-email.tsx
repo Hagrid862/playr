@@ -5,6 +5,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { useVerifyEmailForm } from '@/hooks/forms/useVerifyEmailForm';
 import { VerifyEmailForm } from '@/components/auth/VerifyEmailForm';
 import { z } from 'zod';
+import { toast } from 'sonner';
 import { AuthCard, AuthPage } from '@/components/auth/AuthCard';
 import { useResendTimer } from '@/hooks/use-resend-timer';
 import { ApiError } from '@/lib/api-error';
@@ -75,7 +76,7 @@ export function RouteComponent() {
         useAuthStore.getState().setAuth(result.data.user, result.data.accessToken);
         await navigate({ to: '/' });
       } else {
-        console.error('Failed to verify email');
+        toast.error('Could not verify your email. Check the code and try again.');
       }
     } catch (err) {
       console.error('Failed to verify email', err);
@@ -88,6 +89,7 @@ export function RouteComponent() {
     try {
       await resendEmailVerificationCode({ email: formData.email });
       startResendTimer();
+      toast.success(`We sent a new code to ${formData.email}.`);
     } catch (err) {
       console.error('Failed to resend email verification code', err);
       // A code was sent less than a minute ago: show the countdown (the toast comes from the
@@ -107,10 +109,10 @@ export function RouteComponent() {
   return (
     <AuthPage>
       <AuthCard
-        title="Verify your Email"
+        title="Verify your email"
         description={
           <>
-            Enter the verification code we sent to your email address:{' '}
+            Enter the code we sent to{' '}
             <span className="font-medium text-foreground">{formData.email}</span>.
           </>
         }
@@ -142,7 +144,7 @@ export function RouteComponent() {
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+              <AlertDialogTitle>Log out?</AlertDialogTitle>
               <AlertDialogDescription>
                 Logging out will reset your email verification progress. You&apos;ll need to verify
                 your email again when you sign back in.

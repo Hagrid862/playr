@@ -67,10 +67,10 @@ export function LoginForm({
         {isLoading ? (
           <>
             <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" />
-            Logging in...
+            Signing in...
           </>
         ) : (
-          'Login'
+          'Sign in'
         )}
       </Button>
     </form>

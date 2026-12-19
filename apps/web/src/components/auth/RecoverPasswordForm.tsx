@@ -46,7 +46,7 @@ export function RecoverPasswordForm({
     <form onSubmit={onSubmit} className="grid gap-4">
       {/* OTP Code - 8 digits */}
       <Field data-invalid={!!otpError} className="grid gap-2">
-        <FieldLabel htmlFor="otp-code">Verification Code</FieldLabel>
+        <FieldLabel htmlFor="otp-code">Verification code</FieldLabel>
         <div className="flex justify-center">
           <InputOTP
             maxLength={8}
@@ -76,7 +76,7 @@ export function RecoverPasswordForm({
 
       {/* New Password with Strength Popover */}
       <Field data-invalid={!!newPasswordError}>
-        <FieldLabel htmlFor={passwordId}>New Password</FieldLabel>
+        <FieldLabel htmlFor={passwordId}>New password</FieldLabel>
         <FieldContent>
           <PasswordStrengthPopover
             id={passwordId}
@@ -97,7 +97,7 @@ export function RecoverPasswordForm({
 
       {/* Confirm Password */}
       <Field data-invalid={!!confirmPasswordError} className="grid gap-2">
-        <FieldLabel htmlFor="confirm-password">Confirm Password</FieldLabel>
+        <FieldLabel htmlFor="confirm-password">Confirm password</FieldLabel>
         <Input
           id="confirm-password"
           type="password"
@@ -127,13 +127,20 @@ export function RecoverPasswordForm({
             ) : (
               <ArrowsClockwiseIcon className="mr-2 h-4 w-4" />
             )}
-            {resendTimer > 0 ? `Wait ${resendTimer}s to resend` : 'Resend Code'}
+            {resendTimer > 0 ? `Resend in ${resendTimer}s` : 'Resend code'}
           </Button>
         </div>
       )}
 
       <Button type="submit" className="w-full" disabled={!isValid || isLoading}>
-        {isLoading ? <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" /> : 'Reset Password'}
+        {isLoading ? (
+          <>
+            <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" />
+            Resetting password...
+          </>
+        ) : (
+          'Reset password'
+        )}
       </Button>
     </form>
   );

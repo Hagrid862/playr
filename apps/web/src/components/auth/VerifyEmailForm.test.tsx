@@ -40,7 +40,7 @@ describe('VerifyEmailForm', () => {
 
   it('should render correctly', () => {
     render(<VerifyEmailForm {...defaultProps} />);
-    expect(screen.getByText('Verification Code')).toBeInTheDocument();
+    expect(screen.getByText('Verification code')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /verify/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /resend code/i })).toBeInTheDocument();
   });
@@ -53,8 +53,8 @@ describe('VerifyEmailForm', () => {
 
   it('should show timer in resend button when resendTimer > 0', () => {
     render(<VerifyEmailForm {...defaultProps} resendTimer={45} />);
-    expect(screen.getByText(/wait 45s to resend code/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /wait 45s to resend code/i })).toBeDisabled();
+    expect(screen.getByText(/resend in 45s/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /resend in 45s/i })).toBeDisabled();
   });
 
   it('should disable buttons and OTP input when verify is loading and show spinner on verify button', () => {

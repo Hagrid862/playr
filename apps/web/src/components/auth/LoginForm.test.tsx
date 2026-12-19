@@ -18,7 +18,7 @@ describe('LoginForm', () => {
     customRenderWithRouter(<LoginForm {...mockProps} />);
     expect(await screen.findByLabelText(/email/i)).toBeInTheDocument();
     expect(await screen.findByLabelText(/password/i)).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: /login/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^sign in$/i })).toBeInTheDocument();
   });
 
   it('calls onChange when typing', async () => {
@@ -46,23 +46,23 @@ describe('LoginForm', () => {
 
   it('displays loading state', async () => {
     customRenderWithRouter(<LoginForm {...mockProps} isLoading={true} />);
-    expect(await screen.findByText(/logging in.../i)).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: /logging in.../i })).toBeDisabled();
+    expect(await screen.findByText(/signing in.../i)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /signing in.../i })).toBeDisabled();
   });
 
   it('disables submit button when invalid', async () => {
     customRenderWithRouter(<LoginForm {...mockProps} isValid={false} />);
-    expect(await screen.findByRole('button', { name: /login/i })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: /^sign in$/i })).toBeDisabled();
   });
 
   it('enables submit button when valid and not loading', async () => {
     customRenderWithRouter(<LoginForm {...mockProps} isValid={true} isLoading={false} />);
-    expect(await screen.findByRole('button', { name: /login/i })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: /^sign in$/i })).toBeEnabled();
   });
 
   it('calls onSubmit when form is submitted', async () => {
     customRenderWithRouter(<LoginForm {...mockProps} isValid={true} />);
-    const button = await screen.findByRole('button', { name: /login/i });
+    const button = await screen.findByRole('button', { name: /^sign in$/i });
     const form = button.closest('form');
     if (form) {
       fireEvent.submit(form);

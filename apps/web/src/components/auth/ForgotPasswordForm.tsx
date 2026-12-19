@@ -36,7 +36,7 @@ export function ForgotPasswordForm({
         <Input
           id="email"
           type="email"
-          placeholder="Enter your email address"
+          placeholder="john@example.com"
           value={formData.email}
           onChange={(e) => onChange('email', e.target.value)}
           onBlur={() => onBlur('email')}
@@ -58,12 +58,12 @@ export function ForgotPasswordForm({
         ) : isTimerActive ? (
           <>
             <ArrowsClockwiseIcon className="mr-2 h-4 w-4" />
-            Wait {resendTimer}s to send
+            Resend in {resendTimer}s
           </>
         ) : (
           <>
             <ArrowsClockwiseIcon className="mr-2 h-4 w-4" />
-            Send Reset Code
+            Send reset code
           </>
         )}
       </Button>

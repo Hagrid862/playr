@@ -6,7 +6,6 @@ import { useLoginForm } from '@/hooks/forms/useLoginForm';
 import { useAuthStore } from '@/stores/auth.store';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { SyntheticEvent } from 'react';
-import { toast } from 'sonner';
 
 export const Route = createFileRoute('/auth/login')({
   component: RouteComponent,
@@ -40,9 +39,7 @@ export function RouteComponent() {
           });
         }
       } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        console.error('Login failed', err);
-        toast.error(message);
+        console.error('Sign in failed', err);
       }
     }
   };
@@ -52,13 +49,13 @@ export function RouteComponent() {
       showBackLink
       below={
         <Button asChild variant="link" color="primary">
-          <Link to="/auth/register">Don&apos;t have an account? Sign up!</Link>
+          <Link to="/auth/register">Don&apos;t have an account? Sign up</Link>
         </Button>
       }
     >
       <AuthCard
-        title="Login to your account"
-        description="Welcome back! Please enter your credentials to access your account."
+        title="Sign in to your account"
+        description="Welcome back! Enter your email and password to continue."
       >
         <LoginForm
           formData={formData}

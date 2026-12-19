@@ -65,6 +65,7 @@ export function RouteComponent() {
       recoverPasswordHandleChange('email', data.email);
       startResendTimer();
       setShowRecoverCard(true);
+      toast.success(RESET_REQUEST_MESSAGE);
     } catch {
       toast.error(RESET_REQUEST_ERROR);
     }
@@ -77,6 +78,7 @@ export function RouteComponent() {
 
     try {
       await recoverPassword(data);
+      toast.success('Password updated. Sign in with your new password.');
       await navigate({ to: '/auth/login' });
     } catch (error) {
       toast.error(
@@ -123,8 +125,8 @@ export function RouteComponent() {
     <AuthPage>
       {!showRecoverCard ? (
         <AuthCard
-          title="Recover your password"
-          description="Enter your email address to request a reset code."
+          title="Reset your password"
+          description="Enter your email and we'll send you a code to reset your password."
         >
           <ForgotPasswordForm
             formData={forgotPasswordFormData}
@@ -139,14 +141,20 @@ export function RouteComponent() {
           <Button variant="outline" size="sm" className="w-full gap-2" asChild>
             <Link to="/auth/login">
               <ArrowLeftIcon size={20} aria-hidden />
-              Cancel
+              Back to sign in
             </Link>
           </Button>
         </AuthCard>
       ) : (
         <AuthCard
-          title="Reset your password"
-          description={`${RESET_REQUEST_MESSAGE} Enter the code and your new password.`}
+          title="Set a new password"
+          description={
+            <>
+              If an account exists for{' '}
+              <span className="font-medium text-foreground">{recoverPasswordFormData.email}</span>,
+              we sent it a reset code. Enter the code and choose a new password.
+            </>
+          }
         >
           <RecoverPasswordForm
             formData={recoverPasswordFormData}
@@ -164,7 +172,7 @@ export function RouteComponent() {
           />
           <Button variant="outline" size="sm" className="w-full gap-2" onClick={() => onGoBack()}>
             <ArrowLeftIcon size={20} aria-hidden />
-            Go back
+            Use a different email
           </Button>
         </AuthCard>
       )}

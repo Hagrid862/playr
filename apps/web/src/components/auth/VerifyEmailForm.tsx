@@ -37,7 +37,7 @@ export function VerifyEmailForm({
     <form onSubmit={onSubmit}>
       <Field data-invalid={!!otpError} className="grid gap-2">
         <FieldLabel htmlFor="otp-verification" className="text-center">
-          Verification Code
+          Verification code
         </FieldLabel>
         <div className="flex justify-center">
           <InputOTP
@@ -79,14 +79,17 @@ export function VerifyEmailForm({
           ) : (
             <ArrowsClockwiseIcon className="mr-2 h-4 w-4" />
           )}
-          {resendTimer > 0 ? `Wait ${resendTimer}s to Resend code` : 'Resend Code'}
+          {resendTimer > 0 ? `Resend in ${resendTimer}s` : 'Resend code'}
         </Button>
       </div>
       <Button type="submit" className="w-full" disabled={!isValid || isVerifyEmailLoading}>
         {isVerifyEmailLoading ? (
-          <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" />
+          <>
+            <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" />
+            Verifying...
+          </>
         ) : (
-          'Verify'
+          'Verify email'
         )}
       </Button>
     </form>
