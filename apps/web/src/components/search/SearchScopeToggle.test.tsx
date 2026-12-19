@@ -24,9 +24,9 @@ describe('SearchScopeToggle', () => {
     expect(setSearchScope).toHaveBeenCalledWith('library');
   });
 
-  it('renders both scope buttons', () => {
+  it('renders only the library scope button', () => {
     customRender(<SearchScopeToggle />);
-    expect(screen.getByTestId('scope-toggle-all')).toBeInTheDocument();
+    expect(screen.queryByTestId('scope-toggle-all')).not.toBeInTheDocument();
     expect(screen.getByTestId('scope-toggle-library')).toBeInTheDocument();
   });
 
@@ -36,14 +36,5 @@ describe('SearchScopeToggle', () => {
     expect(libraryButton.className).toMatch(/bg-secondary/);
     expect(libraryButton).not.toBeDisabled();
     expect(libraryButton).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  it('shows all scope as inactive (ghost variant)', () => {
-    customRender(<SearchScopeToggle />);
-    const allButton = screen.getByTestId('scope-toggle-all');
-    // ghost variant typically doesn't have bg-secondary or bg-background
-    expect(allButton.className).not.toMatch(/bg-secondary/);
-    expect(allButton.className).toMatch(/opacity-50/);
-    expect(allButton.className).toMatch(/cursor-not-allowed/);
   });
 });

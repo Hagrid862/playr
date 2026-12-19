@@ -1,8 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { type SearchScope, useSearchPreferencesStore } from '@/stores/search-preferences.store';
 import { cn } from '@/lib/utils';
-import { GlobeIcon, BooksIcon } from '@phosphor-icons/react';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { BooksIcon } from '@phosphor-icons/react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useEffect } from 'react';
 
@@ -20,9 +19,7 @@ export function SearchScopeToggle({ className, size = 'default' }: SearchScopeTo
     setSearchScope('library');
   }, []);
 
-  // TODO: Implement public search functionality and remove lockedScope constraint.
-  // const currentScope = 'library'; // Forced to library for now
-  // const isLocked = true; // Always locked for now
+  // TODO: Add the public ("all") scope button back once public search is implemented.
 
   const sizeClasses =
     size === 'sm'
@@ -41,22 +38,6 @@ export function SearchScopeToggle({ className, size = 'default' }: SearchScopeTo
           className,
         )}
       >
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              size={sizeClasses.btnSize}
-              data-testid="scope-toggle-all"
-              className={cn('rounded-lg opacity-50 cursor-not-allowed', sizeClasses.button)}
-            >
-              <GlobeIcon size={sizeClasses.icon} />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-64 text-sm">
-            Public search is not yet implemented.
-          </PopoverContent>
-        </Popover>
-
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
