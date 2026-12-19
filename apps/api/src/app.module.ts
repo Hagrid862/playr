@@ -17,7 +17,7 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { FeaturesModule } from './features/features.module';
 import { SharedModule } from './shared/shared.module';
 import { RedisModule } from './common/redis/redis.module';
-import { MailerModule } from '@nestjs-modules/mailer';
+import { MailerModule, type MailerOptions } from '@nestjs-modules/mailer';
 import { HandlebarsAdapter } from '@nestjs-modules/mailer/adapters/handlebars.adapter';
 import { join } from 'path';
 
@@ -101,7 +101,7 @@ function isAuthRoutePath(context: ExecutionContext): boolean {
                 },
               },
             },
-          };
+          } as unknown as MailerOptions;
         },
       }),
       (env) => !env.RESEND_API_KEY,
