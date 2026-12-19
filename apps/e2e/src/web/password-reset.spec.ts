@@ -42,6 +42,8 @@ test.describe("Password Reset Workflow", () => {
 
     // ─── 3. Wait for recover card and retrieve code from MailHog ─
     await forgotPasswordPage.expectRecoverCardVisible();
+    // Focus moves to the code input instead of being lost on step change
+    await expect(forgotPasswordPage.otpHiddenInput).toBeFocused();
     const resetCode = await getOtpFromMailhog(user.email);
     expect(resetCode).not.toBeNull();
     expect(resetCode).toMatch(/^\d{8}$/);
