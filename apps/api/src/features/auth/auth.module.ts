@@ -1,3 +1,4 @@
+import { SessionCleanupService } from './services/session-cleanup.service';
 import { Module } from '@nestjs/common';
 import { CqrsModule } from '@nestjs/cqrs';
 import { PassportModule } from '@nestjs/passport';
@@ -27,6 +28,7 @@ import { RecoverPasswordHandler } from '@/features/auth/commands/handlers/recove
     RefreshTokensHandler,
     LogoutHandler,
     TokenService,
+    SessionCleanupService,
     LocalStrategy,
     JwtStrategy,
     ValidateUserHandler,
