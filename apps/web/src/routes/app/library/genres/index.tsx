@@ -42,8 +42,7 @@ function RouteComponent() {
         </div>
         <h3 className="mb-2 text-xl font-semibold text-white">No genres found</h3>
         <p className="mb-8 max-w-sm text-muted-foreground leading-relaxed">
-          Your private library is empty. Add your first genre to start organizing your personal
-          collection.
+          Your library is empty. Add your first genre to get started.
         </p>
       </div>
     );

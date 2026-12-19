@@ -45,8 +45,8 @@ function RouteComponent() {
             <InfoIcon size={20} className="text-primary" />
             <AlertTitle className="text-primary">Note on Local Artists</AlertTitle>
             <AlertDescription className="text-muted-foreground">
-              Local artists are only visible to you and are strictly tied to your private library.
-              Use them for your custom media collection (CDs, vinyls, etc.).
+              Local artists are only visible to you and are strictly tied to your library. Use them
+              for your custom media collection (CDs, vinyls, etc.).
             </AlertDescription>
           </Alert>
 
