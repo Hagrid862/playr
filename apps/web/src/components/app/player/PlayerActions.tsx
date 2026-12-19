@@ -32,6 +32,7 @@ import {
 import { StreamAudioQuality } from '@repo/contracts';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { featureFlags } from '@/lib/feature-flags';
 
 export function PlayerActions() {
   const [isDevicePopoverOpen, setIsDevicePopoverOpen] = useState(false);
@@ -163,25 +164,27 @@ export function PlayerActions() {
       >
         <StarIcon size={20} weight={playbackFavorited === 'favorited' ? 'fill' : 'regular'} />
       </Button>
-      <Button
-        size="icon"
-        variant="ghost"
-        aria-label="Lyrics"
-        className={cn(
-          'text-white/40 hover:text-white active:scale-95 h-9 w-9',
-          isQueueOpen && sidebarView === 'lyrics' && 'text-white bg-white/10',
-        )}
-        onClick={() => {
-          if (isQueueOpen && sidebarView === 'lyrics') {
-            setQueueOpen(false);
-          } else {
-            setSidebarView('lyrics');
-            setQueueOpen(true);
-          }
-        }}
-      >
-        <QuotesIcon size={20} />
-      </Button>
+      {featureFlags.lyrics && (
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label="Lyrics"
+          className={cn(
+            'text-white/40 hover:text-white active:scale-95 h-9 w-9',
+            isQueueOpen && sidebarView === 'lyrics' && 'text-white bg-white/10',
+          )}
+          onClick={() => {
+            if (isQueueOpen && sidebarView === 'lyrics') {
+              setQueueOpen(false);
+            } else {
+              setSidebarView('lyrics');
+              setQueueOpen(true);
+            }
+          }}
+        >
+          <QuotesIcon size={20} />
+        </Button>
+      )}
       <Button
         size="icon"
         variant="ghost"

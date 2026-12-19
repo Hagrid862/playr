@@ -1,10 +1,11 @@
 import * as playbackSync from '@/lib/playback/sync/playback-sync';
 import { PlayerState, usePlayerStore } from '@/stores/player-store/player.store';
 import { PlaybackTrack } from '@repo/contracts';
+import { featureFlags } from '@/lib/feature-flags';
 import { customRender } from '@repo/testing/web';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { PropsWithChildren } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPlayerStateMock } from '../test-utils/player-test-utils';
 import { PlayerFullPage } from './PlayerFullPage';
 
@@ -53,6 +54,10 @@ vi.mock('framer-motion', () => ({
 }));
 
 describe('PlayerFullPage', () => {
+  afterEach(() => {
+    featureFlags.lyrics = false;
+  });
+
   const togglePlay = vi.fn();
   const toggleShuffle = vi.fn();
   const toggleRepeatMode = vi.fn();
@@ -224,7 +229,21 @@ describe('PlayerFullPage', () => {
       expect(screen.getByRole('button', { name: 'Repeat Once' })).toBeInTheDocument();
     });
 
+    it('hides the Lyrics button while the lyrics feature is disabled', () => {
+      vi.mocked(usePlayerStore).mockReturnValue(
+        buildState({
+          currentTrack: playbackTrackFixture('1'),
+          playbackVersion: 1,
+        }),
+      );
+
+      customRender(<PlayerFullPage />);
+      expect(screen.queryByRole('button', { name: 'Lyrics' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Queue' })).toBeInTheDocument();
+    });
+
     it('renders Lyrics and Queue toggle buttons', () => {
+      featureFlags.lyrics = true;
       vi.mocked(usePlayerStore).mockReturnValue(
         buildState({
           currentTrack: playbackTrackFixture('1'),
@@ -426,6 +445,7 @@ describe('PlayerFullPage', () => {
 
   describe('sidebar toggles', () => {
     it('opens lyrics sidebar when lyrics clicked and queue closed', () => {
+      featureFlags.lyrics = true;
       vi.mocked(usePlayerStore).mockReturnValue(
         buildState({
           currentTrack: playbackTrackFixture('1'),
@@ -442,6 +462,7 @@ describe('PlayerFullPage', () => {
     });
 
     it('closes sidebar when lyrics clicked and already showing lyrics', () => {
+      featureFlags.lyrics = true;
       vi.mocked(usePlayerStore).mockReturnValue(
         buildState({
           currentTrack: playbackTrackFixture('1'),
@@ -550,6 +571,7 @@ describe('PlayerFullPage', () => {
     });
 
     it('highlights lyrics button when lyrics sidebar is open', () => {
+      featureFlags.lyrics = true;
       vi.mocked(usePlayerStore).mockReturnValue(
         buildState({
           currentTrack: playbackTrackFixture('1'),

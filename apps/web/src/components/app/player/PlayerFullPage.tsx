@@ -27,6 +27,7 @@ import {
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { featureFlags } from '@/lib/feature-flags';
 
 function formatTime(time: number) {
   const mins = Math.floor(time / 60);
@@ -293,27 +294,29 @@ export function PlayerFullPage() {
 
           {/* Lyrics & Queue Buttons */}
           <div className="flex items-center justify-center gap-3 px-6 pt-4 shrink-0">
-            <Button
-              variant="ghost"
-              aria-label="Lyrics"
-              className={cn(
-                'flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium border border-white/10 bg-white/5 backdrop-blur-sm transition-all active:scale-95',
-                isQueueOpen && sidebarView === 'lyrics'
-                  ? 'text-white bg-white/15 border-white/20'
-                  : 'text-white/60 hover:text-white hover:bg-white/10',
-              )}
-              onClick={() => {
-                if (isQueueOpen && sidebarView === 'lyrics') {
-                  setQueueOpen(false);
-                } else {
-                  setSidebarView('lyrics');
-                  setQueueOpen(true);
-                }
-              }}
-            >
-              <QuotesIcon size={18} />
-              Lyrics
-            </Button>
+            {featureFlags.lyrics && (
+              <Button
+                variant="ghost"
+                aria-label="Lyrics"
+                className={cn(
+                  'flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium border border-white/10 bg-white/5 backdrop-blur-sm transition-all active:scale-95',
+                  isQueueOpen && sidebarView === 'lyrics'
+                    ? 'text-white bg-white/15 border-white/20'
+                    : 'text-white/60 hover:text-white hover:bg-white/10',
+                )}
+                onClick={() => {
+                  if (isQueueOpen && sidebarView === 'lyrics') {
+                    setQueueOpen(false);
+                  } else {
+                    setSidebarView('lyrics');
+                    setQueueOpen(true);
+                  }
+                }}
+              >
+                <QuotesIcon size={18} />
+                Lyrics
+              </Button>
+            )}
             <Button
               variant="ghost"
               aria-label="Queue"
