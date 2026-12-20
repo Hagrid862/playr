@@ -72,7 +72,7 @@ export function listPlaybackDevices(
     {},
     ackTimeoutMs,
   ).then((result) => {
-    usePlayerStore.getState().setPlaybackDevices(result.devices);
+    if (getSocket() === socket) usePlayerStore.getState().setPlaybackDevices(result.devices);
   });
 }
 
@@ -111,6 +111,7 @@ export async function emitCurrentTimeSync(
     ackTimeoutMs,
   );
 
+  if (getSocket() !== socket) return;
   const err = parseSyncAckError(result);
   if (err) {
     if (isVersionConflict(err.message, err.code)) {
@@ -120,6 +121,7 @@ export async function emitCurrentTimeSync(
         {},
         ackTimeoutMs,
       );
+      if (getSocket() !== socket) return;
       if (state) {
         applyStateFromServer(state);
       } else {
@@ -159,6 +161,7 @@ export async function emitFavoriteStateSync(
     ackTimeoutMs,
   );
 
+  if (getSocket() !== socket) return;
   const err = parseSyncAckError(result);
   if (err) {
     if (isVersionConflict(err.message, err.code)) {
@@ -168,6 +171,7 @@ export async function emitFavoriteStateSync(
         {},
         ackTimeoutMs,
       );
+      if (getSocket() !== socket) return;
       if (state) {
         applyStateFromServer(state);
       } else {
@@ -207,6 +211,7 @@ export async function setActivePlaybackDevice(
     ackTimeoutMs,
   );
 
+  if (getSocket() !== socket) return;
   const err = parseSyncAckError(result);
   if (err) {
     if (!isVersionConflict(err.message, err.code)) return;
@@ -217,18 +222,17 @@ export async function setActivePlaybackDevice(
       {},
       ackTimeoutMs,
     );
+    if (getSocket() !== socket) return;
     if (!state) {
       usePlayerStore.getState().clearSessionPlayback();
       return;
     }
 
     applyStateFromServer(state);
-    const sock = getSocket();
-    if (!sock) return;
 
     const expectedVersion = usePlayerStore.getState().playbackVersion;
     const retryResult = await emitWithAck<PlaybackState | { error?: string; code?: string }>(
-      sock,
+      socket,
       'command:set-active-device',
       {
         deviceId: originalDeviceId,
@@ -237,6 +241,7 @@ export async function setActivePlaybackDevice(
       ackTimeoutMs,
     );
 
+    if (getSocket() !== socket) return;
     const retryErr = parseSyncAckError(retryResult);
     if (!retryErr && isPlaybackStateSyncAck(retryResult)) {
       applyStateFromServer(retryResult);

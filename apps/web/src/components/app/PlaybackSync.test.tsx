@@ -9,6 +9,7 @@ function mockAuthState(partial: Pick<AuthState, 'accessToken' | '_hasHydrated'>)
   return {
     accessToken: partial.accessToken,
     user: null,
+    sessionVersion: 0,
     isAuthenticated: false,
     _hasHydrated: partial._hasHydrated,
     setAuth: vi.fn(),

@@ -3,6 +3,8 @@ import { toast } from 'sonner';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { requestTokenRefresh } from '../lib/refresh-request';
+import { endSession, getSessionSignal, rememberNavigationOwner } from '../lib/session-boundary';
+import { loadAccountSearch } from './search-preferences.store';
 import { idbStorage } from './idb-storage';
 import { useLibraryStore } from './library.store';
 import { usePlayerStore } from './player-store/player.store';
@@ -13,6 +15,7 @@ export interface AuthState {
   isAuthenticated: boolean;
   /** Set by persist middleware when IndexedDB rehydration completes. Not persisted. */
   _hasHydrated: boolean;
+  sessionVersion: number;
   setAuth: (user: ZodUser, accessToken: string) => void;
   setUnauthenticatedUser: (user: ZodUser) => void;
   updateAccessToken: (accessToken: string) => void;
@@ -26,11 +29,13 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
  * Network/API outages keep the user signed in without a token; the next request retries refresh.
  */
 export async function restoreSessionFromCookie(): Promise<void> {
+  const session = getSessionSignal();
   try {
-    const res = await requestTokenRefresh(API_URL);
+    const res = await requestTokenRefresh(API_URL, session);
+    if (session.aborted) return;
     if (res.ok) {
       const token = (await res.json()).data?.accessToken;
-      if (token) useAuthStore.getState().updateAccessToken(token);
+      if (token && !session.aborted) useAuthStore.getState().updateAccessToken(token);
     } else if (res.status === 401 || res.status === 403) {
       // Same outcome as a failed refresh in the API client: clear user data and say why.
       useAuthStore.getState().logout();
@@ -41,20 +46,48 @@ export async function restoreSessionFromCookie(): Promise<void> {
   }
 }
 
+function resetAccountData(userId: string | null) {
+  endSession();
+  useLibraryStore.getState().clearLibrary();
+  usePlayerStore.getState().resetForLogout();
+  rememberNavigationOwner(userId);
+  void loadAccountSearch(userId);
+}
+
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       accessToken: null,
       user: null,
       isAuthenticated: false,
       _hasHydrated: false,
-      setAuth: (user, accessToken) => set({ user, accessToken, isAuthenticated: true }),
-      setUnauthenticatedUser: (user) => set({ user, isAuthenticated: false, accessToken: null }),
+      sessionVersion: 0,
+      setAuth: (user, accessToken) => {
+        if (!get().isAuthenticated || get().user?.id !== user.id) {
+          resetAccountData(user.id);
+          set(({ sessionVersion }) => ({
+            user,
+            accessToken,
+            isAuthenticated: true,
+            sessionVersion: sessionVersion + 1,
+          }));
+        } else {
+          set({ user, accessToken, isAuthenticated: true });
+        }
+      },
+      setUnauthenticatedUser: (user) => {
+        get().logout();
+        set({ user });
+      },
       updateAccessToken: (accessToken) => set({ accessToken }),
       logout: () => {
-        set({ user: null, accessToken: null, isAuthenticated: false });
-        useLibraryStore.getState().clearLibrary();
-        usePlayerStore.getState().resetForLogout();
+        resetAccountData(null);
+        set(({ sessionVersion }) => ({
+          user: null,
+          accessToken: null,
+          isAuthenticated: false,
+          sessionVersion: sessionVersion + 1,
+        }));
       },
     }),
     {
@@ -74,8 +107,16 @@ export const useAuthStore = create<AuthState>()(
       onRehydrateStorage: () => (state, err) => {
         const finish = () => useAuthStore.setState({ _hasHydrated: true });
         if (!err && state?.isAuthenticated) {
-          void restoreSessionFromCookie().finally(finish);
+          const session = getSessionSignal();
+          void restoreSessionFromCookie()
+            .then(async () => {
+              if (session.aborted) return;
+              rememberNavigationOwner(state.user?.id ?? null);
+              await loadAccountSearch(state.user?.id ?? null);
+            })
+            .finally(finish);
         } else {
+          rememberNavigationOwner(null);
           finish();
         }
       },

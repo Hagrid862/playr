@@ -31,7 +31,8 @@ import {
 import { PlaylistSystemRole } from '@repo/db';
 import { useLibraryPlaylistPins } from '@/hooks/api/library-playlists/useLibraryPlaylistPins';
 import { useLogout } from '@/hooks/api/auth/useLogout';
-import { Link, useNavigate, useRouter, useLocation } from '@tanstack/react-router';
+import { Link, useLocation, useNavigate } from '@tanstack/react-router';
+import { getSessionSignal } from '@/lib/session-boundary';
 import { useSearchPreferencesStore } from '@/stores/search-preferences.store';
 import type { LibraryPlaylistPinRowSchema } from '@repo/contracts';
 import { z } from 'zod';
@@ -43,9 +44,8 @@ type LibraryPlaylistPinRow = z.infer<typeof LibraryPlaylistPinRowSchema>;
 const LARGE_BREAKPOINT = '(min-width: 1200px)';
 
 export function AppSidebar() {
-  const { logout } = useAuthStore();
-  const router = useRouter();
   const navigate = useNavigate();
+  const { logout } = useAuthStore();
   const location = useLocation();
   const { mutateAsync: logoutHook, isPending: logoutIsLoading } = useLogout();
   const { data: pinsResponse } = useLibraryPlaylistPins();
@@ -54,14 +54,16 @@ export function AppSidebar() {
   const isLargeScreen = useMediaQuery(LARGE_BREAKPOINT);
 
   const handleLogout = async () => {
+    const session = getSessionSignal();
     try {
       await logoutHook({});
     } catch (err) {
       console.error('Failed to log out', err);
     } finally {
-      logout();
-      await router.invalidate();
-      await navigate({ to: '/auth/login' });
+      if (!session.aborted) {
+        logout();
+        await navigate({ to: '/auth/login', replace: true });
+      }
     }
   };
 

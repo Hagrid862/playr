@@ -34,6 +34,7 @@ import {
 import { SearchFilters } from '@/components/search/SearchFilters';
 import { SearchResults } from '@/components/search/SearchResults';
 import type { SearchResultsResponse } from '@repo/contracts';
+import { useAuthStore } from '@/stores/auth.store';
 import { useSearchPreferencesStore } from '@/stores/search-preferences.store';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SearchCategoryFilters } from '@/components/search/SearchCategoryFilters';
@@ -68,9 +69,11 @@ function SearchPage() {
     }
   }
   const navigate = Route.useNavigate();
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const {
     viewType,
     setViewType,
+    accountReady,
     searchHistory,
     addSearchToHistory,
     clearHistory,
@@ -79,6 +82,7 @@ function SearchPage() {
   } = useSearchPreferencesStore();
 
   useEffect(() => {
+    if (!isAuthenticated || !accountReady) return;
     const searchString = JSON.stringify(search);
     const lastSearchString = JSON.stringify(lastSearch);
 
@@ -90,7 +94,7 @@ function SearchPage() {
     } else if (lastSearch !== null) {
       setLastSearch(null);
     }
-  }, [search, lastSearch, addSearchToHistory, setLastSearch]);
+  }, [isAuthenticated, accountReady, search, lastSearch, addSearchToHistory, setLastSearch]);
 
   const isLibrarySearch = search.filters?.visibility === 'private';
   const globalResults = useSearch(search, { enabled: !isLibrarySearch && !!search.query });

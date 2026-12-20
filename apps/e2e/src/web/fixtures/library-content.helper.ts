@@ -105,6 +105,7 @@ export async function createAlbumWithTrack(
     albumName: string;
     trackName: string;
     genreName?: string;
+    coverPath?: string;
   },
 ): Promise<{ albumId: string; artistId: string }> {
   const artistsPage = new LibraryArtistsPage(page);
@@ -120,6 +121,12 @@ export async function createAlbumWithTrack(
   await page.goto(`/app/library/artists/${artistId}/add-content`);
   await page.getByLabel("Album title").waitFor({ state: "visible" });
   await page.getByLabel("Album title").fill(options.albumName);
+
+  if (options.coverPath) {
+    await page
+      .locator('input[type="file"][accept="image/*"]')
+      .setInputFiles(options.coverPath);
+  }
 
   if (options.genreName) {
     await page

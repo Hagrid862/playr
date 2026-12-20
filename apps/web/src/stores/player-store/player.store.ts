@@ -47,6 +47,10 @@ const playerStoreInitialState: Pick<
   localPlaybackDeviceId: '',
 };
 
+function playerPreferences({ volume, quality, repeatMode }: PlayerState) {
+  return { volume, quality, repeatMode };
+}
+
 export const usePlayerStore = create<PlayerState>()(
   persist(
     (set, get) => ({
@@ -60,12 +64,9 @@ export const usePlayerStore = create<PlayerState>()(
     {
       name: 'player-storage',
       storage: idbStorage,
-      partialize: (state) => ({
-        volume: state.volume,
-        quality: state.quality,
-        currentTrack: state.currentTrack,
-        repeatMode: state.repeatMode,
-      }),
+      partialize: playerPreferences,
+      version: 1,
+      migrate: (stored) => playerPreferences(stored as PlayerState),
     },
   ),
 );

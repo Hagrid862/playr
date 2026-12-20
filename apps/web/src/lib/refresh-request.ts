@@ -1,16 +1,27 @@
-/**
- * The single way to call `/auth/refresh`. The server rotates the refresh cookie on every call and
- * treats a second use of the old one as theft (the whole session is revoked), so:
- * - calls are serialised across tabs with the Web Locks API,
- * - `keepalive` lets the request finish, and the new cookie be stored, even if the page is
- *   reloaded or navigated away while it is in flight.
- */
-export async function requestTokenRefresh(baseUrl: string): Promise<Response> {
-  const send = () =>
-    fetch(`${baseUrl}/auth/refresh`, { method: 'POST', credentials: 'include', keepalive: true });
+let cookieRequests = Promise.resolve<unknown>(undefined);
 
+/** Serialize requests that can rotate or replace the refresh cookie. */
+export async function withSessionCookieLock<T>(send: () => Promise<T>): Promise<T> {
   if (typeof navigator !== 'undefined' && navigator.locks) {
     return navigator.locks.request('playr-auth-refresh', send);
   }
-  return send();
+
+  const request = cookieRequests.then(send);
+  cookieRequests = request.catch(() => {});
+  return request;
+}
+
+export async function requestTokenRefresh(
+  baseUrl: string,
+  session: AbortSignal,
+): Promise<Response> {
+  return withSessionCookieLock(() => {
+    session.throwIfAborted();
+    // Let the browser receive the rotated cookie even if the page reloads during refresh.
+    return fetch(`${baseUrl}/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+      keepalive: true,
+    });
+  });
 }

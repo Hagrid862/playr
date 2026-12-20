@@ -38,6 +38,7 @@ function hydrate() {
   if (!sock?.connected) return;
 
   sock.emit('query:get-state', {}, (payload: PlaybackState | null) => {
+    if (getSocket() !== sock) return;
     if (payload) {
       applyStateFromServer(payload);
     } else {
@@ -105,7 +106,7 @@ export function disconnectPlaybackSync() {
   clearPresenceTouchInterval();
   const sock = getSocket();
   if (!sock) return;
-  sock.removeAllListeners();
-  sock.disconnect();
   resetPlaybackSyncModuleState();
+  sock.disconnect();
+  sock.removeAllListeners();
 }

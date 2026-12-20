@@ -9,6 +9,7 @@ import { usePlayerStore } from '@/stores/player-store/player.store';
 import { cn } from '@/lib/utils';
 
 import { useAuthStore } from '@/stores/auth.store';
+import { useLibrary } from '@/hooks/api/library/useLibrary';
 import { GuestOverlay } from '@/components/app/GuestOverlay';
 
 export const Route = createFileRoute('/app')({
@@ -17,6 +18,7 @@ export const Route = createFileRoute('/app')({
 
 function AppLayout() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  useLibrary(isAuthenticated);
   const [mobileSearchExpanded, setMobileSearchExpanded] = useState(false);
   const { isPlayerExpanded } = usePlayerStore();
 

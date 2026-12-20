@@ -65,6 +65,8 @@ describe('auth.store', () => {
 
   it('clears state on logout', () => {
     useAuthStore.getState().setAuth(mockUser, 'token-123');
+    mockClearLibrary.mockClear();
+    mockResetForLogout.mockClear();
     useAuthStore.getState().logout();
 
     const state = useAuthStore.getState();
@@ -100,6 +102,35 @@ describe('restoreSessionFromCookie', () => {
     await restoreSessionFromCookie();
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
   });
+
+  it.each([200, 401])(
+    'ignores a late cookie restore from the previous session (%i)',
+    async (status) => {
+      useAuthStore.getState().setAuth(mockUser, 'old');
+      const late = Promise.withResolvers<Response>();
+      const fetchStarted = Promise.withResolvers<void>();
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => {
+          fetchStarted.resolve();
+          return late.promise;
+        }),
+      );
+
+      const restoring = restoreSessionFromCookie();
+      await fetchStarted.promise;
+      useAuthStore.getState().logout();
+      useAuthStore.getState().setAuth({ ...mockUser, id: 'user-b' }, 'account-b');
+      late.resolve(new Response(JSON.stringify({ data: { accessToken: 'stale' } }), { status }));
+      await restoring;
+
+      expect(useAuthStore.getState()).toMatchObject({
+        user: { id: 'user-b' },
+        isAuthenticated: true,
+        accessToken: 'account-b',
+      });
+    },
+  );
 
   it('keeps the session when the API is unreachable', async () => {
     useAuthStore.setState({ isAuthenticated: true, user: { id: 'u' } as never });

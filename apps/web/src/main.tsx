@@ -8,6 +8,7 @@ import { routeTree } from './routeTree.gen';
 
 import './styles.css';
 
+import { disconnectPlaybackSync } from '@/lib/playback/sync/playback-sync';
 import { ApiError } from '@/lib/api-error';
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -21,6 +22,7 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: (failureCount, error) => {
+        if (error.name === 'AbortError') return false;
         if (error instanceof ApiError && error.status === 401) return false;
         return failureCount < 3;
       },
@@ -28,6 +30,7 @@ const queryClient = new QueryClient({
   },
   mutationCache: new MutationCache({
     onError: (error) => {
+      if (error instanceof Error && error.name === 'AbortError') return;
       if (error instanceof ApiError) {
         toast.error(error.message);
       } else if (error instanceof Error) {
@@ -53,6 +56,13 @@ const router = createRouter({
   defaultPreloadStaleTime: 0,
 });
 
+useAuthStore.subscribe((auth, previous) => {
+  if (auth.sessionVersion === previous.sessionVersion) return;
+  disconnectPlaybackSync();
+  queryClient.clear();
+  router.clearCache();
+});
+
 // Register the router instance for type safety
 declare module '@tanstack/react-router' {
   interface Register {
@@ -71,7 +81,7 @@ function Root() {
     return null;
   }
 
-  return <RouterProvider router={router} context={{ auth }} />;
+  return <RouterProvider key={auth.sessionVersion} router={router} context={{ auth }} />;
 }
 
 if (rootElement && !rootElement.innerHTML) {
