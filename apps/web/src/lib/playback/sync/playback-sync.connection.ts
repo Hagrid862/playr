@@ -12,6 +12,7 @@ import {
   setSocket,
 } from './playback-sync.state';
 import { applyCurrentTimeServerUpdate, applyStateFromServer } from './playback-sync.store-bridge';
+import { clearPlaybackWrites } from './playback-sync.write-pipeline';
 
 /** Must stay below the API `playback_devices` Redis key TTL (90s). */
 export const PLAYBACK_PRESENCE_TOUCH_INTERVAL_MS = 45_000;
@@ -37,8 +38,9 @@ function hydrate() {
   const sock = getSocket();
   if (!sock?.connected) return;
 
+  const trackId = usePlayerStore.getState().currentTrack?.id;
   sock.emit('query:get-state', {}, (payload: PlaybackState | null) => {
-    if (getSocket() !== sock) return;
+    if (getSocket() !== sock || usePlayerStore.getState().currentTrack?.id !== trackId) return;
     if (payload) {
       applyStateFromServer(payload);
     } else {
@@ -78,6 +80,7 @@ export function connectPlaybackSync(accessToken: string) {
   });
 
   sock.on('disconnect', () => {
+    clearPlaybackWrites();
     clearPresenceTouchInterval();
   });
 

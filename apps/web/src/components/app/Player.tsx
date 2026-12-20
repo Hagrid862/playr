@@ -20,6 +20,7 @@ export function AppPlayer() {
   const { currentTrack, playbackVersion } = usePlayerStore();
   const {
     audioRef,
+    audioKey,
     handleTimeUpdate,
     handleLoadedMetadata,
     handleTrackEnd,
@@ -47,6 +48,7 @@ export function AppPlayer() {
   return (
     <div className="w-full h-full flex items-center justify-center bg-transparent">
       <audio
+        key={audioKey}
         ref={audioRef}
         src={getAudioUrl()}
         crossOrigin="anonymous"

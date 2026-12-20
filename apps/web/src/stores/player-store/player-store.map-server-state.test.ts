@@ -36,7 +36,7 @@ describe('mapServerPlaybackToPatch', () => {
     });
 
     const patch = mapServerPlaybackToPatch(
-      { localPlaybackDeviceId: '', playbackVersion: 0, currentTime: 0 },
+      { localPlaybackDeviceId: '', playbackVersion: 0, currentTime: 0, currentTrack: null },
       server,
     );
 
@@ -77,7 +77,7 @@ describe('mapServerPlaybackToPatch', () => {
     });
 
     const patch = mapServerPlaybackToPatch(
-      { localPlaybackDeviceId: '', playbackVersion: 0, currentTime: 0 },
+      { localPlaybackDeviceId: '', playbackVersion: 0, currentTime: 0, currentTrack: null },
       server,
     );
 
@@ -123,6 +123,7 @@ describe('mapServerPlaybackToPatch', () => {
         localPlaybackDeviceId: 'this-device',
         playbackVersion: 5,
         currentTime: 42,
+        currentTrack: t1,
       },
       server,
     );
@@ -130,5 +131,31 @@ describe('mapServerPlaybackToPatch', () => {
     expect(patch.currentTime).toBe(42);
     expect(patch.playbackVersion).toBe(6);
     expect(patch.queue).toHaveLength(2);
+  });
+
+  it('restores the new track position and queue after a server track change', () => {
+    const next = createTrack('next');
+    const queue = [testQueueItem({ track: createTrack('queued') })];
+    const state = createServerPlaybackState({
+      activeDeviceId: 'this-device',
+      trackData: next,
+      isPlaying: true,
+      currentTime: 12,
+      queue,
+    });
+
+    const patch = mapServerPlaybackToPatch(
+      {
+        localPlaybackDeviceId: 'this-device',
+        playbackVersion: 5,
+        currentTime: 42,
+        currentTrack: createTrack('previous'),
+      },
+      state,
+    );
+
+    expect(patch.currentTrack?.id).toBe(next.id);
+    expect(patch.currentTime).toBe(12);
+    expect(patch.queue).toEqual(queue);
   });
 });

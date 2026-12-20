@@ -5,7 +5,7 @@ import { isLocalActiveDevice } from './player-store.utils';
 
 export type MapServerPlaybackClientSnapshot = Pick<
   PlayerState,
-  'localPlaybackDeviceId' | 'playbackVersion' | 'currentTime'
+  'localPlaybackDeviceId' | 'playbackVersion' | 'currentTime' | 'currentTrack'
 >;
 
 /**
@@ -48,7 +48,11 @@ export function mapServerPlaybackToPatch(
     server.activeDeviceId ?? null,
     client.localPlaybackDeviceId,
   );
-  const skipTime = isActiveOwner && client.playbackVersion > 0 && server.isPlaying;
+  const skipTime =
+    isActiveOwner &&
+    client.playbackVersion > 0 &&
+    server.isPlaying &&
+    client.currentTrack?.id === item.id;
 
   return {
     playbackVersion: server.version,

@@ -76,6 +76,7 @@ describe('AppPlayer', () => {
   const mockAudioRef = { current: { currentTime: 0 } as HTMLAudioElement };
   const mockUsePlayerAudio = {
     audioRef: mockAudioRef,
+    audioKey: 'test-source',
     handleTimeUpdate: vi.fn(),
     handleLoadedMetadata: vi.fn(),
     handleTrackEnd: vi.fn(),

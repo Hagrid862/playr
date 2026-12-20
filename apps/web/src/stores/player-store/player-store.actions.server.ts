@@ -27,6 +27,7 @@ export function createPlayerServerActions(
             localPlaybackDeviceId: s.localPlaybackDeviceId,
             playbackVersion: s.playbackVersion,
             currentTime: s.currentTime,
+            currentTrack: s.currentTrack,
           },
           state,
         ),
