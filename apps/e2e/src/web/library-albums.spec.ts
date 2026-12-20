@@ -60,9 +60,10 @@ test.describe("Library Albums Workflow", () => {
     });
 
     await page.goto(`/app/library/albums/${albumId}`);
-    await expect(page.locator("h2").filter({ hasText: albumName })).toBeVisible(
-      { timeout: 10000 },
-    );
+    // The detail page shows the album name twice (sub-header and hero)
+    await expect(page.getByTestId("sub-header-title")).toHaveText(albumName, {
+      timeout: 10000,
+    });
     await albumsPage.playTrackOnDetail(trackName);
     await expect(playerPage.trackTitle).toHaveText(trackName, {
       timeout: 10000,

@@ -107,6 +107,9 @@ test.describe("Email Verification Workflow", () => {
   test("should resend verification code and verify with new OTP", async ({
     page,
   }) => {
+    // Sits out the real 60 s resend cooldown
+    test.setTimeout(120000);
+
     const timestamp = Date.now();
     const email = `resend_${timestamp}@example.com`;
 
@@ -128,15 +131,27 @@ test.describe("Email Verification Workflow", () => {
     // 2. Should reach the verified email page
     await expect(page).toHaveURL(/\/auth\/verify-email/, { timeout: 15000 });
 
-    // 3. Click the resend code button
-    await verifyEmailPage.clickResend();
+    const firstOtpCode = await getOtpFromMailhog(email);
+    expect(firstOtpCode).not.toBeNull();
 
-    // 4. Should show a cooldown timer on the resend button
+    // 3. Registration has just sent a code, so an immediate resend is refused:
+    // the server's message and the cooldown timer are shown
+    await verifyEmailPage.clickResend();
+    await expect(
+      page.getByText(/Please wait 60 seconds before requesting another code/i),
+    ).toBeVisible();
+    await verifyEmailPage.expectResendTimerVisible();
+
+    // 4. After the cooldown the resend goes through and restarts the timer
+    await expect(verifyEmailPage.resendButton).toBeEnabled({ timeout: 65000 });
+    await verifyEmailPage.clickResend();
     await verifyEmailPage.expectResendTimerVisible();
 
     // 5. Retrieve the new OTP from MailHog
+    await expect
+      .poll(() => getOtpFromMailhog(email), { timeout: 15000 })
+      .not.toBe(firstOtpCode);
     const otpCode = await getOtpFromMailhog(email);
-    expect(otpCode).not.toBeNull();
     expect(otpCode).toMatch(/^\d{8}$/);
 
     // 6. Verify with the new code
