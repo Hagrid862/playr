@@ -72,8 +72,9 @@ This procedure applies to a database on the schema immediately before PLA-14, wi
   set -eu
   compose() { docker compose -f docker-compose.prod.yml "$@"; }
   compose run --rm -T migrate migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
-  for path in packages/db/prisma/migrations/*/migration.sql; do
-    migration=$(basename "$(dirname "$path")")
+  for migration_file in packages/db/prisma/migrations/*/migration.sql; do
+    migration_dir=${migration_file%/*}
+    migration=${migration_dir##*/}
     compose run --rm -T migrate migrate resolve --applied "$migration"
     [ "$migration" != 20260529120000_user_storage_quota_bytes ] || break
   done
