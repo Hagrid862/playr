@@ -14,10 +14,10 @@
     "test:unit": "turbo run test:unit",
     "test:integration": "turbo run test:integration",
     "test:e2e": "turbo run test:e2e",
-    "docker:test:up": "docker compose -f docker-compose.yml -f docker-compose.test.yml up -d",
-    "docker:test:down": "docker compose -f docker-compose.yml -f docker-compose.test.yml down",
-    "docker:test:up:prod": "docker compose -f docker-compose.prod.yml -f docker-compose.test.yml up -d",
-    "docker:test:down:prod": "docker compose -f docker-compose.prod.yml -f docker-compose.test.yml down",
+    "docker:test:up": "docker compose -f docker-compose.yml -f docker-compose.test.yml --profile extras up --wait",
+    "docker:test:down": "docker compose -f docker-compose.yml -f docker-compose.test.yml --profile extras down",
+    "docker:test:up:prod": "docker compose -f docker-compose.prod.yml -f docker-compose.test.yml --profile extras up --wait",
+    "docker:test:down:prod": "docker compose -f docker-compose.prod.yml -f docker-compose.test.yml --profile extras down",
     "test:coverage": "turbo run test:coverage",
     "prisma:generate": "turbo run prisma:generate",
     "prisma:migrate": "turbo run prisma:migrate",
@@ -27,12 +27,12 @@
   },
   "devDependencies": {
     "license-checker": "^25.0.1",
+    "lodash": "^4.18.1",
     "madge": "^8.0.0",
     "prettier": "catalog:",
     "prettier-plugin-packagejson": "^3.0.0",
-    "turbo": "^2.7.6",
-    "typescript": "catalog:",
-    "lodash": "^4.18.1"
+    "turbo": "^2.11.17",
+    "typescript": "catalog:"
   },
   "packageManager": "pnpm@10.32.1",
   "engines": {
@@ -41,7 +41,7 @@
   "pnpm": {
     "overrides": {
       "@isaacs/brace-expansion": "^5.0.1",
-      "fast-xml-parser": "^5.5.6",
+      "fast-xml-parser": "^5.12.1",
       "fast-xml-builder": "^1.1.7",
       "fast-uri": "^3.1.7",
       "minimatch": "^10.2.3",
@@ -49,7 +49,7 @@
       "picomatch@2": "2.3.2",
       "picomatch@4": "4.0.4",
       "hono": "^4.12.25",
-      "@hono/node-server": "^1.19.10",
+      "@hono/node-server": "^1.19.18",
       "rollup": "^4.59.0",
       "serialize-javascript": "^7.0.3",
       "flatted": "^3.4.2",
@@ -86,7 +86,16 @@
       "cross-spawn@7": "^7.1.1",
       "preview-email@3": "^3.4.2",
       "mailparser@3": "^3.15.6",
-      "mjml-core>prettier": "3.8.1"
+      "mjml-core>prettier": "3.8.1",
+      "@humanfs/node@0.16": "^0.16.8",
+      "glob@13": "^13.0.7",
+      "postcss-selector-parser@7": "^7.1.6",
+      "semver@5": "^5.7.3",
+      "semver@6": "^6.3.2",
+      "semver@7": "^7.8.6",
+      "terser@5": "^5.51.3",
+      "uuid@11": "^11.1.1",
+      "valibot@1": "^1.4.2"
     },
     "onlyBuiltDependencies": [
       "@nestjs/core",

@@ -79,8 +79,27 @@ services:
 
   redis:
     image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
     ports:
       - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    networks:
+      - playr-network
+
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: migrations
+    image: playr-migrate:${IMAGE_TAG:-latest}
+    environment:
+      DATABASE_URL: &database-url postgresql://${POSTGRES_USER:-playr}:${POSTGRES_PASSWORD:-playr}@db:5432/${POSTGRES_DB:-playr}?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
     networks:
       - playr-network
 
@@ -101,7 +120,7 @@ services:
       all_proxy: ""
       NO_PROXY: "*"
       no_proxy: "*"
-      DATABASE_URL: postgresql://${POSTGRES_USER:-playr}:${POSTGRES_PASSWORD:-playr}@db:5432/${POSTGRES_DB:-playr}?schema=public
+      DATABASE_URL: *database-url
       S3_ENDPOINT: http://minio:9000
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
       S3_SECRET_KEY: ${S3_SECRET_KEY:-}
@@ -118,13 +137,28 @@ services:
       REDIS_HOST: ${REDIS_HOST:-redis}
       REDIS_PORT: 6379
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001,http://localhost:3002}
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - |
+          const path = [process.env.API_PREFIX, 'health'].join('/').split('/').filter(Boolean).join('/');
+          fetch('http://127.0.0.1:8000/' + path).then(r => { if (!r.ok) process.exitCode = 1; }).catch(() => { process.exitCode = 1; });
+      interval: 5s
+      timeout: 3s
+      retries: 12
     depends_on:
       db:
-        condition: service_started
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      minio:
+        condition: service_healthy
       minio-setup:
         condition: service_completed_successfully
       redis:
-        condition: service_started
+        condition: service_healthy
     networks:
       - playr-network
 
@@ -139,11 +173,13 @@ services:
     ports:
       - "3000:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     networks:
       - playr-network
 
   admin:
+    profiles: [extras]
     build:
       context: .
       dockerfile: apps/admin/Dockerfile
@@ -154,11 +190,13 @@ services:
     ports:
       - "3002:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     networks:
       - playr-network
 
   artist:
+    profiles: [extras]
     build:
       context: .
       dockerfile: apps/artist/Dockerfile
@@ -169,7 +207,8 @@ services:
     ports:
       - "3001:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     networks:
       - playr-network
 

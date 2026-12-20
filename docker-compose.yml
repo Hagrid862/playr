@@ -8,11 +8,11 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-playr}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-playr}
       POSTGRES_DB: ${POSTGRES_DB:-playr}
-    healthcheck:  
-     test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-playr} -h localhost -p ${POSTGRES_PORT:-5432}"]  
-     interval: 5s  
-     timeout: 5s  
-     retries: 5
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-playr} -h localhost -p 5432"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -76,6 +76,11 @@ services:
 
   redis:
     image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
     ports:
       - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     networks:
@@ -126,15 +131,15 @@ services:
       JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
       THROTTLE_ENABLED: ${THROTTLE_ENABLED:-true}
       REDIS_HOST: ${REDIS_HOST:-redis}
-      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}
     command: >
       /bin/sh -c "
-      apk add --no-cache ffmpeg && 
-      corepack enable && 
-      pnpm install && 
-      pnpm turbo run prisma:generate --filter=@repo/db && 
-      pnpm turbo run prisma:push --filter=@repo/db && 
+      apk add --no-cache ffmpeg &&
+      corepack enable &&
+      pnpm install --frozen-lockfile &&
+      pnpm turbo run prisma:generate --filter=@repo/db &&
+      pnpm --filter @repo/db exec prisma migrate deploy &&
       pnpm turbo run dev --filter=@repo/api"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/health').then(r => { if (!r.ok) process.exitCode = 1; }).catch(() => { process.exitCode = 1; })"]
@@ -150,7 +155,7 @@ services:
       minio-setup:
         condition: service_completed_successfully
       redis:
-        condition: service_started
+        condition: service_healthy
     networks:
       - playr-network
 
@@ -164,7 +169,7 @@ services:
       - "3000:3000"
     environment:
       VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
-    command: /bin/sh -c "corepack enable && pnpm install && pnpm turbo run dev:host --filter=@repo/web"
+    command: /bin/sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm turbo run dev:host --filter=@repo/web"
     depends_on:
       api:
         condition: service_healthy
@@ -172,6 +177,7 @@ services:
       - playr-network
 
   admin:
+    profiles: [extras]
     image: node:24-alpine
     working_dir: /app
     volumes:
@@ -181,7 +187,7 @@ services:
       - "3002:3002"
     environment:
       VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
-    command: /bin/sh -c "corepack enable && pnpm install && pnpm turbo run dev:host --filter=@repo/admin"
+    command: /bin/sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm turbo run dev:host --filter=@repo/admin"
     depends_on:
       api:
         condition: service_healthy
@@ -189,6 +195,7 @@ services:
       - playr-network
 
   artist:
+    profiles: [extras]
     image: node:24-alpine
     working_dir: /app
     volumes:
@@ -198,7 +205,7 @@ services:
       - "3001:3001"
     environment:
       VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
-    command: /bin/sh -c "corepack enable && pnpm install && pnpm turbo run dev:host --filter=@repo/artist"
+    command: /bin/sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm turbo run dev:host --filter=@repo/artist"
     depends_on:
       api:
         condition: service_healthy

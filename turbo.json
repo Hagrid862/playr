@@ -69,7 +69,7 @@
       "persistent": true
     },
     "prisma:generate": {
-      "cache": true
+      "outputs": ["src/generated/prisma/**", "dist/**"]
     },
     "prisma:migrate": {
       "cache": false

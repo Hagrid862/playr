@@ -1,4 +1,4 @@
-node_modules
+**/node_modules
 .git
 **/.env
 **/.env.*
@@ -8,7 +8,10 @@ apps/*/dist
 apps/*/build
 apps/*/.next
 packages/*/dist
-packages/*/node_modules
+packages/db/src/generated
+apps/e2e/test-results
+apps/e2e/playwright-report
+**/coverage
 pnpm-debug.log
 .vscode
 .idea
@@ -16,3 +19,4 @@ pnpm-debug.log
 *.md
 LICENSE
 *.tsbuildinfo
+graphify-out

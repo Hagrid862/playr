@@ -556,58 +556,14 @@ jobs:
           done
 
       - name: Start Full Stack
-        run: |
-          docker compose -f docker-compose.prod.yml -f docker-compose.test.yml up -d --no-build
+        run: docker compose -f docker-compose.prod.yml -f docker-compose.test.yml --profile extras up --wait --wait-timeout 180 --no-build
 
-      - name: Wait for Services
-        run: |
-          echo "Waiting for services to be ready..."
-          max_retries=60
-          counter=0
+      - name: Show stack logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml -f docker-compose.test.yml --profile extras logs
 
-          check_service() {
-            url=$1
-            name=$2
-            if curl -s --head --request GET "$url" | grep "200 OK" > /dev/null; then 
-              echo "$name is up!"
-              return 0
-            else
-              return 1
-            fi
-          }
-
-          while [ $counter -lt $max_retries ]; do
-            # Check if any container has exited unexpectedly
-            # - Any service that is in 'restarting' state
-            # - Any service except 'minio-setup' that is in 'exited' state
-            # - 'minio-setup' specifically if it exited with a non-zero code
-            if docker compose -f docker-compose.prod.yml -f docker-compose.test.yml ps --format json | jq -e 'select(.State == "restarting" or (.Service != "minio-setup" and .State == "exited") or (.Service == "minio-setup" and .State == "exited" and .ExitCode != 0))' > /dev/null; then
-              echo "::error::One or more containers crashed or are restarting!"
-              docker compose -f docker-compose.prod.yml -f docker-compose.test.yml ps
-              docker compose -f docker-compose.prod.yml -f docker-compose.test.yml logs
-              exit 1
-            fi
-
-            if check_service "http://localhost:8000/health" "API" && \
-               check_service "http://localhost:3000/" "Web" && \
-               check_service "http://localhost:3001/" "Artist" && \
-               check_service "http://localhost:3002/" "Admin"; then
-               echo "All services are ready!"
-               exit 0
-            fi
-            echo "Waiting for services... ($counter/$max_retries)"
-            sleep 5
-            counter=$((counter+1))
-          done
-
-          echo "Services failed to start in time."
-          docker compose -f docker-compose.prod.yml -f docker-compose.test.yml logs
-          exit 1
-
-      - name: Run Migrations
-        run: pnpm run prisma:push
-        env:
-          DATABASE_URL: "postgresql://playr:playr@localhost:5432/playr?schema=public"
+      - name: Check migrated schema
+        run: docker compose -f docker-compose.prod.yml -f docker-compose.test.yml run --rm -T migrate migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
 
       - name: Run E2E tests
         run: pnpm run test:e2e
@@ -812,7 +768,18 @@ jobs:
     needs: [unit-tests, integration-tests]
     strategy:
       matrix:
-        app: [api, web, admin, artist]
+        include:
+          - app: api
+            dockerfile: apps/api/Dockerfile
+          - app: migrate
+            dockerfile: apps/api/Dockerfile
+            target: migrations
+          - app: web
+            dockerfile: apps/web/Dockerfile
+          - app: admin
+            dockerfile: apps/admin/Dockerfile
+          - app: artist
+            dockerfile: apps/artist/Dockerfile
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -824,7 +791,8 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: apps/${{ matrix.app }}/Dockerfile
+          file: ${{ matrix.dockerfile }}
+          target: ${{ matrix.target }}
           load: true
           push: false
           tags: playr-${{ matrix.app }}:ci
@@ -871,10 +839,7 @@ jobs:
           done
 
       - name: Start services
-        run: |
-          docker compose -f docker-compose.prod.yml up -d --no-build
-          echo "Waiting for services to start..."
-          sleep 30
+        run: docker compose -f docker-compose.prod.yml up --wait --wait-timeout 180 --no-build
 
       - name: Health check - API
         run: |
@@ -888,16 +853,6 @@ jobs:
         run: |
           echo "Checking Web health..."
           curl --fail --retry 5 --retry-delay 5 http://localhost:3000/ || exit 1
-
-      - name: Health check - Admin
-        run: |
-          echo "Checking Admin health..."
-          curl --fail --retry 5 --retry-delay 5 http://localhost:3002/ || exit 1
-
-      - name: Health check - Artist
-        run: |
-          echo "Checking Artist health..."
-          curl --fail --retry 5 --retry-delay 5 http://localhost:3001/ || exit 1
 
       - name: Show logs on failure
         if: failure()

@@ -3,7 +3,7 @@ FROM node:24-alpine AS base
 FROM base AS builder
 RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
-RUN npm install turbo@2.7.6 --global
+RUN npm install turbo@2.11.17 --global
 COPY . .
 RUN turbo prune @repo/web --docker
 
@@ -15,8 +15,9 @@ COPY .gitignore .gitignore
 COPY --from=builder /app/out/json/ .
 COPY --from=builder /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
 
-RUN npm install -g pnpm@9.15.4
-RUN pnpm install --frozen-lockfile
+RUN npm install -g pnpm@10.32.1 \
+    && test "$(pnpm --version)" = "$(node -p "require('./package.json').packageManager.split('@')[1]")" \
+    && pnpm install --frozen-lockfile
 
 COPY --from=builder /app/out/full/ .
 COPY turbo.json turbo.json
