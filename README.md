@@ -63,9 +63,19 @@ Admin and Artist use the optional `extras` profile. To build their images separa
 
 This procedure applies to a database on the schema immediately before PLA-14, with no `_prisma_migrations` table. Fresh databases and installations with an existing migration history use the normal deployment command.
 
-1. Pause writes, back up PostgreSQL and rehearse the procedure on a restored copy. Build the migration image with `docker compose -f docker-compose.prod.yml build migrate`.
-2. Apply the idempotent SQL in `packages/db/prisma/migrations/20260514120000_add_fuzzy_search_indexes/migration.sql` to the database using `psql -v ON_ERROR_STOP=1 -f`. This creates the extension and the three indexes that the old Prisma schema could omit.
-3. From the PLA-14 checkout with the same Compose project and release environment, verify the database schema and record the 16 existing migrations as applied. The comparison must report no difference before recording any history.
+Pause writes, back up PostgreSQL and rehearse the procedure on a restored copy. Build the migration image and start only PostgreSQL. Run the baseline SQL before recording any migration history. It restores six indexes, the canonical system genres, owners for linked unknown-bucket albums, and favorites playlists. It prints verification counts and rolls back if it finds conflicts or fails verification. Resolve conflicts on the copy before retrying.
+
+In the PLA-14 checkout, use the same Compose project and release environment as the existing database.
+
+```sh
+docker compose -f docker-compose.prod.yml build migrate
+docker compose -f docker-compose.prod.yml up -d --wait db
+docker compose -f docker-compose.prod.yml exec -T db sh -c \
+  'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  < packages/db/prisma/baselines/pre-pla-14-db-push.sql
+```
+
+Continue only after the SQL succeeds. Verify the Prisma schema and record the 16 existing migrations as applied.
 
 ```sh
 (
@@ -81,4 +91,8 @@ This procedure applies to a database on the schema immediately before PLA-14, wi
 )
 ```
 
-4. Run the normal deployment command and verify the data and API. If the schema comparison reports differences, reconcile them on a copy before recording migration history.
+If recording migration history is interrupted, run `migrate status` and resume with the first unrecorded migration. Run the normal deployment command and verify the data and API. If the schema comparison reports differences, reconcile them on a copy before recording migration history.
+
+For a local volume started with `docker-compose.yml`, use that file for the `up db` and `exec db` commands and skip the migration image build. Set `DATABASE_URL` to the same database using its published host port and install workspace dependencies with `pnpm install --frozen-lockfile`. In the second block, replace the `compose` function with `prisma() { pnpm --filter @repo/db exec prisma "$@"; }` and replace both `compose run --rm -T migrate` prefixes with `prisma`.
+
+For a disposable local project, `docker compose -f docker-compose.yml down -v` removes its volumes, **including all PostgreSQL and MinIO data**. The next startup creates a fresh database and applies the migrations.
