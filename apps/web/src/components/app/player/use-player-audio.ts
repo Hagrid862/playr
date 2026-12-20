@@ -27,6 +27,8 @@ export function usePlayerAudio() {
   const lastTimeSyncAtRef = useRef<number>(0);
   const lastSyncedSecondRef = useRef<number | null>(null);
   const prevStoreTimeRef = useRef<number>(0);
+  const playRequestRef = useRef(0);
+  const gesturePlayRef = useRef(false);
   const {
     currentTrack,
     isPlaying,
@@ -52,9 +54,9 @@ export function usePlayerAudio() {
   const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
   const trackId = currentTrack?.id;
-  const [attempt, setAttempt] = useState({ trackId, mp3: false, retry: 0 });
+  const [attempt, setAttempt] = useState({ trackId, mp3: false });
   if (attempt.trackId !== trackId) {
-    setAttempt({ trackId, mp3: false, retry: 0 });
+    setAttempt({ trackId, mp3: false });
   }
   const [failure, setFailure] = useState<{ trackId: string; time: number } | null>(null);
   const streamFailure = failure?.trackId === trackId ? failure : null;
@@ -73,12 +75,26 @@ export function usePlayerAudio() {
     return `${apiBaseUrl}/library/tracks/${trackId}/stream?${queryParams.toString()}`;
   };
 
-  const audioKey = `${getAudioUrl()}#${attempt.retry}`;
+  const audioUrl = getAudioUrl();
+
+  // Keep the element activated on browsers that grant playback permission per element.
+  useLayoutEffect(() => {
+    const audio = audioRef.current;
+    if (audio && audioUrl) {
+      // load() can emit a timeupdate at zero before the new metadata arrives.
+      timeToRestoreRef.current ??= usePlayerStore.getState().currentTime;
+      audio.load();
+    }
+    return () => {
+      playRequestRef.current++;
+      gesturePlayRef.current = false;
+    };
+  }, [audioUrl]);
 
   useLayoutEffect(() => {
     const audio = audioRef.current;
     return () => audio?.pause();
-  }, [audioKey]);
+  }, []);
 
   useEffect(() => {
     if (failure && (!streamFailure || !shouldOutputAudio)) {
@@ -109,25 +125,47 @@ export function usePlayerAudio() {
     if (usePlayerStore.getState().isPlaying) pause();
   };
 
+  const playAudio = (audio: HTMLAudioElement) => {
+    const request = ++playRequestRef.current;
+    audio.play().catch((err: unknown) => {
+      if (
+        playRequestRef.current !== request ||
+        audioRef.current !== audio ||
+        !controlsCurrentTrack() ||
+        !usePlayerStore.getState().isPlaying
+      )
+        return;
+
+      const name = err instanceof Error || err instanceof DOMException ? err.name : undefined;
+      if (name === 'AbortError' || audio.error) return;
+      if (name === 'NotAllowedError') {
+        pause();
+        return;
+      }
+      recordFailure(audio);
+    });
+  };
+
   const retryStream = () => {
-    if (!streamFailure || !controlsCurrentTrack()) return false;
+    const audio = audioRef.current;
+    if (!audio || !streamFailure || !controlsCurrentTrack()) return false;
     timeToRestoreRef.current = streamFailure.time;
     setCurrentTime(streamFailure.time);
     setFailure(null);
-    setAttempt({ trackId, mp3: attempt.mp3, retry: attempt.retry + 1 });
+    audio.load();
+    gesturePlayRef.current = true;
     resume();
+    playAudio(audio);
     return true;
   };
   usePlaybackMediaSession(audioRef, retryStream);
 
-  const canSkip =
-    getOrderedNextQueue(queue, isShuffled).length > 0 ||
-    (repeatMode === 'all' && history.length > 0);
+  const canSkip = queue.length > 0 || (repeatMode === 'all' && history.length > 0);
 
   const skipFailedTrack = () => {
     if (!streamFailure || !controlsCurrentTrack() || !canSkip) return;
     setFailure(null);
-    setAttempt({ trackId, mp3: false, retry: attempt.retry + 1 });
+    setAttempt({ trackId, mp3: false });
     nextTrack();
     resume();
   };
@@ -197,11 +235,13 @@ export function usePlayerAudio() {
     if (audioRef.current === audio && !streamFailure) recordFailure(audio);
   });
 
-  // Sync transport with the current source, including a manual reload of the same URL.
+  const playFromEffect = useEffectEvent(playAudio);
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
     if (!isPlaying || !shouldOutputAudio || streamFailure) {
+      gesturePlayRef.current = false;
+      playRequestRef.current++;
       audio.pause();
       if (isPlaying && shouldOutputAudio && streamFailure) {
         setCurrentTime(streamFailure.time);
@@ -211,47 +251,40 @@ export function usePlayerAudio() {
     }
     if (!audio.src) return;
 
-    let obsolete = false;
-    audio.play().catch((err: unknown) => {
-      if (obsolete || (err instanceof Error && err.name === 'AbortError')) return;
-      // The media error event handles format/decode failures, including the MP3 fallback.
-      if (audio.error) return;
-      failCurrentStream(audio);
-    });
-    return () => {
-      obsolete = true;
-    };
-  }, [audioKey, isPlaying, shouldOutputAudio, streamFailure, pause, setCurrentTime]);
+    if (gesturePlayRef.current) {
+      gesturePlayRef.current = false;
+      return;
+    }
+    playFromEffect(audio);
+  }, [audioUrl, isPlaying, shouldOutputAudio, streamFailure, pause, setCurrentTime]);
 
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !trackId || !isPlaying || !shouldOutputAudio || streamFailure) return;
 
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const cancelTimeout = () => clearTimeout(timer);
-    const onOffline = () => failCurrentStream(audio);
-    const onWaiting = () => {
-      cancelTimeout();
-      timer = setTimeout(onOffline, STREAM_STALL_TIMEOUT_MS);
+    const cancelTimeout = () => {
+      clearTimeout(timer);
+      timer = undefined;
     };
-    window.addEventListener('offline', onOffline);
+    const onWaiting = () => {
+      timer ??= setTimeout(() => failCurrentStream(audio), STREAM_STALL_TIMEOUT_MS);
+    };
     audio.addEventListener('waiting', onWaiting);
     audio.addEventListener('playing', cancelTimeout);
-    if (!navigator.onLine) onOffline();
-    else if (audio.readyState < 3) onWaiting();
+    if (audio.readyState < 3) onWaiting();
     return () => {
       cancelTimeout();
-      window.removeEventListener('offline', onOffline);
       audio.removeEventListener('waiting', onWaiting);
       audio.removeEventListener('playing', cancelTimeout);
     };
-  }, [audioKey, trackId, isPlaying, shouldOutputAudio, streamFailure]);
+  }, [audioUrl, trackId, isPlaying, shouldOutputAudio, streamFailure]);
 
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.volume = volume;
     }
-  }, [audioKey, volume]);
+  }, [audioUrl, volume]);
 
   // Seek: only apply large jumps to the element (avoids stutter from queue/reorder server echoes)
   useEffect(() => {
@@ -323,12 +356,7 @@ export function usePlayerAudio() {
     if (repeatMode === 'one') {
       if (audioRef.current) {
         audioRef.current.currentTime = 0;
-        const audio = audioRef.current;
-        audio.play().catch((err: unknown) => {
-          if (audioRef.current === audio && !(err instanceof Error && err.name === 'AbortError')) {
-            recordFailure(audio);
-          }
-        });
+        playAudio(audioRef.current);
       }
       return;
     }
@@ -374,7 +402,6 @@ export function usePlayerAudio() {
 
   return {
     audioRef,
-    audioKey,
     handleTimeUpdate,
     handleLoadedMetadata,
     handleTrackEnd,

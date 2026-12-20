@@ -97,6 +97,7 @@ describe('usePlayerAudio', () => {
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
+    vi.useRealTimers();
   });
 
   describe('initialization', () => {
@@ -225,6 +226,7 @@ describe('usePlayerAudio', () => {
         currentTime: 0,
         readyState: 0,
         src: '',
+        load: vi.fn(),
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
         pause: vi.fn(),
@@ -294,11 +296,12 @@ describe('usePlayerAudio', () => {
       } as PlayerState);
 
       const { result } = customRenderHook(() => usePlayerAudio());
-      (result.current.audioRef as { current: HTMLAudioElement | null }).current =
-        minimalAudioElement({
-          currentTime: 25,
-          error: { code: 4 } as unknown as MediaError,
-        });
+      const audio = minimalAudioElement({
+        currentTime: 25,
+        duration: 100,
+        error: { code: 4 } as MediaError,
+      });
+      result.current.audioRef.current = audio;
 
       await act(async () => {
         result.current.handleStreamError();
@@ -309,22 +312,24 @@ describe('usePlayerAudio', () => {
 
       expect(pause).toHaveBeenCalled();
       expect(setCurrentTime).toHaveBeenCalledWith(25);
-      const previousKey = result.current.audioKey;
+      vi.mocked(audio.load).mockClear();
       const notice = vi.mocked(toast.error).mock.lastCall?.[1];
       expect(notice?.action).toMatchObject({ label: 'Retry' });
 
-      const audio = minimalAudioElement({ duration: 100, currentTime: 0 });
       await act(async () => {
         (notice?.action as Action).onClick({} as Parameters<Action['onClick']>[0]);
       });
-      result.current.audioRef.current = audio;
+      expect(audio.load).toHaveBeenCalledOnce();
+      expect(audio.play).toHaveBeenCalledOnce();
+      expect(result.current.audioRef.current).toBe(audio);
+      audio.currentTime = 0;
       result.current.handleLoadedMetadata();
-      expect(result.current.audioKey).not.toBe(previousKey);
       expect(resume).toHaveBeenCalledOnce();
       expect(audio.currentTime).toBe(25);
     });
 
-    it('pauses on network loss and skips through the existing queue', async () => {
+    it('plays buffered audio after going offline, then pauses and offers Skip if the stream stalls', async () => {
+      vi.useFakeTimers();
       vi.mocked(usePlayerStore).mockReturnValue({
         ...defaultStore,
         currentTrack: playbackTrackStub('track-1'),
@@ -343,7 +348,17 @@ describe('usePlayerAudio', () => {
       });
       rerender();
 
-      await act(async () => window.dispatchEvent(new Event('offline')));
+      await act(async () => {
+        audio.dispatchEvent(new Event('playing'));
+        window.dispatchEvent(new Event('offline'));
+        await vi.advanceTimersByTimeAsync(15_000);
+      });
+      expect(pause).not.toHaveBeenCalled();
+      expect(toast.error).not.toHaveBeenCalled();
+      await act(async () => {
+        audio.dispatchEvent(new Event('waiting'));
+        await vi.advanceTimersByTimeAsync(15_000);
+      });
       expect(audio.pause).toHaveBeenCalled();
       expect(pause).toHaveBeenCalled();
       expect(setCurrentTime).toHaveBeenCalledWith(27);
@@ -366,7 +381,8 @@ describe('usePlayerAudio', () => {
       const audio = document.createElement('audio');
       audio.src = 'test.mp3';
       audio.pause = vi.fn();
-      let rejectPlay = (_error: Error) => {};
+      audio.load = vi.fn();
+      let rejectPlay: (error: Error) => void = vi.fn();
       audio.play = vi
         .fn()
         .mockResolvedValueOnce(undefined)
@@ -381,7 +397,10 @@ describe('usePlayerAudio', () => {
       vi.mocked(usePlayerStore).mockReturnValue({ ...usePlayerStore.getState(), isPlaying: true });
       rerender();
 
-      await act(async () => window.dispatchEvent(new Event('offline')));
+      await act(async () => {
+        Object.defineProperty(audio, 'error', { value: { code: 2 }, configurable: true });
+        result.current.handleStreamError();
+      });
       const retry = vi.mocked(toast.error).mock.lastCall?.[1]?.action as Action;
       await act(async () => retry.onClick({} as Parameters<Action['onClick']>[0]));
       expect(audio.play).toHaveBeenCalledTimes(2);
@@ -393,6 +412,7 @@ describe('usePlayerAudio', () => {
         currentTrack: playbackTrackStub('track-2'),
       });
       rerender();
+      Object.defineProperty(audio, 'error', { value: null });
       await act(async () => rejectPlay(new Error('late rejection')));
       expect(pause).not.toHaveBeenCalled();
       expect(toast.error).not.toHaveBeenCalled();
@@ -520,27 +540,24 @@ describe('usePlayerAudio', () => {
       expect(playMock).toHaveBeenCalled();
     });
 
-    it('logs non-AbortError when repeat-one play rejects', async () => {
+    it('pauses without a stream error when the browser blocks playback', async () => {
       vi.mocked(usePlayerStore).mockReturnValue({
         ...defaultStore,
+        currentTrack: playbackTrackStub('track-1'),
+        isPlaying: true,
         repeatMode: 'one',
       } as PlayerState);
       const { result } = customRenderHook(() => usePlayerAudio());
-      const playError = new Error('play failed');
-      playError.name = 'NotAllowedError';
-      const playMock = vi.fn().mockRejectedValue(playError);
-      const audioEl = {
+      const audio = {
         currentTime: 10,
-        play: playMock,
+        play: vi.fn().mockRejectedValue(new DOMException('Gesture required', 'NotAllowedError')),
       } as unknown as HTMLAudioElement;
-      (result.current.audioRef as { current: HTMLAudioElement | null }).current = audioEl;
-      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      result.current.audioRef.current = audio;
 
-      result.current.handleTrackEnd();
-      await Promise.resolve();
-
-      expect(consoleSpy).not.toHaveBeenCalled();
-      consoleSpy.mockRestore();
+      await act(async () => result.current.handleTrackEnd());
+      expect(pause).toHaveBeenCalledOnce();
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(result.current.getAudioUrl()).not.toContain('format=mp3');
     });
 
     it('does not log when repeat-one play rejects with AbortError', async () => {
@@ -805,6 +822,39 @@ describe('usePlayerAudio', () => {
 
       rerender();
       expect(pauseMock).toHaveBeenCalled();
+    });
+
+    it('keeps playing at the saved position after the access token changes', () => {
+      vi.mocked(usePlayerStore).mockReturnValue({
+        ...defaultStore,
+        currentTrack: playbackTrackStub('track-1'),
+        currentTime: 32,
+        isPlaying: true,
+      } as PlayerState);
+      const { result, rerender } = customRenderHook(() => usePlayerAudio());
+      const audio = document.createElement('audio');
+      audio.src = result.current.getAudioUrl();
+      audio.currentTime = 32;
+      Object.defineProperty(audio, 'duration', { value: 100 });
+      audio.load = vi.fn(() => {
+        audio.currentTime = 0;
+      });
+      audio.pause = vi.fn();
+      audio.play = vi.fn().mockResolvedValue(undefined);
+      result.current.audioRef.current = audio;
+
+      vi.mocked(useAuthStore).mockReturnValue({
+        ...defaultAuthStore,
+        accessToken: 'refreshed',
+      } as ReturnType<typeof useAuthStore>);
+      rerender();
+      result.current.handleTimeUpdate();
+      expect(setCurrentTime).not.toHaveBeenCalledWith(0);
+      result.current.handleLoadedMetadata();
+      expect(audio.currentTime).toBe(32);
+      expect(audio.load).toHaveBeenCalledOnce();
+      expect(audio.play).toHaveBeenCalledOnce();
+      expect(pause).not.toHaveBeenCalled();
     });
 
     it('handles play promise rejection (AbortError)', async () => {

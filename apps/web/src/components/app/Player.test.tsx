@@ -76,7 +76,6 @@ describe('AppPlayer', () => {
   const mockAudioRef = { current: { currentTime: 0 } as HTMLAudioElement };
   const mockUsePlayerAudio = {
     audioRef: mockAudioRef,
-    audioKey: 'test-source',
     handleTimeUpdate: vi.fn(),
     handleLoadedMetadata: vi.fn(),
     handleTrackEnd: vi.fn(),
@@ -211,6 +210,30 @@ describe('AppPlayer', () => {
   });
 
   describe('audio element', () => {
+    it('keeps the same media element when the track or its access token changes', () => {
+      const firstUrl = '/tracks/track-1/stream?token=first';
+      vi.mocked(usePlayerAudio).mockReturnValue({
+        ...mockUsePlayerAudio,
+        getAudioUrl: () => firstUrl,
+      });
+      const { container, rerender } = customRender(<AppPlayer />);
+      const audio = container.querySelector('audio');
+      expect(audio).toHaveAttribute('src', firstUrl);
+
+      for (const url of [
+        '/tracks/track-2/stream?token=first',
+        '/tracks/track-2/stream?token=refreshed',
+      ]) {
+        vi.mocked(usePlayerAudio).mockReturnValue({
+          ...mockUsePlayerAudio,
+          getAudioUrl: () => url,
+        });
+        rerender(<AppPlayer />);
+        expect(container.querySelector('audio')).toBe(audio);
+        expect(audio).toHaveAttribute('src', url);
+      }
+    });
+
     it('passes handlers to audio element', () => {
       vi.mocked(useMediaQuery).mockImplementation((query) => {
         if (query.includes('1200px')) return true;
