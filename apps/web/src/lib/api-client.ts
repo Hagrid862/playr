@@ -2,6 +2,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { ZodType } from 'zod';
 import { ApiError } from './api-error';
 import { toast } from 'sonner';
+import { requestTokenRefresh } from './refresh-request';
 
 /** Public configuration for API requests */
 export type ApiRequestConfig<T = unknown> = Omit<RequestInit, 'body'> & {
@@ -100,10 +101,7 @@ class ApiClient {
 
         try {
           // Attempt refresh
-          const refreshResponse = await fetch(`${this.baseUrl}/auth/refresh`, {
-            method: 'POST',
-            credentials: 'include',
-          });
+          const refreshResponse = await requestTokenRefresh(this.baseUrl);
 
           if (refreshResponse.ok) {
             const refreshData = await refreshResponse.json();

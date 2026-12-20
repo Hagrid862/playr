@@ -10,7 +10,6 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
 
 import { AuthState } from '@/stores/auth.store';
 import { QueryClient } from '@tanstack/react-query';
-import { Toaster } from '@/components/ui/sonner';
 import { useEffect, useRef } from 'react';
 
 interface MyRouterContext {
@@ -50,7 +49,6 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
     <>
       <ScrollRestoration />
       <ScrollToTop />
-      <Toaster position="top-right" richColors closeButton />
       <Outlet />
       <TanStackDevtools
         config={{
