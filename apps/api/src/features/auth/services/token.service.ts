@@ -5,7 +5,7 @@ import { parseDurationMs } from '@/common/utils/duration.util';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { createHash } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { RefreshTokenRepository } from '../../../shared/repositories/refresh-token.repository';
 import { SessionRepository } from '../../../shared/repositories/session.repository';
 import { UnitOfWorkService } from '../../../shared/services/unit-of-work.service';
@@ -63,6 +63,9 @@ export class TokenService {
         this.jwtService.signAsync(payload, {
           secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
           expiresIn: this.config.getOrThrow<string>('JWT_REFRESH_EXPIRES_IN') as never,
+          // `iat` has one-second resolution: without a unique id, two tokens issued for the same
+          // session within a second are identical and collide on the unique token column.
+          jwtid: randomUUID(),
         }),
       ]);
 

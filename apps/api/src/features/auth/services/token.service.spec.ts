@@ -99,6 +99,18 @@ describe('TokenService', () => {
       });
     });
 
+    it('should give every refresh token a unique id', async () => {
+      jwtService.signAsync.mockResolvedValue('t');
+
+      await service.generateAuthTokens('user-123', 'username', 'session-1');
+      await service.generateAuthTokens('user-123', 'username', 'session-1');
+
+      const ids = jwtService.signAsync.mock.calls
+        .map((call) => (call[1] as { jwtid?: string }).jwtid)
+        .filter(Boolean);
+      expect(new Set(ids).size).toBe(2);
+    });
+
     it('should use existing sessionId and revoke old token if provided', async () => {
       // Arrange
       jwtService.signAsync.mockResolvedValue('new-token');
