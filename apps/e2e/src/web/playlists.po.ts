@@ -23,7 +23,7 @@ export class PlaylistsPage {
 
   async expectPlaylistsIndexLoaded() {
     await expect(
-      this.page.getByRole("heading", { name: "All Playlists" }),
+      this.page.getByRole("heading", { name: "Playlists", exact: true }),
     ).toBeVisible({ timeout: 10000 });
     const empty = this.emptyStateHeading;
     const hasCards = this.page.locator("div.group\\/playlist");
@@ -94,9 +94,12 @@ export class PlaylistsPage {
   }
 
   private playlistDetailActionsButton() {
+    // The "more" trigger has no accessible name: find it next to the labelled
+    // pin button in the header action group.
     return this.page
-      .locator("div.flex.items-center.gap-1.ml-2")
-      .getByRole("button");
+      .getByRole("button", { name: /(pin to|unpin from) sidebar/i })
+      .locator("..")
+      .locator('button[aria-haspopup="menu"]');
   }
 
   async openEditFromMenu() {

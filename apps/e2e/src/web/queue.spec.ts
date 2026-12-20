@@ -225,7 +225,10 @@ test.describe("Queue Management", () => {
     await expect(addToQueueItem).not.toBeVisible();
 
     // Open the Queue panel
-    const queueButton = page.getByRole("button", { name: "Queue" });
+    const queueButton = page.getByRole("button", {
+      name: "Queue",
+      exact: true,
+    });
     await queueButton.click();
 
     // Verify Track 2 is present in the list
@@ -294,7 +297,7 @@ test.describe("Queue Management", () => {
     await expect(newPage).toHaveURL(/\/app/);
 
     // Open queue on new page
-    await newPage.getByRole("button", { name: "Queue" }).click();
+    await newPage.getByRole("button", { name: "Queue", exact: true }).click();
 
     // Verify Track 2 is also in the synced queue
     await newQueuePage.expectTrackInQueue(track2);

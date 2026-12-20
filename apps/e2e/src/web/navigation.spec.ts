@@ -17,19 +17,21 @@ test.describe("Navigation Flow", () => {
     await dashboardPage.gotoLibraryOverview();
     await expect(page).toHaveURL(/\/app\/library\/overview/);
 
-    await page.getByRole("link", { name: "Artists" }).click();
+    await dashboardPage.sidebar.getByRole("link", { name: "Artists" }).click();
     await expect(page).toHaveURL(/\/app\/library\/artists/);
 
-    await page.getByRole("link", { name: "Albums" }).click();
+    await dashboardPage.sidebar.getByRole("link", { name: "Albums" }).click();
     await expect(page).toHaveURL(/\/app\/library\/albums/);
 
-    await page.getByRole("link", { name: "Songs" }).click();
+    await dashboardPage.sidebar.getByRole("link", { name: "Songs" }).click();
     await expect(page).toHaveURL(/\/app\/library\/songs/);
 
-    await page.getByRole("link", { name: "Genres" }).click();
+    await dashboardPage.sidebar.getByRole("link", { name: "Genres" }).click();
     await expect(page).toHaveURL(/\/app\/library\/genres/);
 
-    await page.getByRole("link", { name: "Playlists" }).click();
+    await dashboardPage.sidebar
+      .getByRole("link", { name: "Playlists" })
+      .click();
     await expect(page).toHaveURL(/\/app\/playlists/);
 
     await artistsPage.gotoArtistsList();

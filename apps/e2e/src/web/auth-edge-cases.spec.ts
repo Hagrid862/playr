@@ -4,18 +4,21 @@ import { RegistrationPage } from "./registration.po";
 import { getOtpFromMailhog } from "./mailhog.helper";
 import { VerifyEmailPage } from "./verify-email.po";
 import { DashboardPage } from "./dashboard.po";
+import { GuestOverlayPage } from "./guest-overlay.po";
 
 test.describe("Auth Edge Cases", () => {
   let loginPage: LoginPage;
   let registrationPage: RegistrationPage;
   let verifyEmailPage: VerifyEmailPage;
   let dashboardPage: DashboardPage;
+  let guestOverlay: GuestOverlayPage;
 
   test.beforeEach(async ({ page }) => {
     loginPage = new LoginPage(page);
     registrationPage = new RegistrationPage(page);
     verifyEmailPage = new VerifyEmailPage(page);
     dashboardPage = new DashboardPage(page);
+    guestOverlay = new GuestOverlayPage(page);
   });
 
   // ─── Login Failures ──────────────────────────────────────────────
@@ -208,14 +211,15 @@ test.describe("Auth Edge Cases", () => {
 
   // ─── Session Handling ────────────────────────────────────────────
 
-  test("should redirect to login when accessing protected route without session", async ({
+  test("should show guest overlay when accessing protected route without session", async ({
     page,
   }) => {
-    // Ensure we are logged out (new context/page always starts clean, but good to be explicit mentally)
+    // A new context/page always starts without a session
     await page.goto("/app/library/overview");
 
-    // Should be redirected to login
-    await expect(page).toHaveURL(/\/auth\/login/);
+    // Guests are not redirected: the route stays and GuestOverlay covers it
+    await expect(page).toHaveURL(/\/app\/library\/overview/);
+    await guestOverlay.expectVisible();
   });
 
   test("should clean up local session and redirect even if server logout fails", async ({
@@ -267,9 +271,9 @@ test.describe("Auth Edge Cases", () => {
     // 4. Assert client still logs out and redirects to login
     await expect(page).toHaveURL(/\/auth\/login/);
 
-    // 5. Try to navigate back to a protected route and verify we are redirected back to login
+    // 5. Try to navigate back to a protected route and verify the guest overlay is shown
     await page.goto("/app/library/overview");
-    await expect(page).toHaveURL(/\/auth\/login/);
+    await guestOverlay.expectVisible();
   });
 
   test("should clean up local session and redirect when manual logout fails with 401 Unauthorized", async ({
@@ -321,12 +325,12 @@ test.describe("Auth Edge Cases", () => {
     // 4. Assert client still logs out and redirects to login
     await expect(page).toHaveURL(/\/auth\/login/);
 
-    // 5. Try to navigate back to a protected route and verify we are redirected back to login
+    // 5. Try to navigate back to a protected route and verify the guest overlay is shown
     await page.goto("/app/library/overview");
-    await expect(page).toHaveURL(/\/auth\/login/);
+    await guestOverlay.expectVisible();
   });
 
-  test("should automatically log out and redirect to login when token refresh fails with 401", async ({
+  test("should automatically log out and show guest overlay when token refresh fails with 401", async ({
     page,
   }) => {
     // 1. Create a user first to have a valid session
@@ -381,8 +385,9 @@ test.describe("Auth Edge Cases", () => {
     // 4. Trigger the protected request by navigating to library overview
     await dashboardPage.gotoLibraryOverview();
 
-    // 5. Assert we are automatically logged out and redirected to login page due to failed refresh
-    await expect(page).toHaveURL(/\/auth\/login/, { timeout: 15000 });
+    // 5. Assert we are automatically logged out due to failed refresh: the app
+    //    does not redirect guests, it shows the guest overlay on the same route
+    await guestOverlay.expectVisible({ timeout: 15000 });
 
     // 6. Assert "Session expired" Toast error is shown
     const toast = page.locator("[data-sonner-toast]").first();
