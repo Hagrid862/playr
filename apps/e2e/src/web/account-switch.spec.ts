@@ -21,6 +21,7 @@ test("isolates search history, results and covers when switching accounts", asyn
   await ensureLibraryReady(page);
   const artistName = uniqueLabel("Private artist");
   const albumName = uniqueLabel("Private album");
+  const accountAOnlyQuery = "Vesuvian marigold";
   await createArtist(page, artistName);
   await createAlbumWithTrack(page, {
     artistName,
@@ -36,14 +37,16 @@ test("isolates search history, results and covers when switching accounts", asyn
   });
   const searchInput = page.getByTestId("search-input-field");
   const main = page.getByRole("main");
-  const searchForAlbum = async () => {
-    await searchInput.fill(albumName);
+  const search = async (value: string) => {
+    await searchInput.fill(value);
     await searchInput.press("Enter");
     await expect(page).toHaveURL(/\/app\/search\?/);
   };
 
   await searchLink.click();
-  await searchForAlbum();
+  await search(accountAOnlyQuery);
+  await expect(main.getByText("No results found")).toBeVisible();
+  await search(albumName);
   const cover = main.getByRole("img", { name: albumName, exact: true });
   await expect(cover).toBeVisible();
   const coverUrl = await cover.getAttribute("src");
@@ -52,8 +55,11 @@ test("isolates search history, results and covers when switching accounts", asyn
   await expect(
     main.getByRole("button", { name: albumName, exact: true }),
   ).toBeVisible();
+  await expect(
+    main.getByRole("button", { name: accountAOnlyQuery, exact: true }),
+  ).toBeVisible();
   // Restore A's last query so the test exercises the remembered Search link as well.
-  await searchForAlbum();
+  await search(albumName);
   await expect(cover).toBeVisible();
 
   await page.evaluate(() => {
@@ -94,7 +100,7 @@ test("isolates search history, results and covers when switching accounts", asyn
     { times: 1 },
   );
   try {
-    await searchForAlbum();
+    await search(albumName);
     await requested.promise;
     await expect(cover).toHaveCount(0);
     await expect(main.getByText(albumName, { exact: true })).toHaveCount(0);
@@ -104,11 +110,15 @@ test("isolates search history, results and covers when switching accounts", asyn
   await expect(main.getByText(/no (matching )?results/i)).toBeVisible();
   await expect(cover).toHaveCount(0);
   await expect(main.getByText(albumName, { exact: true })).toHaveCount(0);
-  await searchLink.click();
-  await main.getByRole("button", { name: "Clear All" }).click();
   await page.reload();
-  await expectCleanSearch();
-  await searchForAlbum();
-  await expect(main.getByText(/no (matching )?results/i)).toBeVisible();
+  await expect(main.getByText("No results found")).toBeVisible();
   await expect(cover).toHaveCount(0);
+  await searchLink.click();
+  await expect(searchInput).toHaveValue("");
+  await expect(
+    main.getByRole("button", { name: albumName, exact: true }),
+  ).toBeVisible();
+  await expect(main.getByText(accountAOnlyQuery, { exact: true })).toHaveCount(
+    0,
+  );
 });
