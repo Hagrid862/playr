@@ -3,7 +3,7 @@ import { Prisma } from '@repo/db';
 import { PrismaService } from '@/shared/services/prisma.service';
 import type { LibrarySearchResultsData, SearchQuery, SearchResultsData } from '@repo/contracts';
 import { AlbumType, Visibility } from '@repo/db';
-import { FUZZY_SEARCH_SIMILARITY } from '@/features/search/constants/search.constants';
+import { buildSearchOrderBy, createNameSearch } from '@/features/search/utils/name-search.sql';
 
 interface RawSearchResult {
   id: string;
@@ -44,7 +44,7 @@ export class SearchService {
     }
 
     const trimmedQuery = searchQuery.query.trim();
-    const searchPattern = `%${trimmedQuery}%`;
+    const nameSearch = createNameSearch(trimmedQuery);
     const filters = searchQuery.filters;
     const orderBy = searchQuery.orderBy;
     const page = searchQuery.page;
@@ -63,23 +63,23 @@ export class SearchService {
 
     // ── Build per-entity WHERE clauses ─────────────────────────────
     const artistConditions: Prisma.Sql[] = [
-      Prisma.sql`(similarity(a.name, ${trimmedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR a.name ILIKE ${searchPattern})`,
+      nameSearch.matches('a.name'),
       Prisma.sql`a."deletedAt" IS NULL`,
     ];
     const albumConditions: Prisma.Sql[] = [
-      Prisma.sql`(similarity(al.name, ${trimmedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR al.name ILIKE ${searchPattern})`,
+      nameSearch.matches('al.name'),
       Prisma.sql`al."deletedAt" IS NULL`,
     ];
     const trackConditions: Prisma.Sql[] = [
-      Prisma.sql`(similarity(t.title, ${trimmedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR t.title ILIKE ${searchPattern})`,
+      nameSearch.matches('t.title'),
       Prisma.sql`t."deletedAt" IS NULL`,
     ];
     const playlistConditions: Prisma.Sql[] = [
-      Prisma.sql`(similarity(p.name, ${trimmedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR p.name ILIKE ${searchPattern})`,
+      nameSearch.matches('p.name'),
       Prisma.sql`p."deletedAt" IS NULL`,
     ];
     const genreConditions: Prisma.Sql[] = [
-      Prisma.sql`(similarity(g.name, ${trimmedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR g.name ILIKE ${searchPattern})`,
+      nameSearch.matches('g.name'),
       Prisma.sql`g."deletedAt" IS NULL`,
     ];
 
@@ -174,34 +174,7 @@ export class SearchService {
       );
     }
 
-    // ── Build ORDER BY clause ─────────────────────────────────────
-    let orderByClause = 'score DESC';
-    if (orderBy) {
-      const dir = orderBy.direction.toUpperCase();
-      switch (orderBy.field) {
-        case 'name':
-          orderByClause = `name ${dir}`;
-          break;
-        case 'createdAt':
-          orderByClause = `"createdAt" ${dir}`;
-          break;
-        case 'releaseDate':
-          orderByClause = `"releaseDate" ${dir} NULLS LAST`;
-          break;
-        case 'duration':
-          orderByClause = `duration ${dir}`;
-          break;
-        case 'listenedCount':
-          orderByClause = `"listenedCount" ${dir}`;
-          break;
-        case 'relevance':
-          orderByClause = `score ${dir}`;
-          break;
-        default:
-          orderByClause = 'score DESC';
-          break;
-      }
-    }
+    const orderByClause = buildSearchOrderBy(orderBy);
 
     // ── Build UNION ALL query ─────────────────────────────────────
     const queryParts: Prisma.Sql[] = [];
@@ -211,7 +184,7 @@ export class SearchService {
       queryParts.push(Prisma.sql`
         SELECT a.id, a.name, 'artist' as type,
                a.visibility, NULL::"AlbumType" as "albumType",
-          similarity(a.name, ${trimmedQuery}) as score,
+          ${nameSearch.score('a.name')} as score, ${nameSearch.exactScore('a.name')} as "exactScore",
                NULL::text as "coverUrl",
           avatar.url as "avatarUrl",
                '[]'::json as "authors",
@@ -231,7 +204,7 @@ export class SearchService {
       queryParts.push(Prisma.sql`
         SELECT al.id, al.name, 'album' as type,
                al.visibility, al.type as "albumType",
-               similarity(al.name, ${trimmedQuery}) as score,
+               ${nameSearch.score('al.name')} as score, ${nameSearch.exactScore('al.name')} as "exactScore",
                cover.url as "coverUrl",
                NULL::text as "avatarUrl",
           authors.list as "authors",
@@ -257,7 +230,7 @@ export class SearchService {
       queryParts.push(Prisma.sql`
         SELECT t.id, t.title as name, 'track' as type,
                t.visibility, NULL::"AlbumType" as "albumType",
-          similarity(t.title, ${trimmedQuery}) as score,
+          ${nameSearch.score('t.title')} as score, ${nameSearch.exactScore('t.title')} as "exactScore",
                cover.url as "coverUrl",
                NULL::text as "avatarUrl",
           authors.list as "authors",
@@ -285,7 +258,7 @@ export class SearchService {
         SELECT p.id, p.name, 'playlist' as type,
                CASE WHEN p."isPublic" THEN 'public'::"Visibility" ELSE 'private'::"Visibility" END as visibility,
                NULL::"AlbumType" as "albumType",
-          similarity(p.name, ${trimmedQuery}) as score,
+          ${nameSearch.score('p.name')} as score, ${nameSearch.exactScore('p.name')} as "exactScore",
                cover.url as "coverUrl",
                NULL::text as "avatarUrl",
           '[]'::json as "authors",
@@ -305,7 +278,7 @@ export class SearchService {
       queryParts.push(Prisma.sql`
         SELECT g.id, g.name, 'genre' as type,
                'public'::"Visibility" as visibility, NULL::"AlbumType" as "albumType",
-          similarity(g.name, ${trimmedQuery}) as score,
+          ${nameSearch.score('g.name')} as score, ${nameSearch.exactScore('g.name')} as "exactScore",
                NULL::text as "coverUrl",
           NULL::text as "avatarUrl",
           '[]'::json as "authors",
@@ -378,7 +351,7 @@ export class SearchService {
     }
 
     const trimmedQuery = searchQuery.query.trim();
-    const searchPattern = `%${trimmedQuery}%`;
+    const nameSearch = createNameSearch(trimmedQuery);
     const filters = searchQuery.filters;
     const orderBy = searchQuery.orderBy;
     const page = searchQuery.page;
@@ -396,22 +369,22 @@ export class SearchService {
     // ── Build per-entity WHERE clauses ─────────────────────────────
     const artistConditions: Prisma.Sql[] = [
       Prisma.sql`l."userId" = ${userId}`,
-      Prisma.sql`(similarity(a.name, ${trimmedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR a.name ILIKE ${searchPattern})`,
+      nameSearch.matches('a.name'),
       Prisma.sql`a."deletedAt" IS NULL`,
     ];
     const albumConditions: Prisma.Sql[] = [
       Prisma.sql`l."userId" = ${userId}`,
-      Prisma.sql`(similarity(al.name, ${trimmedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR al.name ILIKE ${searchPattern})`,
+      nameSearch.matches('al.name'),
       Prisma.sql`al."deletedAt" IS NULL`,
     ];
     const trackConditions: Prisma.Sql[] = [
       Prisma.sql`l."userId" = ${userId}`,
-      Prisma.sql`(similarity(t.title, ${trimmedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR t.title ILIKE ${searchPattern})`,
+      nameSearch.matches('t.title'),
       Prisma.sql`t."deletedAt" IS NULL`,
     ];
     const playlistConditions: Prisma.Sql[] = [
       Prisma.sql`l."userId" = ${userId}`,
-      Prisma.sql`(similarity(p.name, ${trimmedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR p.name ILIKE ${searchPattern})`,
+      nameSearch.matches('p.name'),
       Prisma.sql`p."deletedAt" IS NULL`,
     ];
 
@@ -485,34 +458,7 @@ export class SearchService {
       );
     }
 
-    // ── Build ORDER BY clause ─────────────────────────────────────
-    let orderByClause = 'score DESC';
-    if (orderBy) {
-      const dir = orderBy.direction.toUpperCase();
-      switch (orderBy.field) {
-        case 'name':
-          orderByClause = `name ${dir}`;
-          break;
-        case 'createdAt':
-          orderByClause = `"createdAt" ${dir}`;
-          break;
-        case 'releaseDate':
-          orderByClause = `"releaseDate" ${dir} NULLS LAST`;
-          break;
-        case 'duration':
-          orderByClause = `duration ${dir}`;
-          break;
-        case 'listenedCount':
-          orderByClause = `"listenedCount" ${dir}`;
-          break;
-        case 'relevance':
-          orderByClause = `score ${dir}`;
-          break;
-        default:
-          orderByClause = 'score DESC';
-          break;
-      }
-    }
+    const orderByClause = buildSearchOrderBy(orderBy);
 
     // ── Build UNION ALL query ─────────────────────────────────────
     const queryParts: Prisma.Sql[] = [];
@@ -522,7 +468,7 @@ export class SearchService {
       queryParts.push(Prisma.sql`
         SELECT a.id, a.name, 'artist' as type,
                a.visibility, NULL::"AlbumType" as "albumType",
-          similarity(a.name, ${trimmedQuery}) as score,
+          ${nameSearch.score('a.name')} as score, ${nameSearch.exactScore('a.name')} as "exactScore",
                NULL::text as "coverUrl",
           avatar.url as "avatarUrl",
                '[]'::json as "authors",
@@ -544,7 +490,7 @@ export class SearchService {
       queryParts.push(Prisma.sql`
         SELECT al.id, al.name, 'album' as type,
                al.visibility, al.type as "albumType",
-               similarity(al.name, ${trimmedQuery}) as score,
+               ${nameSearch.score('al.name')} as score, ${nameSearch.exactScore('al.name')} as "exactScore",
                cover.url as "coverUrl",
                NULL::text as "avatarUrl",
           authors.list as "authors",
@@ -572,7 +518,7 @@ export class SearchService {
       queryParts.push(Prisma.sql`
         SELECT t.id, t.title as name, 'track' as type,
                t.visibility, NULL::"AlbumType" as "albumType",
-          similarity(t.title, ${trimmedQuery}) as score,
+          ${nameSearch.score('t.title')} as score, ${nameSearch.exactScore('t.title')} as "exactScore",
                cover.url as "coverUrl",
                NULL::text as "avatarUrl",
           authors.list as "authors",
@@ -602,7 +548,7 @@ export class SearchService {
         SELECT p.id, p.name, 'playlist' as type,
                CASE WHEN p."isPublic" THEN 'public'::"Visibility" ELSE 'private'::"Visibility" END as visibility,
                NULL::"AlbumType" as "albumType",
-          similarity(p.name, ${trimmedQuery}) as score,
+          ${nameSearch.score('p.name')} as score, ${nameSearch.exactScore('p.name')} as "exactScore",
                cover.url as "coverUrl",
                NULL::text as "avatarUrl",
           '[]'::json as "authors",
@@ -623,7 +569,7 @@ export class SearchService {
       queryParts.push(Prisma.sql`
         SELECT g.id, g.name, 'genre' as type,
                'public'::"Visibility" as visibility, NULL::"AlbumType" as "albumType",
-          similarity(g.name, ${trimmedQuery}) as score,
+          ${nameSearch.score('g.name')} as score, ${nameSearch.exactScore('g.name')} as "exactScore",
                NULL::text as "coverUrl",
           NULL::text as "avatarUrl",
           '[]'::json as "authors",
@@ -634,7 +580,7 @@ export class SearchService {
         FROM "genres" g
                LEFT JOIN "libraries" l ON g."libraryId" = l.id
         WHERE (l."userId" = ${userId} OR (g."libraryId" IS NULL AND g.kind = 'system'::"GenreKind"))
-          AND (similarity(g.name, ${trimmedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR g.name ILIKE ${searchPattern})
+          AND ${nameSearch.matches('g.name')}
           AND g."deletedAt" IS NULL
       `);
     }

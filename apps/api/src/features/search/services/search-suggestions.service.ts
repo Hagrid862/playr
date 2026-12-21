@@ -3,7 +3,7 @@ import { Prisma } from '@repo/db';
 import { PrismaService } from '@/shared/services/prisma.service';
 import type { LibrarySearchSuggestionsData, SearchSuggestionsData } from '@repo/contracts';
 import { AlbumType, Visibility } from '@repo/db';
-import { FUZZY_SEARCH_SIMILARITY } from '@/features/search/constants/search.constants';
+import { buildSearchOrderBy, createNameSearch } from '@/features/search/utils/name-search.sql';
 
 interface RawSearchResult {
   id: string;
@@ -36,16 +36,16 @@ export class SearchSuggestionsService {
     }
 
     const trimmedQuery = query.trim();
-    const searchPattern = `%${trimmedQuery}%`;
+    const nameSearch = createNameSearch(trimmedQuery);
 
     const results = await this.prisma.extended.$queryRaw<RawSearchResult[]>`
       WITH unified_search AS (
-        SELECT a.id, a.name, 'artist' as type, a.visibility, NULL as "albumType", similarity(a.name, ${trimmedQuery}) as score,
+        SELECT a.id, a.name, 'artist' as type, a.visibility, NULL as "albumType", ${nameSearch.score('a.name')} as score, ${nameSearch.exactScore('a.name')} as "exactScore",
           NULL::text as "coverUrl",
           avatar.url as "avatarUrl"
         FROM "artists" a
         LEFT JOIN "images" avatar ON a."avatarId" = avatar.id
-        WHERE (similarity(a.name, ${trimmedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR a.name ILIKE ${searchPattern})
+        WHERE ${nameSearch.matches('a.name')}
         AND a."deletedAt" IS NULL
         AND (
           a.visibility = 'public'
@@ -57,12 +57,12 @@ export class SearchSuggestionsService {
 
         UNION ALL
 
-        SELECT al.id, al.name, 'album' as type, al.visibility, al.type as "albumType", similarity(al.name, ${trimmedQuery}) as score,
+        SELECT al.id, al.name, 'album' as type, al.visibility, al.type as "albumType", ${nameSearch.score('al.name')} as score, ${nameSearch.exactScore('al.name')} as "exactScore",
           cover.url as "coverUrl",
           NULL::text as "avatarUrl"
         FROM "albums" al
         LEFT JOIN "images" cover ON al."coverId" = cover.id
-        WHERE (similarity(al.name, ${trimmedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR al.name ILIKE ${searchPattern})
+        WHERE ${nameSearch.matches('al.name')}
         AND al."deletedAt" IS NULL
         AND (
           al.visibility = 'public'
@@ -74,13 +74,13 @@ export class SearchSuggestionsService {
 
         UNION ALL
 
-        SELECT t.id, t.title as name, 'track' as type, t.visibility, NULL as "albumType", similarity(t.title, ${trimmedQuery}) as score,
+        SELECT t.id, t.title as name, 'track' as type, t.visibility, NULL as "albumType", ${nameSearch.score('t.title')} as score, ${nameSearch.exactScore('t.title')} as "exactScore",
           cover.url as "coverUrl",
           NULL::text as "avatarUrl"
         FROM "tracks" t
         LEFT JOIN "albums" al ON t."albumId" = al.id
         LEFT JOIN "images" cover ON al."coverId" = cover.id
-        WHERE (similarity(t.title, ${trimmedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR t.title ILIKE ${searchPattern})
+        WHERE ${nameSearch.matches('t.title')}
         AND t."deletedAt" IS NULL
         AND (
           t.visibility = 'public'
@@ -94,12 +94,12 @@ export class SearchSuggestionsService {
 
          SELECT p.id, p.name, 'playlist' as type,
            CASE WHEN p."isPublic" = true THEN 'public'::"Visibility" ELSE 'private'::"Visibility" END as visibility,
-           NULL as "albumType", similarity(p.name, ${trimmedQuery}) as score,
+           NULL as "albumType", ${nameSearch.score('p.name')} as score, ${nameSearch.exactScore('p.name')} as "exactScore",
            cover.url as "coverUrl",
            NULL::text as "avatarUrl"
         FROM "playlists" p
         LEFT JOIN "images" cover ON p."coverId" = cover.id
-        WHERE (p.name % ${trimmedQuery} OR p.name ILIKE ${searchPattern})
+        WHERE ${nameSearch.matches('p.name')}
         AND p."deletedAt" IS NULL
         AND (
           p."isPublic" = true
@@ -110,16 +110,16 @@ export class SearchSuggestionsService {
 
         UNION ALL
 
-        SELECT g.id, g.name, 'genre' as type, 'public'::"Visibility" as visibility, NULL as "albumType", similarity(g.name, ${trimmedQuery}) as score,
+        SELECT g.id, g.name, 'genre' as type, 'public'::"Visibility" as visibility, NULL as "albumType", ${nameSearch.score('g.name')} as score, ${nameSearch.exactScore('g.name')} as "exactScore",
           NULL::text as "coverUrl",
           NULL::text as "avatarUrl"
         FROM "genres" g
-        WHERE (similarity(g.name, ${trimmedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR g.name ILIKE ${searchPattern})
+        WHERE ${nameSearch.matches('g.name')}
         AND g."deletedAt" IS NULL
       )
       SELECT id, name, type, visibility, "albumType", score, "coverUrl", "avatarUrl"
       FROM unified_search
-      ORDER BY score DESC
+      ORDER BY ${Prisma.raw(buildSearchOrderBy(undefined))}
       LIMIT 8
     `;
 
@@ -147,7 +147,7 @@ export class SearchSuggestionsService {
     }
 
     const trimmedQuery = query.trim();
-    const searchPattern = `%${trimmedQuery}%`;
+    const nameSearch = createNameSearch(trimmedQuery);
     const targetTypes = types ?? ['artist', 'album', 'track', 'playlist', 'genre'];
 
     const queryParts: Prisma.Sql[] = [];
@@ -155,14 +155,14 @@ export class SearchSuggestionsService {
 
     if (targetTypes.includes('artist')) {
       queryParts.push(Prisma.sql`
-        SELECT la."artistId" as id, a.name, 'artist' as type, 'private'::"Visibility" as visibility, NULL as "albumType", similarity(a.name, ${trimmedQuery}) as score,
+        SELECT la."artistId" as id, a.name, 'artist' as type, 'private'::"Visibility" as visibility, NULL as "albumType", ${nameSearch.score('a.name')} as score, ${nameSearch.exactScore('a.name')} as "exactScore",
           NULL::text as "coverUrl",
           avatar.url as "avatarUrl"
         FROM "library_artists" la
         JOIN "artists" a ON la."artistId" = a.id
         LEFT JOIN "images" avatar ON a."avatarId" = avatar.id
         WHERE la."libraryId" = (SELECT id FROM user_library)
-        AND (similarity(a.name, ${trimmedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR a.name ILIKE ${searchPattern})
+        AND ${nameSearch.matches('a.name')}
         AND a."deletedAt" IS NULL
       `);
       needsUnionAll = true;
@@ -173,14 +173,14 @@ export class SearchSuggestionsService {
         queryParts.push(Prisma.sql` UNION ALL `);
       }
       queryParts.push(Prisma.sql`
-        SELECT lb."albumId" as id, al.name, 'album' as type, 'private'::"Visibility" as visibility, al.type as "albumType", similarity(al.name, ${trimmedQuery}) as score,
+        SELECT lb."albumId" as id, al.name, 'album' as type, 'private'::"Visibility" as visibility, al.type as "albumType", ${nameSearch.score('al.name')} as score, ${nameSearch.exactScore('al.name')} as "exactScore",
           cover.url as "coverUrl",
           NULL::text as "avatarUrl"
         FROM "library_albums" lb
         JOIN "albums" al ON lb."albumId" = al.id
         LEFT JOIN "images" cover ON al."coverId" = cover.id
         WHERE lb."libraryId" = (SELECT id FROM user_library)
-        AND (similarity(al.name, ${trimmedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR al.name ILIKE ${searchPattern})
+        AND ${nameSearch.matches('al.name')}
         AND al."deletedAt" IS NULL
       `);
       needsUnionAll = true;
@@ -191,7 +191,7 @@ export class SearchSuggestionsService {
         queryParts.push(Prisma.sql` UNION ALL `);
       }
       queryParts.push(Prisma.sql`
-        SELECT lt."trackId" as id, t.title as name, 'track' as type, 'private'::"Visibility" as visibility, NULL as "albumType", similarity(t.title, ${trimmedQuery}) as score,
+        SELECT lt."trackId" as id, t.title as name, 'track' as type, 'private'::"Visibility" as visibility, NULL as "albumType", ${nameSearch.score('t.title')} as score, ${nameSearch.exactScore('t.title')} as "exactScore",
           cover.url as "coverUrl",
           NULL::text as "avatarUrl"
         FROM "library_tracks" lt
@@ -199,7 +199,7 @@ export class SearchSuggestionsService {
         LEFT JOIN "albums" al ON t."albumId" = al.id
         LEFT JOIN "images" cover ON al."coverId" = cover.id
         WHERE lt."libraryId" = (SELECT id FROM user_library)
-        AND (similarity(t.title, ${trimmedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR t.title ILIKE ${searchPattern})
+        AND ${nameSearch.matches('t.title')}
         AND t."deletedAt" IS NULL
       `);
       needsUnionAll = true;
@@ -210,13 +210,13 @@ export class SearchSuggestionsService {
         queryParts.push(Prisma.sql` UNION ALL `);
       }
       queryParts.push(Prisma.sql`
-        SELECT p.id, p.name, 'playlist' as type, 'private'::"Visibility" as visibility, NULL as "albumType", similarity(p.name, ${trimmedQuery}) as score,
+        SELECT p.id, p.name, 'playlist' as type, 'private'::"Visibility" as visibility, NULL as "albumType", ${nameSearch.score('p.name')} as score, ${nameSearch.exactScore('p.name')} as "exactScore",
           cover.url as "coverUrl",
           NULL::text as "avatarUrl"
         FROM "playlists" p
         LEFT JOIN "images" cover ON p."coverId" = cover.id
         WHERE p."libraryId" = (SELECT id FROM user_library)
-        AND (similarity(p.name, ${trimmedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR p.name ILIKE ${searchPattern})
+        AND ${nameSearch.matches('p.name')}
         AND p."deletedAt" IS NULL
       `);
       needsUnionAll = true;
@@ -227,12 +227,12 @@ export class SearchSuggestionsService {
         queryParts.push(Prisma.sql` UNION ALL `);
       }
       queryParts.push(Prisma.sql`
-        SELECT g.id, g.name, 'genre' as type, 'private'::"Visibility" as visibility, NULL as "albumType", similarity(g.name, ${trimmedQuery}) as score,
+        SELECT g.id, g.name, 'genre' as type, 'private'::"Visibility" as visibility, NULL as "albumType", ${nameSearch.score('g.name')} as score, ${nameSearch.exactScore('g.name')} as "exactScore",
           NULL::text as "coverUrl",
           NULL::text as "avatarUrl"
         FROM "genres" g
         WHERE (g."libraryId" = (SELECT id FROM user_library) OR g."libraryId" IS NULL)
-        AND (similarity(g.name, ${trimmedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR g.name ILIKE ${searchPattern})
+        AND ${nameSearch.matches('g.name')}
         AND g."deletedAt" IS NULL
       `);
       needsUnionAll = true;
@@ -253,7 +253,7 @@ export class SearchSuggestionsService {
       )
       SELECT id, name, type, visibility, "albumType", score, "coverUrl", "avatarUrl"
       FROM library_items
-      ORDER BY score DESC
+      ORDER BY ${Prisma.raw(buildSearchOrderBy(undefined))}
       LIMIT 8
     `;
 
