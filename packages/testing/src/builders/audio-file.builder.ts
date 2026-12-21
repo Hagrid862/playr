@@ -46,6 +46,7 @@ export function audioFileBuilder(overrides?: Partial<AudioFile>): AudioFile {
     channels: null,
     isOriginal: true,
     waveformJson: null,
+    contentSha256: null,
     trackId: randUuid(),
     quality: AudioQuality.original,
     status: ProcessingStatus.pending,

@@ -120,8 +120,15 @@ describe('CreateLibraryAlbumHandler', () => {
     await expect(handler.execute(command)).rejects.toThrow(PreconditionFailedException);
   });
 
+  const SHA = 'a'.repeat(64);
+  const stored = (sha256: string) => ({
+    sourceSha256: null,
+    audioFiles: [{ contentSha256: sha256 }],
+  });
+  const waiting = (sha256: string) => ({ sourceSha256: sha256, audioFiles: [] });
+
   /** An album as `getByNameForOwner` returns it, matching `mockRequest` unless overridden. */
-  const existingAlbum = (overrides: { tracks?: number; artistIds?: string[] } = {}) =>
+  const existingAlbum = (overrides: { tracks?: unknown[]; artistIds?: string[] } = {}) =>
     ({
       ...albumBuilder({
         id: 'existing-id',
@@ -131,36 +138,38 @@ describe('CreateLibraryAlbumHandler', () => {
       }),
       artists: (overrides.artistIds ?? mockRequest.artistIds).map((id) => ({ id })),
       genres: [],
-      _count: { tracks: overrides.tracks ?? 0 },
+      tracks: overrides.tracks ?? [],
     }) as never;
 
-  it.each([
-    ['has tracks', { tracks: 2 }],
-    ['belongs to other artists', { artistIds: ['someone-else'] }],
-  ])('should throw ConflictException if an album of that name %s', async (_, overrides) => {
-    const command = new CreateLibraryAlbumCommand(mockRequest, mockUserId);
-
+  const repeat = (overrides: Parameters<typeof existingAlbum>[0]) => {
     libraryRepository.getByUserId.mockResolvedValue(mockLibrary);
     genreRepository.areGenreIdsAssignableToLibrary.mockResolvedValue(true);
     albumRepository.getByNameForOwner.mockResolvedValue(existingAlbum(overrides));
-
-    await expect(handler.execute(command)).rejects.toThrow(ConflictException);
-    expect(albumRepository.create).not.toHaveBeenCalled();
-  });
-
-  it('should return the empty album when the same request is repeated', async () => {
-    const command = new CreateLibraryAlbumCommand(mockRequest, mockUserId);
-
-    libraryRepository.getByUserId.mockResolvedValue(mockLibrary);
-    genreRepository.areGenreIdsAssignableToLibrary.mockResolvedValue(true);
-    albumRepository.getByNameForOwner.mockResolvedValue(existingAlbum());
     vi.spyOn(AlbumSchema, 'safeParse').mockImplementation(
       (value) => ({ success: true, data: value }) as any,
     );
+    return handler.execute(
+      new CreateLibraryAlbumCommand({ ...mockRequest, fileSha256s: [SHA] }, mockUserId),
+    );
+  };
 
-    await expect(handler.execute(command)).resolves.toMatchObject({ id: 'existing-id' });
+  it.each([
+    ['holds another file', { tracks: [stored('b'.repeat(64))] }],
+    ['waits for another file', { tracks: [stored(SHA), waiting('b'.repeat(64))] }],
+    ['holds a track of unknown content', { tracks: [{ sourceSha256: null, audioFiles: [] }] }],
+    ['belongs to other artists', { artistIds: ['someone-else'] }],
+  ])('should throw ConflictException if an album of that name %s', async (_, overrides) => {
+    await expect(repeat(overrides)).rejects.toThrow(ConflictException);
     expect(albumRepository.create).not.toHaveBeenCalled();
-    expect(libraryAlbumRepository.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['is empty', []],
+    ['holds or waits for only the files being sent', [stored(SHA), waiting(SHA)]],
+  ])('should return the album when the request is repeated and it %s', async (_, tracks) => {
+    await expect(repeat({ tracks })).resolves.toMatchObject({ id: 'existing-id' });
+    expect(unitOfWork.lock).toHaveBeenCalledWith('album-name', `${mockUserId}:${mockRequest.name}`);
+    expect(albumRepository.create).not.toHaveBeenCalled();
   });
 
   it('should throw InternalServerErrorException if result parsing fails', async () => {

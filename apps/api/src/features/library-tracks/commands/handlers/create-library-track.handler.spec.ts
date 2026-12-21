@@ -104,7 +104,7 @@ describe('CreateLibraryTrackHandler', () => {
 
     const result = await handler.execute(command);
 
-    expect(result).toEqual(mockTrack);
+    expect(result).toEqual({ ...mockTrack, sourceSha256: undefined });
     expect(libraryRepository.getByUserId).toHaveBeenCalledWith(userId);
     expect(albumRepository.getById).toHaveBeenCalledWith(command.body.albumId);
     expect(trackRepository.create).toHaveBeenCalled();

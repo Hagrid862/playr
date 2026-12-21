@@ -19,6 +19,9 @@ const REPEATABLE_TRACK_INCLUDE = {
   track: { include: { access: true, audioFiles: { where: { isOriginal: true } } } },
 } satisfies Prisma.LibraryTrackInclude;
 
+/** A batch is up to 50 tracks, and a concurrent request waits for the one before it. */
+const IMPORT_TRANSACTION = { maxWait: 10_000, timeout: 30_000 };
+
 @CommandHandler(BulkCreateLibraryTracksCommand)
 export class BulkCreateLibraryTracksHandler implements ICommandHandler<BulkCreateLibraryTracksCommand> {
   constructor(
@@ -58,10 +61,13 @@ export class BulkCreateLibraryTracksHandler implements ICommandHandler<BulkCreat
       }
     }
 
-    const existing = await this.matchExistingTracks(library.id, albumId, body.tracks, userId);
-    await this.assertAudioFitsQuota(body.tracks, existing, userId);
-
+    // Matching and creating happen under one lock, or two requests would both find
+    // nothing and both create.
     const tracks = await this.unitOfWork.runInTransaction(async () => {
+      await this.unitOfWork.lock('album-import', albumId);
+      const existing = await this.matchExistingTracks(library.id, albumId, body.tracks, userId);
+      await this.assertAudioFitsQuota(body.tracks, existing, userId);
+
       const created: ZodTrack[] = [];
 
       for (const [index, item] of body.tracks.entries()) {
@@ -81,6 +87,7 @@ export class BulkCreateLibraryTracksHandler implements ICommandHandler<BulkCreat
           duration: 0, // will be calculated from the audio file
           explicit: item.explicit,
           visibility: Visibility.private,
+          sourceSha256: item.fileSha256,
           album: { connect: { id: albumId } },
           artists: { connect: item.artistIds.map((id) => ({ id })) },
           access: {
@@ -109,7 +116,7 @@ export class BulkCreateLibraryTracksHandler implements ICommandHandler<BulkCreat
       }
 
       return created;
-    });
+    }, IMPORT_TRANSACTION);
 
     return { tracks };
   }
@@ -125,8 +132,9 @@ export class BulkCreateLibraryTracksHandler implements ICommandHandler<BulkCreat
 
   /**
    * An interrupted import can be sent again, so a track that an earlier attempt already
-   * created is returned instead of a second copy. It is the same track when disc, number
-   * and title agree and it either has no audio yet or has a file of the announced size.
+   * created is returned instead of a second copy. A track is the same when it stores the
+   * file being sent, or has no audio yet and was created for that file. Titles and numbers
+   * do not identify a recording; they only choose between equal candidates.
    */
   private async matchExistingTracks(
     libraryId: string,
@@ -148,26 +156,36 @@ export class BulkCreateLibraryTracksHandler implements ICommandHandler<BulkCreat
           !track.deletedAt &&
           track.access.some((access) => access.userId === userId && access.role === 'owner'),
       );
+    type Candidate = (typeof candidates)[number];
 
     const matches = new Map<number, { track: unknown; hasAudio: boolean }>();
     const claimed = new Set<string>();
 
-    items.forEach((item, index) => {
-      const track = candidates.find(
-        (candidate) =>
-          !claimed.has(candidate.id) &&
-          candidate.title === item.title &&
-          candidate.trackNumber === item.trackNumber &&
-          candidate.diskNumber === item.diskNumber &&
-          (candidate.audioFiles.length === 0 ||
-            candidate.audioFiles.some((audio) => audio.size === item.fileSize)),
-      );
-      if (track) {
+    const claim = (isSameFile: (track: Candidate, sha256: string) => boolean) => {
+      items.forEach((item, index) => {
+        const { fileSha256 } = item;
+        if (!fileSha256 || matches.has(index)) return;
+
+        const same = candidates.filter(
+          (track) => !claimed.has(track.id) && isSameFile(track, fileSha256),
+        );
+        const track =
+          same.find(
+            (candidate) =>
+              candidate.title === item.title &&
+              candidate.trackNumber === item.trackNumber &&
+              candidate.diskNumber === item.diskNumber,
+          ) ?? same[0];
+        if (!track) return;
+
         claimed.add(track.id);
         const { access, audioFiles, ...plain } = track;
         matches.set(index, { track: plain, hasAudio: audioFiles.length > 0 });
-      }
-    });
+      });
+    };
+
+    claim((track, sha256) => track.audioFiles.some((audio) => audio.contentSha256 === sha256));
+    claim((track, sha256) => track.audioFiles.length === 0 && track.sourceSha256 === sha256);
 
     return matches;
   }

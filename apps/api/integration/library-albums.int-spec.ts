@@ -627,6 +627,11 @@ describe('LibraryAlbumsController (Integration)', () => {
       prismaMock.client.audioFile.create
         .mockResolvedValueOnce(mockAudioFile1)
         .mockResolvedValueOnce(mockAudioFile2);
+      // Each file is inserted under a transaction that re-reads the track's originals.
+      prismaMock.client.audioFile.findMany.mockResolvedValue([]);
+      prismaMock.mainClient.$transaction.mockImplementation(
+        async (cb: (client: PrismaClient) => Promise<unknown>) => cb(prismaMock.client),
+      );
 
       const response = await request(app.getHttpServer())
         .post(`/library/albums/${mockAlbum.id}/tracks/bulk/audio`)

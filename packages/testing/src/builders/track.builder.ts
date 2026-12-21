@@ -21,6 +21,7 @@ export function trackBuilder(overrides?: Partial<Track>): Track {
     listenedCount: randNumber({ min: 0, max: 100 }),
     explicit: randBoolean(),
     lyrics: null,
+    sourceSha256: null,
     visibility: rand([
       Visibility.public,
       Visibility.private,

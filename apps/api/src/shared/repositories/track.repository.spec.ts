@@ -52,6 +52,7 @@ describe('TrackRepository', () => {
     listenedCount: 0,
     explicit: false,
     lyrics: null,
+    sourceSha256: null,
     visibility: Visibility.public,
     createdAt: new Date('2024-01-01'),
     updatedAt: new Date('2024-01-01'),

@@ -61,14 +61,32 @@ export class CreateLibraryAlbumHandler implements ICommandHandler<CreateLibraryA
     }
 
     const album = await this.unitOfWork.runInTransaction(async () => {
+      // Two identical requests must not both find the name free.
+      await this.unitOfWork.lock('album-name', `${userId}:${request.name}`);
       const existingAlbum = await this.albumRepository.getByNameForOwner(request.name, userId, {
-        include: { artists: true, genres: true, _count: { select: { tracks: true } } },
+        include: {
+          artists: true,
+          genres: true,
+          tracks: {
+            where: { deletedAt: null },
+            select: {
+              sourceSha256: true,
+              audioFiles: { where: { isOriginal: true }, select: { contentSha256: true } },
+            },
+          },
+        },
       });
 
       if (existingAlbum) {
-        // The same request again, after an import that stopped before adding any track.
+        const files = new Set(request.fileSha256s);
+        const holdsOnly = existingAlbum.tracks.every((track) =>
+          track.audioFiles.length > 0
+            ? track.audioFiles.some((audio) => files.has(audio.contentSha256 ?? ''))
+            : files.has(track.sourceSha256 ?? ''),
+        );
+        // The same request again, after an import that stopped part way.
         const isRepeat =
-          existingAlbum._count.tracks === 0 &&
+          holdsOnly &&
           existingAlbum.type === request.type &&
           (existingAlbum.description ?? '') === (request.description ?? '') &&
           existingAlbum.releaseDate?.getTime() ===
@@ -83,7 +101,9 @@ export class CreateLibraryAlbumHandler implements ICommandHandler<CreateLibraryA
           );
 
         if (isRepeat) {
-          return existingAlbum;
+          // The tracks were only read to compare, and lack the fields of a response.
+          const { tracks: _compared, ...repeated } = existingAlbum;
+          return repeated;
         }
         throw new ConflictException('This album name is already taken');
       }

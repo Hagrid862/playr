@@ -4,14 +4,21 @@ import {
 } from '@/features/audio-processing/audio-processing.constants';
 import { AudioFileRepository } from '@/shared/repositories/audio-file.repository';
 import { TrackRepository } from '@/shared/repositories/track.repository';
+import { UnitOfWorkService } from '@/shared/services/unit-of-work.service';
 import { LibraryStorageQuotaService } from '@/shared/services/library-storage-quota.service';
 import { StorageService } from '@/shared/services/storage.service';
 import { InjectQueue } from '@nestjs/bullmq';
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { AudioFileSchema, ZodAudioFileInfer } from '@repo/contracts';
 import { AudioFile, AudioFormat, FileBucket, ProcessingStatus } from '@repo/db';
 import { Queue } from 'bullmq';
+import { createHash, randomUUID } from 'node:crypto';
 import { BulkUploadTrackAudioCommand } from '../impl/bulk-upload-track-audio.command';
 
 const AUDIO_MIME_TYPES =
@@ -25,6 +32,7 @@ export class BulkUploadTrackAudioHandler implements ICommandHandler<BulkUploadTr
     private readonly audioFileRepository: AudioFileRepository,
     private readonly storageService: StorageService,
     private readonly storageQuotaService: LibraryStorageQuotaService,
+    private readonly unitOfWork: UnitOfWorkService,
     @InjectQueue('audio-processing')
     private readonly processingQueue: Queue,
   ) {}
@@ -60,6 +68,7 @@ export class BulkUploadTrackAudioHandler implements ICommandHandler<BulkUploadTr
       ),
     );
 
+    const hashes = files.map((file) => createHash('sha256').update(file.buffer).digest('hex'));
     const additionalBytesByOwner = new Map<string, number>();
     // Originals that an earlier, interrupted attempt already stored.
     const storedByIndex = new Map<number, AudioFile>();
@@ -98,7 +107,7 @@ export class BulkUploadTrackAudioHandler implements ICommandHandler<BulkUploadTr
         throw new ForbiddenException(`Track ${trackId} has no owner`);
       }
 
-      const stored = trackWithRelations.audioFiles?.find((audio) => audio.size === file.size);
+      const stored = this.findStored(trackId, trackWithRelations.audioFiles ?? [], hashes[i]);
       if (stored) {
         storedByIndex.set(i, stored);
         continue;
@@ -129,41 +138,111 @@ export class BulkUploadTrackAudioHandler implements ICommandHandler<BulkUploadTr
 
       const stored = storedByIndex.get(i);
       if (stored) {
-        // The earlier attempt may have stopped before queueing; the job id stops a double.
-        if (stored.status === ProcessingStatus.pending) {
-          await this.queueProcessing(stored.id, trackId, userId);
-        }
-        audioFiles.push(this.parseAudioFile(stored, i));
+        const resumed = await this.ensureProcessing(stored, file, trackId, userId);
+        audioFiles.push(this.parseAudioFile(resumed, i));
         continue;
       }
 
       const format = this.mapMimeTypeToAudioFormat(file.mimetype, file.originalname);
       const fileExtension = file.originalname.split('.').pop();
-      const key = `tracks/${trackId}/originals/${Date.now()}_${i}.${fileExtension}`;
+      // Unique per request: a request that loses the race below deletes its own object.
+      const key = `tracks/${trackId}/originals/${randomUUID()}.${fileExtension}`;
 
       const { url } = await this.storageService.uploadFile(file.buffer, FileBucket.private, key, {
         contentType: file.mimetype,
       });
 
-      const audioFile = await this.audioFileRepository.create({
-        track: { connect: { id: trackId } },
-        bucket: FileBucket.private,
-        key,
-        url,
-        mimeType: file.mimetype,
-        size: file.size,
-        format,
-        isOriginal: true,
-        status: ProcessingStatus.pending,
-        quality: 'original',
+      // The check above ran before the upload, so another request may have stored it since.
+      const { audioFile, isNew } = await this.unitOfWork.runInTransaction(async () => {
+        await this.unitOfWork.lock('track-audio', trackId);
+        const originals = (await this.audioFileRepository.listByTrackId(trackId)).filter(
+          (audio) => audio.isOriginal,
+        );
+        const winner = originals.find((audio) => audio.contentSha256 === hashes[i]);
+        if (winner) return { audioFile: winner, isNew: false };
+
+        const created = await this.audioFileRepository.create({
+          track: { connect: { id: trackId } },
+          bucket: FileBucket.private,
+          key,
+          url,
+          mimeType: file.mimetype,
+          size: file.size,
+          format,
+          isOriginal: true,
+          contentSha256: hashes[i],
+          status: ProcessingStatus.pending,
+          quality: 'original',
+        });
+        // Throwing here rolls the insert back.
+        this.findStored(trackId, originals, hashes[i]);
+        return { audioFile: created, isNew: true };
       });
 
-      await this.queueProcessing(audioFile.id, trackId, userId);
+      if (isNew) {
+        await this.queueProcessing(audioFile.id, trackId, userId);
+      } else {
+        await this.storageService.deleteFile(FileBucket.private, key);
+      }
 
       audioFiles.push(this.parseAudioFile(audioFile, i));
     }
 
     return { audioFiles };
+  }
+
+  /**
+   * The original holding these bytes, if the track has it. A track that has other audio
+   * is refused: keeping the old recording while reporting success would lose the new one.
+   */
+  private findStored(trackId: string, audioFiles: AudioFile[], sha256: string) {
+    const originals = audioFiles.filter((audio) => audio.isOriginal);
+    const stored = originals.find((audio) => audio.contentSha256 === sha256);
+    if (!stored && originals.length > 0) {
+      throw new ConflictException(`Track ${trackId} already has a different audio file`);
+    }
+    return stored;
+  }
+
+  /**
+   * Makes sure a stored original is, or will be, processed. A failed job stays in the queue
+   * under its id, where adding it again does nothing, so it has to be retried.
+   */
+  private async ensureProcessing(
+    stored: AudioFile,
+    file: Express.Multer.File,
+    trackId: string,
+    userId: string,
+  ): Promise<AudioFile> {
+    if (stored.status === ProcessingStatus.complete) return stored;
+
+    return this.unitOfWork.runInTransaction(async () => {
+      await this.unitOfWork.lock('track-audio', trackId);
+      const current = await this.audioFileRepository.getById(stored.id);
+      if (!current || current.status === ProcessingStatus.complete) return current ?? stored;
+
+      if (current.status === ProcessingStatus.failed) {
+        // The failure may have been a lost object; these are the same bytes.
+        await this.storageService.uploadFile(file.buffer, FileBucket.private, current.key, {
+          contentType: current.mimeType,
+        });
+        await this.audioFileRepository.update(current.id, { status: ProcessingStatus.pending });
+      }
+
+      const job = await this.processingQueue.getJob(current.id);
+      const state = await job?.getState();
+      if (!job) {
+        await this.queueProcessing(current.id, trackId, userId);
+      } else if (state === 'failed') {
+        await job.retry();
+      } else if (state === 'completed') {
+        await job.remove();
+        await this.queueProcessing(current.id, trackId, userId);
+      }
+      // Otherwise the job is waiting, running or due for another attempt.
+
+      return { ...current, status: ProcessingStatus.pending };
+    });
   }
 
   private async queueProcessing(audioFileId: string, trackId: string, userId: string) {
