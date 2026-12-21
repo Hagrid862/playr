@@ -111,6 +111,24 @@ describe('Search page result flow', () => {
     await waitFor(() => expect(lastRequest()).toMatchObject({ page: 1, orderBy: {} }));
   });
 
+  it('returns to the page shown before the duration filter changed', async () => {
+    const user = userEvent.setup();
+    const { history } = renderSearchPage('/app/search?query=abc&page=2');
+    await screen.findByText('Page 2 of 3');
+
+    await user.click(screen.getByRole('button', { name: /filters/i }));
+    const slider = await screen.findByRole('slider');
+    slider.focus();
+    await user.keyboard('{ArrowLeft}');
+    await waitFor(() =>
+      expect(lastRequest()).toMatchObject({ page: 1, filters: { track: { durationTo: 1190 } } }),
+    );
+
+    history.back();
+    await waitFor(() => expect(history.location.search).toContain('page=2'));
+    expect(history.location.search).not.toContain('durationTo');
+  });
+
   it('keeps a way back when the link points past the last page', async () => {
     vi.mocked(getSearch).mockResolvedValue({
       success: true,

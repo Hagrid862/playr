@@ -192,9 +192,9 @@ describe.skipIf(!databaseUrl)('Repeating an album import with PostgreSQL', () =>
     await upload(albumId, ids[0], files[0]).expect(201);
     await upload(albumId, ids[1], files[1]).expect(201);
 
-    // "Add content" after a reload names and numbers the files differently.
-    const renamed = [trackItem('01 one', 7, files[0]), trackItem('02 two', 8, files[1])];
-    expect(trackIds(await createTracks(albumId, renamed).expect(201))).toEqual(ids);
+    // "Add content" after a reload numbers the files by their names.
+    const renumbered = [trackItem('One', 7, files[0]), trackItem('Two', 8, files[1])];
+    expect(trackIds(await createTracks(albumId, renumbered).expect(201))).toEqual(ids);
 
     expect(await countTracks(albumId)).toBe(2);
     expect(await countOriginals(albumId)).toBe(2);
@@ -205,6 +205,12 @@ describe.skipIf(!databaseUrl)('Repeating an album import with PostgreSQL', () =>
       filters: { visibility: 'private', categories: ['album'] },
     });
     expect(found.results.map((result) => result.id)).toEqual([albumId]);
+
+    // The same recording under another name is a second track, as it was asked to be.
+    const [copyId] = trackIds(
+      await createTracks(albumId, [trackItem('One (reprise)', 3, files[0])]).expect(201),
+    );
+    expect(ids).not.toContain(copyId);
   });
 
   it('keeps two different files of one size apart', async () => {

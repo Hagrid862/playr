@@ -133,8 +133,10 @@ export class BulkCreateLibraryTracksHandler implements ICommandHandler<BulkCreat
   /**
    * An interrupted import can be sent again, so a track that an earlier attempt already
    * created is returned instead of a second copy. A track is the same when it stores the
-   * file being sent, or has no audio yet and was created for that file. Titles and numbers
-   * do not identify a recording; they only choose between equal candidates.
+   * file being sent under the same title, or has no audio yet and was created for that
+   * file. The title matters once there is audio: adding one recording again under another
+   * name is a second track, not a repeat. Numbers only choose between equal candidates,
+   * because the two import screens number files differently.
    */
   private async matchExistingTracks(
     libraryId: string,
@@ -161,18 +163,14 @@ export class BulkCreateLibraryTracksHandler implements ICommandHandler<BulkCreat
     const matches = new Map<number, { track: unknown; hasAudio: boolean }>();
     const claimed = new Set<string>();
 
-    const claim = (isSameFile: (track: Candidate, sha256: string) => boolean) => {
+    const claim = (isSame: (track: Candidate, item: (typeof items)[number]) => boolean) => {
       items.forEach((item, index) => {
-        const { fileSha256 } = item;
-        if (!fileSha256 || matches.has(index)) return;
+        if (!item.fileSha256 || matches.has(index)) return;
 
-        const same = candidates.filter(
-          (track) => !claimed.has(track.id) && isSameFile(track, fileSha256),
-        );
+        const same = candidates.filter((track) => !claimed.has(track.id) && isSame(track, item));
         const track =
           same.find(
             (candidate) =>
-              candidate.title === item.title &&
               candidate.trackNumber === item.trackNumber &&
               candidate.diskNumber === item.diskNumber,
           ) ?? same[0];
@@ -184,8 +182,12 @@ export class BulkCreateLibraryTracksHandler implements ICommandHandler<BulkCreat
       });
     };
 
-    claim((track, sha256) => track.audioFiles.some((audio) => audio.contentSha256 === sha256));
-    claim((track, sha256) => track.audioFiles.length === 0 && track.sourceSha256 === sha256);
+    claim(
+      (track, item) =>
+        track.title === item.title &&
+        track.audioFiles.some((audio) => audio.contentSha256 === item.fileSha256),
+    );
+    claim((track, item) => track.audioFiles.length === 0 && track.sourceSha256 === item.fileSha256);
 
     return matches;
   }

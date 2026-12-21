@@ -99,7 +99,7 @@ export class SearchSuggestionsService {
            NULL::text as "avatarUrl"
         FROM "playlists" p
         LEFT JOIN "images" cover ON p."coverId" = cover.id
-        WHERE ${nameSearch.matches('p.name')}
+        WHERE ${nameSearch.matchesByOperator('p.name')}
         AND p."deletedAt" IS NULL
         AND (
           p."isPublic" = true

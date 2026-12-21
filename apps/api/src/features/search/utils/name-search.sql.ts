@@ -32,6 +32,9 @@ export function createNameSearch(query: string) {
   return {
     matches: (column: SearchableColumn) =>
       Prisma.sql`(similarity(${folded(column)}, ${foldedQuery}) > ${FUZZY_SEARCH_SIMILARITY} OR ${folded(column)} ILIKE ${pattern})`,
+    /** Matching with pg_trgm's own threshold, which the playlist suggestions use. */
+    matchesByOperator: (column: SearchableColumn) =>
+      Prisma.sql`(${folded(column)} % ${foldedQuery} OR ${folded(column)} ILIKE ${pattern})`,
     score: (column: SearchableColumn) => Prisma.sql`similarity(${folded(column)}, ${foldedQuery})`,
     exactScore: (column: SearchableColumn) =>
       Prisma.sql`similarity(${composed(column)}, ${exactQuery})`,

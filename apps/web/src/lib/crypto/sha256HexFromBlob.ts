@@ -20,3 +20,31 @@ export async function sha256HexFromBlob(blob: Blob): Promise<string> {
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
 }
+
+const fileHashes = new WeakMap<File, Promise<string>>();
+
+/**
+ * Content identity of a file being imported, read once per file. Undefined outside a secure
+ * context, where the server then treats the file as one it has never seen.
+ */
+export async function getImportFileHash(file: File): Promise<string | undefined> {
+  if (!globalThis.crypto?.subtle) return undefined;
+  let hash = fileHashes.get(file);
+  if (!hash) {
+    hash = sha256HexFromBlob(file);
+    // A read that failed (a moved file, say) is tried again next time.
+    hash.catch(() => fileHashes.delete(file));
+    fileHashes.set(file, hash);
+  }
+  return hash;
+}
+
+/** One at a time: each file is held in memory while it is hashed. */
+export async function getImportFileHashes(files: File[]): Promise<string[]> {
+  const hashes: string[] = [];
+  for (const file of files) {
+    const hash = await getImportFileHash(file);
+    if (hash) hashes.push(hash);
+  }
+  return hashes;
+}

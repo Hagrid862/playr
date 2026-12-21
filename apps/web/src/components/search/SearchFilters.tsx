@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import {
   Select,
   SelectContent,
@@ -23,6 +24,13 @@ export function SearchFilters({
   visibleSections = ['general', 'artist', 'album', 'track', 'playlist'],
 }: SearchFiltersProps) {
   const isSectionVisible = (section: FilterSection) => visibleSections.includes(section);
+
+  // The duration last sent during the current drag or key press, if one is under way. Its
+  // first change adds a history entry and the rest replace it, so Back undoes the gesture.
+  const durationGesture = useRef<number | null>(null);
+  const endDurationGesture = () => {
+    durationGesture.current = null;
+  };
 
   return (
     <div
@@ -119,10 +127,12 @@ export function SearchFilters({
                 min={0}
                 max={1200}
                 step={10}
-                onChange={(val) =>
+                onChange={(val) => {
+                  const current =
+                    durationGesture.current ?? (search.filters?.track?.durationTo || 1200);
+                  if (val === current) return;
                   navigate({
-                    // Fires for every step of a drag; do not bury Back under them.
-                    replace: true,
+                    replace: durationGesture.current !== null,
                     search: (prev: any) => ({
                       ...prev,
                       page: 1,
@@ -131,8 +141,12 @@ export function SearchFilters({
                         track: { ...prev.filters?.track, durationTo: val },
                       },
                     }),
-                  })
-                }
+                  });
+                  durationGesture.current = val;
+                }}
+                onPointerUp={endDurationGesture}
+                onKeyUp={endDurationGesture}
+                onBlur={endDurationGesture}
               />
             </div>
           </div>

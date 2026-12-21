@@ -363,6 +363,24 @@ describe('LibraryAlbumFromFilesForm', () => {
     );
   });
 
+  it('names the files being imported when it creates the album', async () => {
+    const user = userEvent.setup();
+    renderForm({ cancelTo: '/back' });
+
+    const audioInput = document.querySelector('input[accept="audio/*"]') as HTMLInputElement;
+    await user.upload(audioInput, new File(['x'], 'song.mp3', { type: 'audio/mp3' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText(/album title/i)).toHaveValue('From Meta');
+    });
+    await user.click(screen.getByRole('button', { name: /create album.*upload/i }));
+
+    await waitFor(() => expect(createAlbumMock).toHaveBeenCalled());
+    // SHA-256 of "x".
+    expect(createAlbumMock.mock.calls[0][0].fileSha256s).toEqual([
+      '2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881',
+    ]);
+  });
+
   it('toasts album-only success and skips bulk tracks when there are no tracks', async () => {
     const user = userEvent.setup();
     const view = renderForm({ cancelTo: '/back' });

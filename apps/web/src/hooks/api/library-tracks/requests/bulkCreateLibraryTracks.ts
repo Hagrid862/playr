@@ -1,5 +1,6 @@
 import { collectPendingGenreIdsFromBulkTracks } from '@/components/library/albums/resolvePendingGenresForSubmit';
 import { apiClient } from '@/lib/api-client';
+import { getImportFileHash } from '@/lib/crypto/sha256HexFromBlob';
 import {
   getStorageQuotaErrorToastMessage,
   getStorageQuotaExceededDetails,
@@ -49,9 +50,9 @@ export interface BulkCreateLibraryTracksParams {
 }
 
 /**
- * Creates the tracks, then sends their audio one file per request, so that a failure loses one
- * file and the ones already stored are known. Throws when tracks cannot be created; a file that
- * cannot be uploaded is recorded in `progress.failures` instead.
+ * Creates tracks a batch at a time and sends each batch's audio, one file per request, before
+ * creating the next, so a failure leaves as few tracks without audio as it can. Throws when
+ * tracks cannot be created; a file that cannot be uploaded goes into `progress.failures`.
  */
 export const bulkCreateLibraryTracks = async ({
   album,
@@ -84,30 +85,28 @@ export const bulkCreateLibraryTracks = async ({
     progress.genreIds[localId] = created.data.id;
   }
 
-  const missing = tracks.filter((track) => !progress.trackIds[track.id]);
-  for (let start = 0; start < missing.length; start += TRACKS_PER_REQUEST) {
-    const batch = missing.slice(start, start + TRACKS_PER_REQUEST);
-    const request: BulkCreateLibraryTracksRequest = {
-      tracks: batch.map((track) => {
-        const item: BulkCreateLibraryTracksRequest['tracks'][number] = {
-          title: track.title,
-          trackNumber: track.trackNumber,
-          diskNumber: track.diskNumber,
-          explicit: track.explicit,
-          artistIds: track.artistIds?.length ? track.artistIds : defaultArtistIds,
-          fileSize: track.file.size,
-          fileType: track.file.type,
-        };
-        if (track.genreIds?.length) {
-          item.genreIds = track.genreIds.map((id) => progress.genreIds[id] ?? id);
-        }
-        return item;
-      }),
-    };
+  const createTracks = async (batch: BulkTrackItem[]) => {
+    const items: BulkCreateLibraryTracksRequest['tracks'] = [];
+    for (const track of batch) {
+      const item: BulkCreateLibraryTracksRequest['tracks'][number] = {
+        title: track.title,
+        trackNumber: track.trackNumber,
+        diskNumber: track.diskNumber,
+        explicit: track.explicit,
+        artistIds: track.artistIds?.length ? track.artistIds : defaultArtistIds,
+        fileSize: track.file.size,
+        fileType: track.file.type,
+        fileSha256: await getImportFileHash(track.file),
+      };
+      if (track.genreIds?.length) {
+        item.genreIds = track.genreIds.map((id) => progress.genreIds[id] ?? id);
+      }
+      items.push(item);
+    }
 
     const response = await apiClient<BulkCreateLibraryTracksResponse>(
       `library/albums/${album.id}/tracks/bulk`,
-      { method: 'POST', body: request, zodSchema: BulkCreateLibraryTracksResponseSchema },
+      { method: 'POST', body: { tracks: items }, zodSchema: BulkCreateLibraryTracksResponseSchema },
     );
 
     if (!response.success || !response.data?.tracks) {
@@ -120,14 +119,16 @@ export const bulkCreateLibraryTracks = async ({
     batch.forEach((track, index) => {
       progress.trackIds[track.id] = created[index].id;
     });
-  }
+  };
 
-  let storageFull: string | null = null;
-  for (const track of tracks) {
-    if (progress.storedAudio[track.id]) continue;
-    if (storageFull) {
+  /** What the last refusal said is still free. A larger file cannot fit in it. */
+  let room = Number.POSITIVE_INFINITY;
+  let storageFull = '';
+
+  const uploadAudio = async (track: BulkTrackItem) => {
+    if (track.file.size > room) {
       progress.failures[track.id] = storageFull;
-      continue;
+      return;
     }
 
     const formData = new FormData();
@@ -143,9 +144,23 @@ export const bulkCreateLibraryTracks = async ({
     } catch (error) {
       const message = getStorageQuotaErrorToastMessage(error, 'Upload failed');
       progress.failures[track.id] = message;
-      // A full quota will not take the next file either; do not send it just to hear that.
-      if (getStorageQuotaExceededDetails(error)?.usedBytes !== undefined) {
+      const quota = getStorageQuotaExceededDetails(error);
+      if (quota?.usedBytes !== undefined && quota.limitBytes !== undefined) {
+        room = Math.max(0, quota.limitBytes - quota.usedBytes);
         storageFull = message;
+      }
+    }
+  };
+
+  for (let start = 0; start < tracks.length; start += TRACKS_PER_REQUEST) {
+    const batch = tracks.slice(start, start + TRACKS_PER_REQUEST);
+    const missing = batch.filter((track) => !progress.trackIds[track.id]);
+    if (missing.length > 0) {
+      await createTracks(missing);
+    }
+    for (const track of batch) {
+      if (!progress.storedAudio[track.id]) {
+        await uploadAudio(track);
       }
     }
   }

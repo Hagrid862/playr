@@ -5,6 +5,7 @@ import { useCreateLibraryArtist } from '@/hooks/api/library-artists/useCreateLib
 import { useLibraryArtists } from '@/hooks/api/library-artists/useLibraryArtists';
 import { useCreateLibraryGenre } from '@/hooks/api/library-genres/useCreateLibraryGenre';
 import { useLibraryGenres } from '@/hooks/api/library-genres/useLibraryGenres';
+import { getImportFileHashes } from '@/lib/crypto/sha256HexFromBlob';
 import { getStorageQuotaErrorToastMessage } from '@/lib/storage-quota-error';
 import { useLibraryStore } from '@/stores/library.store';
 import type { ZodAlbumInfer, ZodGenreInfer } from '@repo/contracts';
@@ -340,6 +341,7 @@ export function LibraryAlbumFromFilesForm({
             artistIds: resolvedAlbumArtistIds,
             releaseDate: formData.releaseDate,
             genreIds: resolvedGenreIds.length > 0 ? resolvedGenreIds : undefined,
+            fileSha256s: await getImportFileHashes(tracks.map((track) => track.file)),
           });
           if (!created.data) throw new Error('Failed to create album');
           album = created.data;

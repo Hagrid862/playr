@@ -88,19 +88,57 @@ describe('bulkCreateLibraryTracks', () => {
     expect(progress.failures).toEqual({});
   });
 
-  it('stops sending files once the storage quota is full', async () => {
-    const full = new ApiError(413, 'Payload Too Large', {
-      error: { message: { message: 'Storage quota exceeded', usedBytes: 9, limitBytes: 10 } },
+  const quotaError = (usedBytes: number, limitBytes: number) =>
+    new ApiError(413, 'Payload Too Large', {
+      error: { message: { message: 'Storage quota exceeded', usedBytes, limitBytes } },
     });
-    server((call) => (call.endpoint.endsWith('/audio') ? full : undefined));
 
-    const progress = await bulkCreateLibraryTracks({ album, tracks: [item(1), item(2)] });
+  it('after a full quota skips larger files but still sends the ones that fit', async () => {
+    const sized = (index: number, size: number) =>
+      item(index, { file: new File(['x'.repeat(size)], `${index}.mp3`, { type: 'audio/mpeg' }) });
+    const tracks = [sized(1, 20), sized(2, 30), sized(3, 5)];
+    // Room for 10 bytes: the first file is refused.
+    server((call) =>
+      call.endpoint.endsWith('/audio') &&
+      (call.body as FormData).get('files') &&
+      ((call.body as FormData).get('files') as File).size > 10
+        ? quotaError(90, 100)
+        : undefined,
+    );
 
-    expect(uploadedIds()).toHaveLength(1);
-    expect(Object.values(progress.failures)).toEqual([
-      expect.stringContaining('Storage full'),
-      expect.stringContaining('Storage full'),
-    ]);
+    const progress = await bulkCreateLibraryTracks({ album, tracks });
+
+    expect(uploadedIds()).toEqual(['server-1', 'server-3']);
+    expect(Object.keys(progress.storedAudio)).toEqual(['local-3']);
+    expect(progress.failures['local-2']).toContain('Storage full');
+  });
+
+  it('sends each batch before creating the next, so a full quota leaves no empty tracks', async () => {
+    const tracks = Array.from({ length: 51 }, (_, index) => item(index + 1));
+    const progress = createImportProgress();
+    server((call) =>
+      call.endpoint.endsWith('/tracks/bulk') && creations().length === 2
+        ? quotaError(100, 100)
+        : undefined,
+    );
+
+    await expect(bulkCreateLibraryTracks({ album, tracks, progress })).rejects.toThrow();
+
+    expect(Object.keys(progress.trackIds)).toHaveLength(50);
+    expect(Object.keys(progress.storedAudio)).toHaveLength(50);
+  });
+
+  it('identifies every file by its content', async () => {
+    const tracks = [
+      item(1, { file: new File(['first'], '1.mp3', { type: 'audio/mpeg' }) }),
+      item(2, { file: new File(['other'], '2.mp3', { type: 'audio/mpeg' }) }),
+    ];
+
+    await bulkCreateLibraryTracks({ album, tracks });
+
+    const hashes = creations()[0].body.tracks.map((track: any) => track.fileSha256);
+    expect(hashes[0]).toMatch(/^[0-9a-f]{64}$/);
+    expect(hashes[1]).not.toBe(hashes[0]);
   });
 
   it('records nothing as created when track creation fails', async () => {
