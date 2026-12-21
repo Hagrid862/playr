@@ -63,6 +63,7 @@ describe('LibraryTracksController (Integration)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    prismaMock.client.libraryTrack.findMany.mockReset();
     setupJwtAuthPrismaMocks(prismaMock);
   });
 

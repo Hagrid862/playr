@@ -51,6 +51,13 @@ describe('buildGetLibraryTracksOrderBy', () => {
     ]);
   });
 
+  it.each(['asc', 'desc'] as const)('maps addedAt %s to the library track creation date', (dir) => {
+    expect(buildGetLibraryTracksOrderBy('addedAt', dir)).toEqual([
+      { createdAt: dir },
+      { track: { id: 'asc' } },
+    ]);
+  });
+
   it('maps diskNumber with tie-breaker', () => {
     expect(buildGetLibraryTracksOrderBy('diskNumber', 'desc')).toEqual([
       { track: { diskNumber: 'desc' } },
