@@ -127,7 +127,12 @@ describe('Home', () => {
     } as any);
 
     customRender(<Home />);
-    expect(await screen.findByText('Recent Songs')).toBeInTheDocument();
+    expect(await screen.findByText('Recently Added Songs')).toBeInTheDocument();
+    expect(useLibraryTracks).toHaveBeenCalledWith({
+      limit: 12,
+      sortBy: 'addedAt',
+      sortOrder: 'desc',
+    });
     expect(await screen.findByText('Song 1')).toBeInTheDocument();
 
     // Click on the song title (or the card)
@@ -135,6 +140,21 @@ describe('Home', () => {
     fireEvent.click(songTitle);
 
     expect(mockPlayTrack).toHaveBeenCalled();
+  });
+
+  it('labels artists and albums without implying date order', () => {
+    vi.mocked(useLibraryArtists).mockReturnValue({
+      data: { data: { items: [{ artistId: 'artist-1', artist: { name: 'Artist 1' } }] } },
+      isLoading: false,
+    } as any);
+    vi.mocked(useLibraryAlbums).mockReturnValue({
+      data: { data: { items: [{ albumId: 'album-1', album: { name: 'Album 1' } }] } },
+      isLoading: false,
+    } as any);
+
+    customRender(<Home />);
+    expect(screen.getByRole('heading', { name: 'Your Artists' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Your Albums' })).toBeInTheDocument();
   });
 
   it('renders loading skeletons', async () => {
@@ -149,8 +169,8 @@ describe('Home', () => {
   it('hides sections when they are empty', () => {
     customRender(<Home />);
     expect(screen.queryByText('Your Playlists')).not.toBeInTheDocument();
-    expect(screen.queryByText('Recent Songs')).not.toBeInTheDocument();
-    expect(screen.queryByText('Recent Artists')).not.toBeInTheDocument();
-    expect(screen.queryByText('Recent Albums')).not.toBeInTheDocument();
+    expect(screen.queryByText('Recently Added Songs')).not.toBeInTheDocument();
+    expect(screen.queryByText('Your Artists')).not.toBeInTheDocument();
+    expect(screen.queryByText('Your Albums')).not.toBeInTheDocument();
   });
 });
