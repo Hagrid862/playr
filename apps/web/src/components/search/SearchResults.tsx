@@ -29,6 +29,8 @@ export interface SearchResultsProps {
     | undefined;
   viewType?: SearchViewType;
   isLibrarySearch?: boolean;
+  /** Later pages of the same search have no "top result". */
+  showTopResult?: boolean;
 }
 
 function formatDuration(seconds: number) {
@@ -37,7 +39,11 @@ function formatDuration(seconds: number) {
   return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
 }
 
-export function SearchResults({ data, viewType = 'grid' }: SearchResultsProps) {
+export function SearchResults({
+  data,
+  viewType = 'grid',
+  showTopResult = true,
+}: SearchResultsProps) {
   const results = data?.results || [];
   const navigate = useNavigate();
   const { playTrack } = usePlayerStore();
@@ -52,7 +58,7 @@ export function SearchResults({ data, viewType = 'grid' }: SearchResultsProps) {
     );
   }
 
-  const topResult = results[0].score >= 0.65 ? results[0] : null;
+  const topResult = showTopResult && results[0].score >= 0.65 ? results[0] : null;
   const remainingResults = topResult ? results.slice(1) : results;
 
   const handleItemClick = (result: SearchResultItem) => {

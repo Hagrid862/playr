@@ -121,6 +121,8 @@ export function SearchFilters({
                 step={10}
                 onChange={(val) =>
                   navigate({
+                    // Fires for every step of a drag; do not bury Back under them.
+                    replace: true,
                     search: (prev: any) => ({
                       ...prev,
                       page: 1,
