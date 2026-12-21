@@ -32,6 +32,7 @@ import {
   useSortPlaylistTracks,
   useUnpinPlaylist,
 } from '@/hooks/api/library-playlists';
+import { getTrackAudioState } from '@/lib/library/trackAudioState';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import { type SortPlaylistTracksRequest, PlaylistSystemRole } from '@repo/contracts';
@@ -115,9 +116,7 @@ function RouteComponent() {
     }
   };
 
-  const playableTracks = tracks.filter(
-    (t) => !t.audioFiles?.some((f) => f.status === 'pending' || f.status === 'processing'),
-  );
+  const playableTracks = tracks.filter((t) => !getTrackAudioState(t).isProcessing);
 
   const handlePin = async () => {
     if (isPinned && currentPin) {
@@ -306,13 +305,7 @@ function RouteComponent() {
               <div className="flex flex-col">
                 {rows.map((row, i) => {
                   const track = row.track;
-                  const isProcessing =
-                    track.audioFiles?.some(
-                      (f) => f.status === 'pending' || f.status === 'processing',
-                    ) ?? false;
-                  const isFailed =
-                    (track.audioFiles?.length ?? 0) > 0 &&
-                    track.audioFiles?.every((f) => f.status === 'failed') === true;
+                  const { isProcessing, isFailed } = getTrackAudioState(track);
                   const trackArtworkUrl =
                     track.album?.cover?.url != null && track.album.cover.url !== ''
                       ? track.album.cover.url

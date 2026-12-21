@@ -35,6 +35,7 @@ import {
   formatAlbumReleaseDateSegment,
   genreNamesFromAlbumGenres,
 } from '@/lib/library/albumDetailMeta';
+import { getTrackAudioState } from '@/lib/library/trackAudioState';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import { AlbumSystemKind } from '@repo/contracts';
@@ -252,10 +253,7 @@ function RouteComponent() {
                     return (a.diskNumber || 1) - (b.diskNumber || 1);
                   return (a.trackNumber || 0) - (b.trackNumber || 0);
                 })
-                .filter(
-                  (t) =>
-                    !t.audioFiles?.some((f) => f.status === 'pending' || f.status === 'processing'),
-                )
+                .filter((t) => !getTrackAudioState(t).isProcessing)
                 .map((t) => ({ ...t, album }));
               const firstPlayable = allTracks[0];
               if (firstPlayable)
@@ -379,13 +377,7 @@ function RouteComponent() {
                       )}
                       <div className="flex flex-col">
                         {discTracks.map((track, i) => {
-                          const isProcessing =
-                            track.audioFiles?.some(
-                              (f) => f.status === 'pending' || f.status === 'processing',
-                            ) ?? false;
-                          const isFailed =
-                            (track.audioFiles?.length ?? 0) > 0 &&
-                            track.audioFiles?.every((f) => f.status === 'failed') === true;
+                          const { isProcessing, isFailed } = getTrackAudioState(track);
 
                           return (
                             <SongCard
