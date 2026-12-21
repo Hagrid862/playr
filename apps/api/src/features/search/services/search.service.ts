@@ -1,9 +1,9 @@
 import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { Prisma } from '@repo/db';
+import { AlbumType, Prisma, Visibility } from '@repo/db';
 import { PrismaService } from '@/shared/services/prisma.service';
 import type { LibrarySearchResultsData, SearchQuery, SearchResultsData } from '@repo/contracts';
-import { AlbumType, Visibility } from '@repo/db';
 import { buildSearchOrderBy, createNameSearch } from '@/features/search/utils/name-search.sql';
+import { applySearchFilters } from '@/features/search/utils/search-filters.sql';
 
 interface RawSearchResult {
   id: string;
@@ -104,75 +104,12 @@ export class SearchService {
       );
     }
 
-    // ── Apply filters from searchQuery ─────────────────────────────
-    if (filters?.visibility) {
-      const vis = filters.visibility;
-      artistConditions.push(Prisma.sql`a.visibility = ${vis}::"Visibility"`);
-      albumConditions.push(Prisma.sql`al.visibility = ${vis}::"Visibility"`);
-      trackConditions.push(Prisma.sql`t.visibility = ${vis}::"Visibility"`);
-
-      if (vis === 'public') {
-        playlistConditions.push(Prisma.sql`p."isPublic" = true`);
-      } else if (vis === 'private') {
-        playlistConditions.push(Prisma.sql`p."isPublic" = false`);
-      }
-    }
-
-    // Artist Filters
-    if (filters?.artist?.verified === true) {
-      artistConditions.push(Prisma.sql`a.verified = true`);
-    }
-    if (filters?.artist?.isCommunity !== undefined) {
-      artistConditions.push(Prisma.sql`a."isCommunity" = ${filters.artist.isCommunity}`);
-    }
-
-    // Cross-entity Verified Artist Filter
-    const isVerifiedOnly =
-      filters?.artist?.verified || filters?.album?.verified || filters?.track?.verified;
-    if (isVerifiedOnly) {
-      albumConditions.push(
-        Prisma.sql`EXISTS (SELECT 1 FROM "_AlbumArtists" rel JOIN "artists" art ON rel."B" = art.id WHERE rel."A" = al.id AND art.verified = true)`,
-      );
-      trackConditions.push(
-        Prisma.sql`EXISTS (SELECT 1 FROM "_TrackArtists" rel JOIN "artists" art ON rel."A" = art.id WHERE rel."B" = t.id AND art.verified = true)`,
-      );
-    }
-
-    if (filters?.album?.type) {
-      albumConditions.push(Prisma.sql`al.type = ${filters.album.type}::"AlbumType"`);
-    }
-    if (filters?.album?.releaseDateFrom) {
-      albumConditions.push(
-        Prisma.sql`al."releaseDate" >= ${new Date(filters.album.releaseDateFrom)}`,
-      );
-    }
-    if (filters?.album?.releaseDateTo) {
-      albumConditions.push(
-        Prisma.sql`al."releaseDate" <= ${new Date(filters.album.releaseDateTo)}`,
-      );
-    }
-
-    if (filters?.track?.explicit !== undefined) {
-      trackConditions.push(Prisma.sql`t.explicit = ${filters.track.explicit}`);
-    }
-    if (filters?.track?.durationFrom !== undefined) {
-      trackConditions.push(Prisma.sql`t.duration >= ${filters.track.durationFrom}`);
-    }
-    if (filters?.track?.durationTo !== undefined) {
-      trackConditions.push(Prisma.sql`t.duration <= ${filters.track.durationTo}`);
-    }
-    if (filters?.track?.minListenedCount !== undefined) {
-      trackConditions.push(Prisma.sql`t."listenedCount" >= ${filters.track.minListenedCount}`);
-    }
-
-    if (filters?.playlist?.isPublic !== undefined) {
-      playlistConditions.push(Prisma.sql`p."isPublic" = ${filters.playlist.isPublic}`);
-    }
-    if (filters?.playlist?.isCollaborative !== undefined) {
-      playlistConditions.push(
-        Prisma.sql`p."isCollaborative" = ${filters.playlist.isCollaborative}`,
-      );
-    }
+    applySearchFilters(filters, {
+      artist: artistConditions,
+      album: albumConditions,
+      track: trackConditions,
+      playlist: playlistConditions,
+    });
 
     const orderByClause = buildSearchOrderBy(orderBy);
 
@@ -388,75 +325,12 @@ export class SearchService {
       Prisma.sql`p."deletedAt" IS NULL`,
     ];
 
-    // ── Apply filters from searchQuery ──────────────────────────────
-    if (filters?.visibility) {
-      const vis = filters.visibility;
-      artistConditions.push(Prisma.sql`a.visibility = ${vis}::"Visibility"`);
-      albumConditions.push(Prisma.sql`al.visibility = ${vis}::"Visibility"`);
-      trackConditions.push(Prisma.sql`t.visibility = ${vis}::"Visibility"`);
-
-      if (vis === 'public') {
-        playlistConditions.push(Prisma.sql`p."isPublic" = true`);
-      } else if (vis === 'private') {
-        playlistConditions.push(Prisma.sql`p."isPublic" = false`);
-      }
-    }
-
-    // Artist Filters
-    if (filters?.artist?.verified === true) {
-      artistConditions.push(Prisma.sql`a.verified = true`);
-    }
-    if (filters?.artist?.isCommunity !== undefined) {
-      artistConditions.push(Prisma.sql`a."isCommunity" = ${filters.artist.isCommunity}`);
-    }
-
-    // Cross-entity Verified Artist Filter
-    const isVerifiedOnly =
-      filters?.artist?.verified || filters?.album?.verified || filters?.track?.verified;
-    if (isVerifiedOnly) {
-      albumConditions.push(
-        Prisma.sql`EXISTS (SELECT 1 FROM "_AlbumArtists" rel JOIN "artists" art ON rel."B" = art.id WHERE rel."A" = al.id AND art.verified = true)`,
-      );
-      trackConditions.push(
-        Prisma.sql`EXISTS (SELECT 1 FROM "_TrackArtists" rel JOIN "artists" art ON rel."B" = art.id WHERE rel."A" = t.id AND art.verified = true)`,
-      );
-    }
-
-    if (filters?.album?.type) {
-      albumConditions.push(Prisma.sql`al.type = ${filters.album.type}::"AlbumType"`);
-    }
-    if (filters?.album?.releaseDateFrom) {
-      albumConditions.push(
-        Prisma.sql`al."releaseDate" >= ${new Date(filters.album.releaseDateFrom)}`,
-      );
-    }
-    if (filters?.album?.releaseDateTo) {
-      albumConditions.push(
-        Prisma.sql`al."releaseDate" <= ${new Date(filters.album.releaseDateTo)}`,
-      );
-    }
-
-    if (filters?.track?.explicit !== undefined) {
-      trackConditions.push(Prisma.sql`t.explicit = ${filters.track.explicit}`);
-    }
-    if (filters?.track?.durationFrom !== undefined) {
-      trackConditions.push(Prisma.sql`t.duration >= ${filters.track.durationFrom}`);
-    }
-    if (filters?.track?.durationTo !== undefined) {
-      trackConditions.push(Prisma.sql`t.duration <= ${filters.track.durationTo}`);
-    }
-    if (filters?.track?.minListenedCount !== undefined) {
-      trackConditions.push(Prisma.sql`t."listenedCount" >= ${filters.track.minListenedCount}`);
-    }
-
-    if (filters?.playlist?.isPublic !== undefined) {
-      playlistConditions.push(Prisma.sql`p."isPublic" = ${filters.playlist.isPublic}`);
-    }
-    if (filters?.playlist?.isCollaborative !== undefined) {
-      playlistConditions.push(
-        Prisma.sql`p."isCollaborative" = ${filters.playlist.isCollaborative}`,
-      );
-    }
+    applySearchFilters(filters, {
+      artist: artistConditions,
+      album: albumConditions,
+      track: trackConditions,
+      playlist: playlistConditions,
+    });
 
     const orderByClause = buildSearchOrderBy(orderBy);
 
