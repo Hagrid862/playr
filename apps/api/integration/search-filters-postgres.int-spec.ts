@@ -59,11 +59,17 @@ describe.skipIf(!databaseUrl)('Search filters with PostgreSQL', () => {
 
   afterAll(async () => {
     if (!prisma) return;
-    await prisma.track.deleteMany({ where: { title: { startsWith: prefix } } });
-    await prisma.album.deleteMany({ where: { name: { startsWith: prefix } } });
-    await prisma.artist.deleteMany({ where: { name: { startsWith: prefix } } });
-    await prisma.user.deleteMany({ where: { id: userId } });
-    await prisma.$disconnect();
+    try {
+      // Unset when setup failed. Prisma drops an undefined filter and would delete every user.
+      if (userId) {
+        await prisma.track.deleteMany({ where: { title: { startsWith: prefix } } });
+        await prisma.album.deleteMany({ where: { name: { startsWith: prefix } } });
+        await prisma.artist.deleteMany({ where: { name: { startsWith: prefix } } });
+        await prisma.user.deleteMany({ where: { id: userId } });
+      }
+    } finally {
+      await prisma.$disconnect();
+    }
   });
 
   it.each(['search', 'librarySearch'] as const)(

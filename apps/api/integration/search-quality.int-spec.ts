@@ -63,14 +63,20 @@ describe.skipIf(!databaseUrl)('Search quality with PostgreSQL', () => {
 
   afterAll(async () => {
     if (!prisma) return;
-    const owned = { some: { library: { userId } } };
-    await prisma.track.deleteMany({ where: { libraryTracks: owned } });
-    await prisma.artist.deleteMany({ where: { libraryArtists: owned } });
-    await prisma.album.deleteMany({
-      where: { OR: [{ libraryAlbums: owned }, { name: `${prefix} container` }] },
-    });
-    await prisma.user.deleteMany({ where: { id: userId } });
-    await prisma.$disconnect();
+    try {
+      // Unset when setup failed. Prisma drops an undefined filter and would delete every row.
+      if (userId) {
+        const owned = { some: { library: { userId } } };
+        await prisma.track.deleteMany({ where: { libraryTracks: owned } });
+        await prisma.artist.deleteMany({ where: { libraryArtists: owned } });
+        await prisma.album.deleteMany({
+          where: { OR: [{ libraryAlbums: owned }, { name: `${prefix} container` }] },
+        });
+        await prisma.user.deleteMany({ where: { id: userId } });
+      }
+    } finally {
+      await prisma.$disconnect();
+    }
   });
 
   async function search(testCase: Pick<SearchQualityCase, 'category' | 'query'>) {

@@ -121,11 +121,14 @@ describe.skipIf(!databaseUrl)('Repeating an album import with PostgreSQL', () =>
   afterAll(async () => {
     if (apps.length === 0) return;
     try {
-      const owned = { some: { userId } };
-      await prisma.client.track.deleteMany({ where: { access: owned } });
-      await prisma.client.album.deleteMany({ where: { access: owned } });
-      await prisma.client.artist.deleteMany({ where: { access: owned } });
-      await prisma.client.user.deleteMany({ where: { id: userId } });
+      // Unset when setup failed. Prisma drops an undefined filter and would delete every row.
+      if (userId) {
+        const owned = { some: { userId } };
+        await prisma.client.track.deleteMany({ where: { access: owned } });
+        await prisma.client.album.deleteMany({ where: { access: owned } });
+        await prisma.client.artist.deleteMany({ where: { access: owned } });
+        await prisma.client.user.deleteMany({ where: { id: userId } });
+      }
     } finally {
       await Promise.all(apps.map((app) => app.close()));
     }
