@@ -122,6 +122,27 @@ describe.skipIf(!databaseUrl)('Search quality with PostgreSQL', () => {
     expect(results.map((result) => result.name)).toEqual(['Źródło']);
   });
 
+  it('matches without diacritics in the global search and its suggestions too', async () => {
+    const owned = await prisma.album.findFirstOrThrow({
+      where: { name: 'Źródło', libraryAlbums: { some: { library: { userId } } } },
+    });
+    await prisma.albumAccess.create({ data: { albumId: owned.id, userId, role: 'owner' } });
+    const suggestions = new SearchSuggestionsService({
+      extended: prisma,
+    } as unknown as PrismaService);
+
+    const results = await service.search(userId, {
+      query: 'zrodlo',
+      page: 1,
+      pageSize: 20,
+      filters: { categories: ['album'] },
+    });
+    const suggested = await suggestions.searchSuggestions('zrodlo', userId);
+
+    expect(results.results.map((result) => result.id)).toContain(owned.id);
+    expect(suggested.results.map((result) => result.id)).toContain(owned.id);
+  });
+
   it('pages through equally scored results without repeating or skipping any', async () => {
     const names = ['Echo', 'Echo', 'Echo', 'Echo', 'Echo'];
     for (const name of names) {
