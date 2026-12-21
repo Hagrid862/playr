@@ -72,9 +72,6 @@
     "prisma:generate": {
       "outputs": ["src/generated/prisma/**", "dist/**"]
     },
-    "prisma:migrate": {
-      "cache": false
-    },
     "prisma:reset": {
       "cache": false
     },

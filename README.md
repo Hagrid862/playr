@@ -33,6 +33,38 @@ pnpm docker:test:up:prod
 pnpm test:e2e
 ```
 
+## Database migrations
+
+After changing [schema.prisma](packages/db/prisma/schema.prisma), create a named migration against your development database.
+
+```sh
+pnpm prisma:migrate --name add_track_mood
+pnpm prisma:generate
+```
+
+Commit the new directory under `packages/db/prisma/migrations`. Never edit, rename or delete a migration that has been applied anywhere, because Prisma tracks it by directory name and checksum. Fix it with a new migration. Older unnamed migrations stay as they are. `pnpm test:unit` fails on a new unnamed one.
+
+## Editors and project rules
+
+The repository shares these configurations. Personal editor settings stay out of Git.
+
+| Path                                           | Used by                       | Contents                                                                                        |
+| ---------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------- |
+| [.vscode/tasks.json](.vscode/tasks.json)       | VS Code and editors like it   | Tasks for the root scripts (build, lint, format, types, tests, Prisma) and for Docker Compose.  |
+| [.run](.run)                                   | JetBrains IDEs                | Run configurations for build, dev, the API, web, integration and E2E tests, and Docker Compose. |
+| [.cursor/rules](.cursor/rules)                 | Cursor agents                 | The rules below.                                                                                |
+| [.cursor/commands](.cursor/commands)           | Cursor chat                   | Slash commands for the root scripts.                                                            |
+| [.claude/settings.json](.claude/settings.json) | Claude Code                   | Hooks that point code searches at the graphify knowledge graph.                                 |
+| [AGENTS.md](AGENTS.md)                         | Coding agents, through import | Architecture, workflow and testing conventions.                                                 |
+
+The `.cursor` rules apply to contributors as much as to Cursor.
+
+- Use pnpm only, and run commands from the repository root. Select one package with `--filter`.
+- The repository is a Turborepo monorepo.
+- Agents never run `pnpm dev` or `pnpm dev:host`. They assume the application already runs in Docker Compose.
+- After changing dependencies or Dockerfiles, rebuild or recreate the containers instead of starting a dev server.
+- API tests follow [api-testing.mdc](.cursor/rules/api-testing.mdc), and web tests follow [web-testing.mdc](.cursor/rules/web-testing.mdc).
+
 ## Where to set variables
 
 | Process                                 | Configuration                                                                                                                                         |
