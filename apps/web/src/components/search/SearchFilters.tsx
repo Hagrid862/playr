@@ -145,6 +145,8 @@ export function SearchFilters({
                   durationGesture.current = val;
                 }}
                 onPointerUp={endDurationGesture}
+                // Only here: in the slider itself it would also commit a player seek.
+                onPointerCancel={endDurationGesture}
                 onKeyUp={endDurationGesture}
                 onBlur={endDurationGesture}
               />

@@ -292,6 +292,18 @@ describe('SearchFilters', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('starts a new history entry after a cancelled touch', () => {
+    customRender(<SearchFilters search={{}} navigate={navigate} />);
+    const slider = screen.getByRole('slider');
+
+    // The first gesture ends without a key or pointer release.
+    fireEvent.keyDown(slider, { key: 'ArrowLeft' });
+    fireEvent.pointerCancel(slider);
+    fireEvent.keyDown(slider, { key: 'ArrowLeft' });
+
+    expect(navigate.mock.calls.map(([call]) => call.replace)).toEqual([false, false]);
+  });
+
   it('caps slider at min value via keyboard (ArrowLeft at min)', () => {
     // Note: 0 is falsy, so durationTo: 0 renders as 1200 due to `|| 1200` fallback.
     // We test with 10 (the step size) which is the lowest non-falsy value that won't clamp.

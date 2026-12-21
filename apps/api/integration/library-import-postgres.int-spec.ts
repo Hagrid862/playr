@@ -50,8 +50,11 @@ describe.skipIf(!databaseUrl)('Repeating an album import with PostgreSQL', () =>
   let artistId: string;
 
   const objects = new Map<string, Buffer>();
+  /** Lets a test hold an upload, to decide the order in which two requests proceed. */
+  let beforeStore: (() => Promise<void>) | undefined;
   const storage = {
     uploadFile: async (body: Buffer, _bucket: string, key: string) => {
+      await beforeStore?.();
       objects.set(key, body);
       return { key, url: `https://storage.test/${key}` };
     },
@@ -86,6 +89,8 @@ describe.skipIf(!databaseUrl)('Repeating an album import with PostgreSQL', () =>
           },
         }),
     );
+    // Otherwise supertest owns the server, and holds one answer back until the others end.
+    await app.listen(0);
     return app;
   };
 
@@ -320,6 +325,61 @@ describe.skipIf(!databaseUrl)('Repeating an album import with PostgreSQL', () =>
     await process(1);
 
     await api().get(`/library/tracks/${id}/stream`).expect(200);
+  });
+
+  it('queues the original when the request that stored it could not', async () => {
+    const file = wav(47);
+    const albumId = await createAlbum('Orphan');
+    const [id] = trackIds(await createTracks(albumId, [trackItem('One', 1, file)]).expect(201));
+    const add = vi.mocked(apps[0].get(getQueueToken('audio-processing')).add);
+    add.mockClear();
+    add.mockRejectedValueOnce(new Error('Redis is down'));
+
+    // Both requests are past their first look at the track before either stores anything,
+    // and the second goes on only once the first has answered.
+    let arrived = 0;
+    let bothArrived!: () => void;
+    let firstAnswered!: () => void;
+    const both = new Promise<void>((resolve) => (bothArrived = resolve));
+    const answered = new Promise<void>((resolve) => (firstAnswered = resolve));
+    beforeStore = async () => {
+      const mine = ++arrived;
+      if (mine === 2) bothArrived();
+      await both;
+      if (mine === 2) await answered;
+    };
+
+    try {
+      const send = () =>
+        upload(albumId, id, file).then((response) => {
+          firstAnswered();
+          return response.status;
+        });
+      const statuses = await Promise.all([send(), send()]);
+
+      expect(statuses.sort()).toEqual([201, 500]);
+      const stored = await prisma.client.audioFile.findFirstOrThrow({ where: { trackId: id } });
+      expect(add).toHaveBeenCalledTimes(2);
+      expect(add.mock.lastCall![2]).toEqual({ jobId: stored.id });
+    } finally {
+      beforeStore = undefined;
+    }
+  });
+
+  it('refuses bytes other than the ones a track was created for', async () => {
+    const [declared, other] = [wav(53), wav(59)];
+    const albumId = await createAlbum('Declared');
+    const [id] = trackIds(await createTracks(albumId, [trackItem('One', 1, declared)]).expect(201));
+
+    await upload(albumId, id, other).expect(409);
+    expect(await countOriginals(albumId)).toBe(0);
+
+    await upload(albumId, id, declared).expect(201);
+    expect(
+      trackIds(await createTracks(albumId, [trackItem('One', 1, declared)]).expect(201)),
+    ).toEqual([id]);
+    expect(await countTracks(albumId)).toBe(1);
+    expect(await countOriginals(albumId)).toBe(1);
   });
 
   it('plays back what was imported once the queued job has run', async () => {

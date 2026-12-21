@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { apiClient } from '@/lib/api-client';
 import { ApiError } from '@/lib/api-error';
 import type { BulkTrackItem } from '@/lib/types/library';
@@ -88,14 +89,15 @@ describe('bulkCreateLibraryTracks', () => {
     expect(progress.failures).toEqual({});
   });
 
+  const sized = (index: number, size: number) =>
+    item(index, { file: new File(['x'.repeat(size)], `${index}.mp3`, { type: 'audio/mpeg' }) });
+
   const quotaError = (usedBytes: number, limitBytes: number) =>
     new ApiError(413, 'Payload Too Large', {
       error: { message: { message: 'Storage quota exceeded', usedBytes, limitBytes } },
     });
 
   it('after a full quota skips larger files but still sends the ones that fit', async () => {
-    const sized = (index: number, size: number) =>
-      item(index, { file: new File(['x'.repeat(size)], `${index}.mp3`, { type: 'audio/mpeg' }) });
     const tracks = [sized(1, 20), sized(2, 30), sized(3, 5)];
     // Room for 10 bytes: the first file is refused.
     server((call) =>
@@ -113,19 +115,43 @@ describe('bulkCreateLibraryTracks', () => {
     expect(progress.failures['local-2']).toContain('Storage full');
   });
 
-  it('sends each batch before creating the next, so a full quota leaves no empty tracks', async () => {
-    const tracks = Array.from({ length: 51 }, (_, index) => item(index + 1));
-    const progress = createImportProgress();
-    server((call) =>
-      call.endpoint.endsWith('/tracks/bulk') && creations().length === 2
-        ? quotaError(100, 100)
-        : undefined,
-    );
+  /** A server that counts stored bytes and, like the API, refuses a batch that cannot fit. */
+  function serverWithRoom(limit: number) {
+    let used = 0;
+    server((call) => {
+      const incoming = call.endpoint.endsWith('/audio')
+        ? ((call.body as FormData).get('files') as File).size
+        : call.body.tracks.reduce((total: number, track: any) => total + track.fileSize, 0);
+      if (used + incoming > limit) return quotaError(used, limit);
+      if (call.endpoint.endsWith('/audio')) used += incoming;
+      return undefined;
+    });
+  }
 
-    await expect(bulkCreateLibraryTracks({ album, tracks, progress })).rejects.toThrow();
+  it('saves the files that fit when their batch as a whole does not', async () => {
+    const tracks = [sized(1, 20), sized(2, 30), sized(3, 5)];
+    serverWithRoom(30);
 
-    expect(Object.keys(progress.trackIds)).toHaveLength(50);
+    const progress = await bulkCreateLibraryTracks({ album, tracks });
+
+    expect(Object.keys(progress.storedAudio)).toEqual(['local-1', 'local-3']);
+    expect(Object.keys(progress.trackIds)).toEqual(['local-1', 'local-3']);
+    expect(progress.failures).toEqual({ 'local-2': expect.stringContaining('Storage full') });
+  });
+
+  it('goes on to later batches after a batch did not fit', async () => {
+    const tracks = [
+      sized(1, 100),
+      ...Array.from({ length: 49 }, (_, index) => sized(index + 2, 1)),
+      sized(51, 1),
+    ];
+    serverWithRoom(60);
+
+    const progress = await bulkCreateLibraryTracks({ album, tracks });
+
     expect(Object.keys(progress.storedAudio)).toHaveLength(50);
+    expect(progress.storedAudio['local-51']).toBe(true);
+    expect(Object.keys(progress.failures)).toEqual(['local-1']);
   });
 
   it('identifies every file by its content', async () => {
@@ -171,5 +197,22 @@ describe('bulkCreateLibraryTracks', () => {
 
     expect(createLibraryGenre).toHaveBeenCalledTimes(1);
     expect(creations()[0].body.tracks[0].genreIds).toEqual(['genre-1']);
+  });
+
+  it('identifies files over plain HTTP, where crypto.subtle is missing', async () => {
+    vi.stubGlobal('crypto', {});
+    // Larger than one chunk of the fallback.
+    const bytes = 'abc'.repeat(2_000_000);
+    const track = item(1, { file: new File([bytes], '1.mp3', { type: 'audio/mpeg' }) });
+
+    try {
+      await bulkCreateLibraryTracks({ album, tracks: [track] });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(creations()[0].body.tracks[0].fileSha256).toBe(
+      createHash('sha256').update(bytes).digest('hex'),
+    );
   });
 });

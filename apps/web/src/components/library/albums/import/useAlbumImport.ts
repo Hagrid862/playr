@@ -73,7 +73,9 @@ export function useAlbumImport() {
     }
 
     // The cover goes last, so an import that saved no tracks leaves the album as it was.
-    if (!error && cover && !coverSavedRef.current) {
+    const everyTrackRefused =
+      Object.keys(progress.failures).length > 0 && Object.keys(progress.trackIds).length === 0;
+    if (!error && !everyTrackRefused && cover && !coverSavedRef.current) {
       try {
         await uploadCover({ id: album.id, file: cover });
         coverSavedRef.current = true;

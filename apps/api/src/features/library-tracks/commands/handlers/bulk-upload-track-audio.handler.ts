@@ -89,6 +89,7 @@ export class BulkUploadTrackAudioHandler implements ICommandHandler<BulkUploadTr
         albumId?: string;
         access?: { userId: string; role: string }[];
         audioFiles?: AudioFile[];
+        sourceSha256?: string | null;
       };
 
       if (trackWithRelations.albumId !== albumId) {
@@ -114,6 +115,10 @@ export class BulkUploadTrackAudioHandler implements ICommandHandler<BulkUploadTr
       if (stored) {
         storedByIndex.set(i, stored);
         continue;
+      }
+      // Accepting other bytes would make a retry with the right file look like a new track.
+      if (trackWithRelations.sourceSha256 && trackWithRelations.sourceSha256 !== hashes[i]) {
+        throw new ConflictException(`Track ${trackId} was created for a different audio file`);
       }
 
       const format = this.mapMimeTypeToAudioFormat(file.mimetype, file.originalname);
@@ -185,12 +190,14 @@ export class BulkUploadTrackAudioHandler implements ICommandHandler<BulkUploadTr
         await this.discardObject(key);
         throw error;
       }
-      const { audioFile, isNew } = outcome;
+      let { audioFile } = outcome;
 
-      if (isNew) {
-        await this.queueProcessing(audioFile.id, trackId, userId);
+      if (outcome.isNew) {
+        await this.reconcileJob(audioFile.id, trackId, userId);
       } else {
         await this.discardObject(key);
+        // The request that stored it may have failed to queue it.
+        audioFile = await this.ensureProcessing(audioFile, file, trackId, userId);
       }
 
       audioFiles.push(this.parseAudioFile(audioFile, i));
@@ -212,10 +219,7 @@ export class BulkUploadTrackAudioHandler implements ICommandHandler<BulkUploadTr
     return stored;
   }
 
-  /**
-   * Makes sure a stored original is, or will be, processed. A failed job stays in the queue
-   * under its id, where adding it again does nothing, so it has to be retried.
-   */
+  /** Makes sure a stored original is, or will be, processed. */
   private async ensureProcessing(
     stored: AudioFile,
     file: Express.Multer.File,
@@ -232,29 +236,45 @@ export class BulkUploadTrackAudioHandler implements ICommandHandler<BulkUploadTr
       });
     }
 
-    return this.unitOfWork.runInTransaction(async () => {
+    const current = await this.unitOfWork.runInTransaction(async () => {
       await this.unitOfWork.lock('track-audio', trackId);
-      const current = await this.audioFileRepository.getById(stored.id);
-      if (!current || current.status === ProcessingStatus.complete) return current ?? stored;
-
-      if (current.status === ProcessingStatus.failed) {
-        await this.audioFileRepository.update(current.id, { status: ProcessingStatus.pending });
+      const row = await this.audioFileRepository.getById(stored.id);
+      if (row?.status === ProcessingStatus.failed) {
+        await this.audioFileRepository.update(row.id, { status: ProcessingStatus.pending });
       }
+      return row;
+    });
+    if (!current || current.status === ProcessingStatus.complete) return current ?? stored;
 
-      const job = await this.processingQueue.getJob(current.id);
-      const state = await job?.getState();
-      if (!job) {
-        await this.queueProcessing(current.id, trackId, userId);
-      } else if (state === 'failed') {
+    await this.reconcileJob(current.id, trackId, userId);
+    return { ...current, status: ProcessingStatus.pending };
+  }
+
+  /**
+   * Brings the queue in line with an unprocessed original. Never called under a database
+   * lock: the job id already stops a second job. A failed job stays in the queue under that
+   * id, where adding it again does nothing, so it has to be retried.
+   */
+  private async reconcileJob(audioFileId: string, trackId: string, userId: string) {
+    const job = await this.processingQueue.getJob(audioFileId);
+    if (!job) {
+      await this.queueProcessing(audioFileId, trackId, userId);
+      return;
+    }
+
+    const state = await job.getState();
+    try {
+      if (state === 'failed') {
         await job.retry();
       } else if (state === 'completed') {
         await job.remove();
-        await this.queueProcessing(current.id, trackId, userId);
+        await this.queueProcessing(audioFileId, trackId, userId);
       }
       // Otherwise the job is waiting, running or due for another attempt.
-
-      return { ...current, status: ProcessingStatus.pending };
-    });
+    } catch (error) {
+      // Another request may have moved the job on between the two calls.
+      if ((await job.getState()) === state) throw error;
+    }
   }
 
   /** An object nothing refers to is only wasted space; it must not fail the request. */

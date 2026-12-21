@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/api-client';
+import { ApiError } from '@/lib/api-error';
 import type { BulkTrackItem } from '@/lib/types/library';
 import type { ZodAlbumInfer } from '@repo/contracts';
 import { customRenderHook } from '@repo/testing/web';
@@ -81,5 +82,22 @@ describe('useAlbumImport', () => {
     await act(() => result.current.run(request));
 
     expect(toast.info).toHaveBeenCalledWith('Already in this album, so not added again: Old title');
+  });
+
+  it('leaves the cover alone when no track fits, so the album is unchanged', async () => {
+    const full = new ApiError(413, 'Payload Too Large', {
+      error: { message: { message: 'Storage quota exceeded', usedBytes: 10, limitBytes: 10 } },
+    });
+    endpoints = [];
+    vi.mocked(apiClient).mockImplementation(async (endpoint) => {
+      endpoints.push(endpoint.replace('library/albums/album-1/', ''));
+      throw full;
+    });
+    const result = setup();
+
+    await act(() => result.current.run(request));
+
+    expect(endpoints).not.toContain('cover');
+    expect(result.current.report?.progress.failures['local-1']).toContain('Storage full');
   });
 });

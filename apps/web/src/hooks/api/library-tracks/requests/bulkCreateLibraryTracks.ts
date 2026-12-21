@@ -159,16 +159,60 @@ export const bulkCreateLibraryTracks = async ({
     }
   };
 
+  /** Records a refusal for lack of room. Any other error is not the track's alone. */
+  const refused = (track: BulkTrackItem, error: unknown) => {
+    const quota = getStorageQuotaExceededDetails(error);
+    if (quota?.usedBytes === undefined || quota.limitBytes === undefined) {
+      throw error;
+    }
+    room = Math.max(0, quota.limitBytes - quota.usedBytes);
+    storageFull = getStorageQuotaErrorToastMessage(error);
+    progress.failures[track.id] = storageFull;
+  };
+
+  /**
+   * The server takes a batch whole or not at all. When one does not fit, each track is
+   * created and sent before the next, so that the ones that fit are saved.
+   */
+  const createOneByOne = async (batch: BulkTrackItem[]) => {
+    for (const track of batch) {
+      if (track.file.size > room) {
+        progress.failures[track.id] = storageFull;
+        continue;
+      }
+      try {
+        await createTracks([track]);
+      } catch (error) {
+        refused(track, error);
+        continue;
+      }
+      await uploadAudio(track);
+    }
+  };
+
   for (let start = 0; start < tracks.length; start += TRACKS_PER_REQUEST) {
     const batch = tracks.slice(start, start + TRACKS_PER_REQUEST);
     const missing = batch.filter((track) => !progress.trackIds[track.id]);
+    // Tracks an earlier attempt created only need their audio.
+    const waiting = batch.filter(
+      (track) => progress.trackIds[track.id] && !progress.storedAudio[track.id],
+    );
+
+    let fits = true;
     if (missing.length > 0) {
-      await createTracks(missing);
-    }
-    for (const track of batch) {
-      if (!progress.storedAudio[track.id]) {
-        await uploadAudio(track);
+      try {
+        await createTracks(missing);
+        waiting.push(...missing);
+      } catch (error) {
+        if (getStorageQuotaExceededDetails(error)?.usedBytes === undefined) throw error;
+        fits = false;
       }
+    }
+    for (const track of waiting) {
+      await uploadAudio(track);
+    }
+    if (!fits) {
+      await createOneByOne(missing);
     }
   }
 
