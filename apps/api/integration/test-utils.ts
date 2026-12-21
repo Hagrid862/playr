@@ -111,6 +111,9 @@ export async function createIntegrationApp(
   app.useGlobalPipes(new ZodValidationPipe());
 
   await app.init();
+  // Supertest would otherwise bind a wildcard port, which macOS lets coincide with
+  // another process's 127.0.0.1 port, so requests reach that process instead.
+  await app.listen(0, '127.0.0.1');
 
   const prismaMock = app.get<PrismaServiceMock>(PrismaService);
 

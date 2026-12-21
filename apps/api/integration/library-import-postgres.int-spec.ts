@@ -89,8 +89,6 @@ describe.skipIf(!databaseUrl)('Repeating an album import with PostgreSQL', () =>
           },
         }),
     );
-    // Otherwise supertest owns the server, and holds one answer back until the others end.
-    await app.listen(0);
     return app;
   };
 
