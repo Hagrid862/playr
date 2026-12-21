@@ -3,6 +3,7 @@ import { GenreRepository } from '@/shared/repositories/genre.repository';
 import { LibraryTrackRepository } from '@/shared/repositories/library-track.repository';
 import { LibraryRepository } from '@/shared/repositories/library.repository';
 import { TrackRepository } from '@/shared/repositories/track.repository';
+import { LibraryStorageQuotaService } from '@/shared/services/library-storage-quota.service';
 import { UnitOfWorkService } from '@/shared/services/unit-of-work.service';
 import {
   BadRequestException,
@@ -27,6 +28,7 @@ describe('BulkCreateLibraryTracksHandler', () => {
   let trackRepository: DeepMocked<TrackRepository>;
   let libraryTrackRepository: DeepMocked<LibraryTrackRepository>;
   let genreRepository: DeepMocked<GenreRepository>;
+  let storageQuotaService: DeepMocked<LibraryStorageQuotaService>;
 
   const userId = 'user-123';
   const albumId = 'album-123';
@@ -100,6 +102,9 @@ describe('BulkCreateLibraryTracksHandler', () => {
 
     unitOfWork.runInTransaction.mockImplementation(async (cb) => cb());
     genreRepository.areGenreIdsAssignableToLibrary.mockResolvedValue(true);
+    storageQuotaService = createMock<LibraryStorageQuotaService>();
+    storageQuotaService.estimateReservedProcessedBytes.mockReturnValue(10);
+    libraryTrackRepository.listByLibraryAndAlbum.mockResolvedValue([]);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -110,6 +115,7 @@ describe('BulkCreateLibraryTracksHandler', () => {
         { provide: TrackRepository, useValue: trackRepository },
         { provide: LibraryTrackRepository, useValue: libraryTrackRepository },
         { provide: GenreRepository, useValue: genreRepository },
+        { provide: LibraryStorageQuotaService, useValue: storageQuotaService },
       ],
     }).compile();
 
@@ -316,5 +322,72 @@ describe('BulkCreateLibraryTracksHandler', () => {
         },
       }),
     );
+  });
+
+  describe('repeating an interrupted import', () => {
+    const link = (audioSizes: number[], overrides = {}) =>
+      ({
+        track: {
+          ...mockTrack1,
+          access: [{ userId, role: 'owner' }],
+          audioFiles: audioSizes.map((size) => ({ size })),
+          ...overrides,
+        },
+      }) as never;
+    const run = (fileSize?: number) => {
+      libraryRepository.getByUserId.mockResolvedValue(mockLibrary);
+      albumRepository.getById.mockResolvedValue(mockAlbum);
+      trackRepository.create.mockResolvedValue(mockTrack2);
+      return handler.execute(
+        new BulkCreateLibraryTracksCommand(
+          albumId,
+          { tracks: [{ ...body.tracks[0], fileSize }] },
+          userId,
+        ),
+      );
+    };
+
+    it.each([
+      ['has no audio yet', []],
+      ['already stores a file of that size', [500]],
+    ])('returns the existing track when it %s', async (_, audioSizes) => {
+      libraryTrackRepository.listByLibraryAndAlbum.mockResolvedValue([link(audioSizes)]);
+
+      const result = await run(500);
+
+      expect(result.tracks.map((track) => track.id)).toEqual([mockTrack1.id]);
+      expect(trackRepository.create).not.toHaveBeenCalled();
+      expect(libraryTrackRepository.create).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['another file under the same number and title', link([999])],
+      ['a deleted track', link([], { deletedAt: new Date() })],
+      ['a track of another owner', link([], { access: [{ userId: 'other', role: 'owner' }] })],
+      ['a track with another number', link([], { trackNumber: 7 })],
+    ])('creates a new track next to %s', async (_, existing) => {
+      libraryTrackRepository.listByLibraryAndAlbum.mockResolvedValue([existing]);
+
+      await run(500);
+
+      expect(trackRepository.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('creates nothing when the announced audio would not fit the quota', async () => {
+      storageQuotaService.assertCanAddBytes.mockRejectedValue(new Error('Storage quota exceeded'));
+
+      await expect(run(500)).rejects.toThrow('Storage quota exceeded');
+
+      expect(storageQuotaService.assertCanAddBytes).toHaveBeenCalledWith(userId, 510);
+      expect(trackRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('does not count audio that is already stored against the quota', async () => {
+      libraryTrackRepository.listByLibraryAndAlbum.mockResolvedValue([link([500])]);
+
+      await run(500);
+
+      expect(storageQuotaService.assertCanAddBytes).toHaveBeenCalledWith(userId, 0);
+    });
   });
 });

@@ -457,7 +457,7 @@ jobs:
         image: postgres:15-alpine
         env:
           POSTGRES_PASSWORD: playr
-          POSTGRES_DB: search_test
+          POSTGRES_DB: playr_test
         ports:
           - 5432:5432
         options: >-
@@ -466,7 +466,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      SEARCH_TEST_DATABASE_URL: "postgresql://postgres:playr@localhost:5432/search_test?schema=public"
+      PG_TEST_DATABASE_URL: "postgresql://postgres:playr@localhost:5432/playr_test?schema=public"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -503,10 +503,10 @@ jobs:
         with:
           name: build-outputs
 
-      - name: Migrate the search test database
+      - name: Migrate the PostgreSQL test database
         run: pnpm --filter @repo/db exec prisma migrate deploy
         env:
-          DATABASE_URL: ${{ env.SEARCH_TEST_DATABASE_URL }}
+          DATABASE_URL: ${{ env.PG_TEST_DATABASE_URL }}
 
       - name: Run integration tests
         run: pnpm run test:integration

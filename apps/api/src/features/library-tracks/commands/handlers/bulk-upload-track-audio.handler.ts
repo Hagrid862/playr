@@ -10,7 +10,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { AudioFileSchema, ZodAudioFileInfer } from '@repo/contracts';
-import { AudioFormat, FileBucket, ProcessingStatus } from '@repo/db';
+import { AudioFile, AudioFormat, FileBucket, ProcessingStatus } from '@repo/db';
 import { Queue } from 'bullmq';
 import { BulkUploadTrackAudioCommand } from '../impl/bulk-upload-track-audio.command';
 
@@ -54,11 +54,15 @@ export class BulkUploadTrackAudioHandler implements ICommandHandler<BulkUploadTr
 
     const tracks = await Promise.all(
       trackIds.map((trackId) =>
-        this.trackRepository.getById(trackId, { include: { access: true } }),
+        this.trackRepository.getById(trackId, {
+          include: { access: true, audioFiles: { where: { isOriginal: true } } },
+        }),
       ),
     );
 
     const additionalBytesByOwner = new Map<string, number>();
+    // Originals that an earlier, interrupted attempt already stored.
+    const storedByIndex = new Map<number, AudioFile>();
 
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
@@ -72,6 +76,7 @@ export class BulkUploadTrackAudioHandler implements ICommandHandler<BulkUploadTr
       const trackWithRelations = track as unknown as {
         albumId?: string;
         access?: { userId: string; role: string }[];
+        audioFiles?: AudioFile[];
       };
 
       if (trackWithRelations.albumId !== albumId) {
@@ -91,6 +96,12 @@ export class BulkUploadTrackAudioHandler implements ICommandHandler<BulkUploadTr
       const ownerUserId = getTrackOwnerUserId(trackWithRelations.access);
       if (!ownerUserId) {
         throw new ForbiddenException(`Track ${trackId} has no owner`);
+      }
+
+      const stored = trackWithRelations.audioFiles?.find((audio) => audio.size === file.size);
+      if (stored) {
+        storedByIndex.set(i, stored);
+        continue;
       }
 
       const format = this.mapMimeTypeToAudioFormat(file.mimetype, file.originalname);
@@ -116,6 +127,16 @@ export class BulkUploadTrackAudioHandler implements ICommandHandler<BulkUploadTr
       const file = files[i];
       const trackId = trackIds[i];
 
+      const stored = storedByIndex.get(i);
+      if (stored) {
+        // The earlier attempt may have stopped before queueing; the job id stops a double.
+        if (stored.status === ProcessingStatus.pending) {
+          await this.queueProcessing(stored.id, trackId, userId);
+        }
+        audioFiles.push(this.parseAudioFile(stored, i));
+        continue;
+      }
+
       const format = this.mapMimeTypeToAudioFormat(file.mimetype, file.originalname);
       const fileExtension = file.originalname.split('.').pop();
       const key = `tracks/${trackId}/originals/${Date.now()}_${i}.${fileExtension}`;
@@ -137,20 +158,28 @@ export class BulkUploadTrackAudioHandler implements ICommandHandler<BulkUploadTr
         quality: 'original',
       });
 
-      await this.processingQueue.add('process-audio', {
-        audioFileId: audioFile.id,
-        trackId,
-        userId,
-      });
+      await this.queueProcessing(audioFile.id, trackId, userId);
 
-      const parsed = AudioFileSchema.safeParse(audioFile);
-      if (!parsed.success) {
-        throw new BadRequestException(`Failed to parse audio file at index ${i}`);
-      }
-      audioFiles.push(parsed.data);
+      audioFiles.push(this.parseAudioFile(audioFile, i));
     }
 
     return { audioFiles };
+  }
+
+  private async queueProcessing(audioFileId: string, trackId: string, userId: string) {
+    await this.processingQueue.add(
+      'process-audio',
+      { audioFileId, trackId, userId },
+      { jobId: audioFileId },
+    );
+  }
+
+  private parseAudioFile(audioFile: AudioFile, index: number): ZodAudioFileInfer {
+    const parsed = AudioFileSchema.safeParse(audioFile);
+    if (!parsed.success) {
+      throw new BadRequestException(`Failed to parse audio file at index ${index}`);
+    }
+    return parsed.data;
   }
 
   private validateFile(file: Express.Multer.File, index: number): void {

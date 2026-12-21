@@ -13,6 +13,12 @@ const BulkCreateLibraryTrackItemSchema = z.object({
   diskNumber: z.number().int().min(1).default(1),
   explicit: z.boolean().default(false),
   artistIds: z.array(z.string()).min(1, "At least one artist is required"),
+  /**
+   * Size and MIME type of the audio that will follow. They let the server check the
+   * storage quota before it creates anything, and recognise a file it already has.
+   */
+  fileSize: z.number().int().positive().optional(),
+  fileType: z.string().max(100).optional(),
   /** Capped to match single-track create; keeps bulk `allGenreIds` aggregation bounded. */
   genreIds: libraryGenreIdsSchema.optional(),
 });

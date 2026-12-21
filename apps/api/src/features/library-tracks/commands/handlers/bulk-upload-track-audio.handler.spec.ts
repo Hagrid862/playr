@@ -328,15 +328,15 @@ describe('BulkUploadTrackAudioHandler', () => {
 
       expect(result.audioFiles).toHaveLength(1);
       expect(trackRepository.getById).toHaveBeenCalledWith(trackId1, {
-        include: { access: true },
+        include: { access: true, audioFiles: { where: { isOriginal: true } } },
       });
       expect(storageService.uploadFile).toHaveBeenCalled();
       expect(audioFileRepository.create).toHaveBeenCalled();
-      expect(processingQueue.add).toHaveBeenCalledWith('process-audio', {
-        audioFileId: 'af-1',
-        trackId: trackId1,
-        userId,
-      });
+      expect(processingQueue.add).toHaveBeenCalledWith(
+        'process-audio',
+        { audioFileId: 'af-1', trackId: trackId1, userId },
+        { jobId: 'af-1' },
+      );
       expect(storageQuotaService.assertCanAddBytes).toHaveBeenCalledWith(
         ownerUserId,
         expect.any(Number),
@@ -602,6 +602,37 @@ describe('BulkUploadTrackAudioHandler', () => {
 
       expect(audioFileRepository.create).toHaveBeenCalledWith(
         expect.objectContaining({ format: expectedFormat }),
+      );
+    });
+  });
+
+  describe('repeating an interrupted upload', () => {
+    const file = createMockFile({ size: 1024 });
+    const run = (status: ProcessingStatus) => {
+      trackRepository.getById.mockResolvedValue({
+        ...mockTrackWithAccess(trackId1, albumId),
+        audioFiles: [{ ...mockAudioFileForTrack('af-1', trackId1), size: 1024, status }],
+      } as never);
+      return handler.execute(new BulkUploadTrackAudioCommand(albumId, [trackId1], [file], userId));
+    };
+
+    it('returns the stored original instead of saving a second copy', async () => {
+      const result = await run(ProcessingStatus.complete);
+
+      expect(result.audioFiles.map((audio) => audio.id)).toEqual(['af-1']);
+      expect(storageService.uploadFile).not.toHaveBeenCalled();
+      expect(audioFileRepository.create).not.toHaveBeenCalled();
+      expect(storageQuotaService.assertCanAddBytes).not.toHaveBeenCalled();
+      expect(processingQueue.add).not.toHaveBeenCalled();
+    });
+
+    it('queues a pending original again, under the same job id', async () => {
+      await run(ProcessingStatus.pending);
+
+      expect(processingQueue.add).toHaveBeenCalledWith(
+        'process-audio',
+        { audioFileId: 'af-1', trackId: trackId1, userId },
+        { jobId: 'af-1' },
       );
     });
   });

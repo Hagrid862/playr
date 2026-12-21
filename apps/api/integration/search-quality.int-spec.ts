@@ -6,9 +6,9 @@ import { SearchService } from '../src/features/search/services/search.service';
 import type { PrismaService } from '../src/shared/services/prisma.service';
 import { corpus, searchQualityCases, type SearchQualityCase } from './search-quality.corpus';
 
-// Set SEARCH_TEST_DATABASE_URL to a disposable database with Prisma migrations applied.
+// Set PG_TEST_DATABASE_URL to a disposable database with Prisma migrations applied.
 // SEARCH_REPORT=1 prints the measured rank of every case. CI runs this against postgres:15-alpine.
-const databaseUrl = process.env.SEARCH_TEST_DATABASE_URL;
+const databaseUrl = process.env.PG_TEST_DATABASE_URL;
 const prefix = `f7_${randomUUID().replaceAll('-', '').slice(0, 8)}`;
 
 describe.skipIf(!databaseUrl)('Search quality with PostgreSQL', () => {

@@ -14,6 +14,9 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { AlbumSchema, ZodAlbum } from '@repo/contracts';
 import { CreateLibraryAlbumCommand } from '../impl/create-library-album.command';
 
+const haveSameIds = (left: string[], right: string[]) =>
+  left.length === right.length && left.every((id) => right.includes(id));
+
 @CommandHandler(CreateLibraryAlbumCommand)
 export class CreateLibraryAlbumHandler implements ICommandHandler<CreateLibraryAlbumCommand> {
   constructor(
@@ -58,9 +61,30 @@ export class CreateLibraryAlbumHandler implements ICommandHandler<CreateLibraryA
     }
 
     const album = await this.unitOfWork.runInTransaction(async () => {
-      const existingAlbum = await this.albumRepository.getByNameForOwner(request.name, userId);
+      const existingAlbum = await this.albumRepository.getByNameForOwner(request.name, userId, {
+        include: { artists: true, genres: true, _count: { select: { tracks: true } } },
+      });
 
       if (existingAlbum) {
+        // The same request again, after an import that stopped before adding any track.
+        const isRepeat =
+          existingAlbum._count.tracks === 0 &&
+          existingAlbum.type === request.type &&
+          (existingAlbum.description ?? '') === (request.description ?? '') &&
+          existingAlbum.releaseDate?.getTime() ===
+            (request.releaseDate ? new Date(request.releaseDate).getTime() : undefined) &&
+          haveSameIds(
+            existingAlbum.artists.map((artist) => artist.id),
+            dedupedArtistIds,
+          ) &&
+          haveSameIds(
+            existingAlbum.genres.map((genre) => genre.genreId),
+            uniqueGenreIds ?? [],
+          );
+
+        if (isRepeat) {
+          return existingAlbum;
+        }
         throw new ConflictException('This album name is already taken');
       }
 

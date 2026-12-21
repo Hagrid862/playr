@@ -120,13 +120,47 @@ describe('CreateLibraryAlbumHandler', () => {
     await expect(handler.execute(command)).rejects.toThrow(PreconditionFailedException);
   });
 
-  it('should throw ConflictException if album name already exists', async () => {
+  /** An album as `getByNameForOwner` returns it, matching `mockRequest` unless overridden. */
+  const existingAlbum = (overrides: { tracks?: number; artistIds?: string[] } = {}) =>
+    ({
+      ...albumBuilder({
+        id: 'existing-id',
+        type: mockRequest.type,
+        description: mockRequest.description ?? null,
+        releaseDate: mockRequest.releaseDate ? new Date(mockRequest.releaseDate) : null,
+      }),
+      artists: (overrides.artistIds ?? mockRequest.artistIds).map((id) => ({ id })),
+      genres: [],
+      _count: { tracks: overrides.tracks ?? 0 },
+    }) as never;
+
+  it.each([
+    ['has tracks', { tracks: 2 }],
+    ['belongs to other artists', { artistIds: ['someone-else'] }],
+  ])('should throw ConflictException if an album of that name %s', async (_, overrides) => {
     const command = new CreateLibraryAlbumCommand(mockRequest, mockUserId);
 
     libraryRepository.getByUserId.mockResolvedValue(mockLibrary);
-    albumRepository.getByNameForOwner.mockResolvedValue(albumBuilder({ id: 'existing-id' }));
+    genreRepository.areGenreIdsAssignableToLibrary.mockResolvedValue(true);
+    albumRepository.getByNameForOwner.mockResolvedValue(existingAlbum(overrides));
 
     await expect(handler.execute(command)).rejects.toThrow(ConflictException);
+    expect(albumRepository.create).not.toHaveBeenCalled();
+  });
+
+  it('should return the empty album when the same request is repeated', async () => {
+    const command = new CreateLibraryAlbumCommand(mockRequest, mockUserId);
+
+    libraryRepository.getByUserId.mockResolvedValue(mockLibrary);
+    genreRepository.areGenreIdsAssignableToLibrary.mockResolvedValue(true);
+    albumRepository.getByNameForOwner.mockResolvedValue(existingAlbum());
+    vi.spyOn(AlbumSchema, 'safeParse').mockImplementation(
+      (value) => ({ success: true, data: value }) as any,
+    );
+
+    await expect(handler.execute(command)).resolves.toMatchObject({ id: 'existing-id' });
+    expect(albumRepository.create).not.toHaveBeenCalled();
+    expect(libraryAlbumRepository.create).not.toHaveBeenCalled();
   });
 
   it('should throw InternalServerErrorException if result parsing fails', async () => {
