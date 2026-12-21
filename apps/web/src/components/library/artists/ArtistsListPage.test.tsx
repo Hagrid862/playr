@@ -1,10 +1,9 @@
 import { useLibraryArtistsInfinite } from '@/hooks/api/library-artists/useLibraryArtistsInfinite';
-import type { GetLibraryArtistsResponseDto, ZodArtist } from '@repo/contracts';
+import { type GetLibraryArtistsResponseDto, type ZodArtist, Visibility } from '@repo/contracts';
 import { artistBuilder } from '@repo/testing';
 import { customRender } from '@repo/testing/web';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Visibility } from '@repo/db';
 import type { InfiniteData } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ArtistsListPage } from './ArtistsListPage';

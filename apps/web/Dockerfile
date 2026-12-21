@@ -1,14 +1,14 @@
 FROM node:24-alpine AS base
 
 FROM base AS builder
-RUN apk add --no-cache libc6-compat openssl
+RUN apk add --no-cache libc6-compat
 WORKDIR /app
 RUN npm install turbo@2.11.17 --global
 COPY . .
 RUN turbo prune @repo/web --docker
 
 FROM base AS installer
-RUN apk add --no-cache libc6-compat openssl
+RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
 COPY .gitignore .gitignore
@@ -27,7 +27,6 @@ ARG VITE_API_URL
 ENV VITE_API_URL=$VITE_API_URL
 
 # Build the project
-RUN pnpm turbo run prisma:generate --filter=@repo/db
 RUN pnpm turbo build --filter=@repo/web...
 
 FROM nginx:alpine AS runner

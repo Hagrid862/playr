@@ -1,4 +1,4 @@
-import { type Playlist } from "@repo/db";
+import { type PlaylistModel as Playlist } from "../database";
 import z from "zod";
 import { zodDateTime, zodDateTimeNullable } from "../utils/zod-datetime";
 import { ArtistSchema, type ZodArtist } from "./artist.schema";

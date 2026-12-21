@@ -1,5 +1,4 @@
-import type { ZodTrack } from '@repo/contracts';
-import { Visibility } from '@repo/db';
+import { type ZodTrack, Visibility } from '@repo/contracts';
 import { describe, expect, it } from 'vitest';
 import { compareLibraryTracksForDisplay, sortLibraryTracksForDisplay } from './sortLibraryTracks';
 

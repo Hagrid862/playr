@@ -1,4 +1,4 @@
-import { type LibraryFavorite } from "@repo/db";
+import { type LibraryFavoriteModel as LibraryFavorite } from "../database";
 import z from "zod";
 import { zodDateTime, zodDateTimeNullable } from "../utils/zod-datetime";
 import { LibrarySchema, type ZodLibrary } from "./library.schema";

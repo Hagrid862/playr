@@ -1,5 +1,4 @@
-import type { GetLibraryArtistAlbumsResponseDto } from '@repo/contracts';
-import { AlbumType } from '@repo/db';
+import { type GetLibraryArtistAlbumsResponseDto, AlbumType } from '@repo/contracts';
 import { type InfiniteData, useInfiniteQuery } from '@tanstack/react-query';
 import { getLibraryInfiniteNextPageParam } from '../getLibraryInfiniteNextPageParam';
 import { getLibraryArtistAlbums } from './requests/getLibraryArtistAlbums';

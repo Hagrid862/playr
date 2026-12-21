@@ -1,5 +1,4 @@
-import type { ZodGenreInfer } from '@repo/contracts';
-import { GenreKind } from '@repo/db';
+import { type ZodGenreInfer, GenreKind } from '@repo/contracts';
 import { trackBuilder } from '@repo/testing/builders';
 import { customRender } from '@repo/testing/web';
 import { fireEvent, screen } from '@testing-library/react';

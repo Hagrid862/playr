@@ -23,7 +23,7 @@ import {
   trackBuilder,
   userBuilder,
 } from '@repo/testing/builders';
-import { PrismaServiceMock } from '@repo/testing/nestjs';
+import { PrismaServiceMock } from '../src/testing/prisma-service.mock';
 import { Readable } from 'stream';
 import request from 'supertest';
 import { StorageService } from '../src/shared/services/storage.service';

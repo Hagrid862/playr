@@ -1,4 +1,4 @@
-import { AlbumType } from "@repo/db";
+import { AlbumType } from "../../database";
 import { z } from "zod";
 
 export const GetLibraryArtistAlbumsRequestSchema = z.object({

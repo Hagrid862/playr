@@ -3,8 +3,11 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ComponentPropsWithoutRef, PropsWithChildren } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AddToPlaylistSubmenu } from './AddToPlaylistSubmenu';
-import { PlaylistSystemRole } from '@repo/db';
-import type { GetLibraryPlaylistsResponse, LibraryPlaylistListItem } from '@repo/contracts';
+import {
+  PlaylistSystemRole,
+  type GetLibraryPlaylistsResponse,
+  type LibraryPlaylistListItem,
+} from '@repo/contracts';
 import { imageBuilder } from '@repo/testing';
 
 const addTrackMock = vi.fn();

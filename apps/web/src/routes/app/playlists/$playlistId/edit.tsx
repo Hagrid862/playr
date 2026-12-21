@@ -3,7 +3,7 @@ import { PlaylistEditTrackList } from '@/components/playlists/PlaylistEditTrackL
 import { usePlaylistEditDraft } from '@/components/playlists/playlist-edit-draft.context';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
-import { PlaylistSystemRole } from '@repo/db';
+import { PlaylistSystemRole } from '@repo/contracts';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { toast } from 'sonner';

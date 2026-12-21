@@ -11,8 +11,7 @@ import { useCreateLibraryGenre } from '@/hooks/api/library-genres/useCreateLibra
 import { useBulkCreateLibraryTracks } from '@/hooks/api/library-tracks/useBulkCreateLibraryTracks';
 import { useDeleteLibraryTrack } from '@/hooks/api/library-tracks/useDeleteLibraryTrack';
 import { useUpdateLibraryTrack } from '@/hooks/api/library-tracks/useUpdateLibraryTrack';
-import type { UpdateLibraryAlbumRequest } from '@repo/contracts';
-import { AlbumSystemKind } from '@repo/db';
+import { type UpdateLibraryAlbumRequest, AlbumSystemKind } from '@repo/contracts';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { getStorageQuotaErrorToastMessage } from '@/lib/storage-quota-error';
 import { useCallback, useState } from 'react';

@@ -5,7 +5,7 @@ import type { ComponentPropsWithoutRef } from 'react';
 import { PropsWithChildren } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AlbumLibraryContextMenu } from './AlbumLibraryContextMenu';
-import { AlbumSystemKind } from '@repo/db';
+import { AlbumSystemKind } from '@repo/contracts';
 
 const deleteAlbumMock = vi.fn();
 const deleteAlbumIsPending = { current: false };

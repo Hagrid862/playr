@@ -22,8 +22,7 @@ import {
   useUnpinPlaylist,
 } from '@/hooks/api/library-playlists/useLibraryPlaylistMutations';
 import { cn } from '@/lib/utils';
-import type { LibraryPlaylistListItem } from '@repo/contracts';
-import { PlaylistSystemRole } from '@repo/db';
+import { type LibraryPlaylistListItem, PlaylistSystemRole } from '@repo/contracts';
 import {
   PencilSimpleIcon,
   PlaylistIcon,

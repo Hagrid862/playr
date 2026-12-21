@@ -1,7 +1,6 @@
 import { extractMetadataFromAudioFile } from '@/lib/audio/audio-metadata';
 import { cleanFilenameToTitle } from '@/lib/audio/clean-audio-filename';
-import type { ZodAlbum, ZodArtist, ZodTrack } from '@repo/contracts';
-import { Visibility } from '@repo/db';
+import { type ZodAlbum, type ZodArtist, type ZodTrack, Visibility } from '@repo/contracts';
 import { albumBuilder, artistBuilder, trackBuilder } from '@repo/testing/builders';
 import { customRenderHook } from '@repo/testing/web';
 import { act, waitFor } from '@testing-library/react';

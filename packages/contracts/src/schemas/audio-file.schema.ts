@@ -3,8 +3,8 @@ import {
   AudioQuality,
   FileBucket,
   ProcessingStatus,
-  type AudioFile,
-} from "@repo/db";
+  type AudioFileModel as AudioFile,
+} from "../database";
 import z from "zod";
 import { zodDateTime } from "../utils/zod-datetime";
 import { TrackSchema, type ZodTrack } from "./track.schema";

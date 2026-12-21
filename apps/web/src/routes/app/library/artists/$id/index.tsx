@@ -31,7 +31,7 @@ import {
   TrashIcon,
   UserIcon,
 } from '@phosphor-icons/react';
-import { AlbumType } from '@repo/db';
+import { AlbumType } from '@repo/contracts';
 import { useLibraryArtistAlbums } from '@/hooks/api/library-artists/useLibraryArtistAlbums';
 import { useLibraryArtist } from '@/hooks/api/library-artists/useLibraryArtist';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';

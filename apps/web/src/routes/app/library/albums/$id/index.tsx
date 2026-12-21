@@ -37,7 +37,7 @@ import {
 } from '@/lib/library/albumDetailMeta';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { usePlayerStore } from '@/stores/player-store/player.store';
-import { AlbumSystemKind } from '@repo/db';
+import { AlbumSystemKind } from '@repo/contracts';
 import {
   DiscIcon,
   DotsThreeIcon,

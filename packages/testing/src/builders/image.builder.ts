@@ -7,7 +7,11 @@ import {
   randUrl,
   randUuid,
 } from "@ngneat/falso";
-import { FileBucket, ImageUploadStatus, type Image } from "@repo/db";
+import {
+  FileBucket,
+  ImageUploadStatus,
+  type ImageModel as Image,
+} from "@repo/contracts";
 
 export function imageBuilder(overrides?: Partial<Image>): Image {
   const createdAt = randPastDate();

@@ -27,7 +27,7 @@ import {
   trackBuilder,
   userBuilder,
 } from '@repo/testing/builders';
-import { PrismaServiceMock } from '@repo/testing/nestjs';
+import { PrismaServiceMock } from '../src/testing/prisma-service.mock';
 import request from 'supertest';
 import { ImageService } from '../src/shared/services/image.service';
 import { StorageService } from '../src/shared/services/storage.service';

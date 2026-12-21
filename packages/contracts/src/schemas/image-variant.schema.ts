@@ -1,4 +1,8 @@
-import { FileBucket, ImageVariantType, type ImageVariant } from "@repo/db";
+import {
+  FileBucket,
+  ImageVariantType,
+  type ImageVariantModel as ImageVariant,
+} from "../database";
 import z from "zod";
 import { zodDateTime } from "../utils/zod-datetime";
 import { ImageSchema, type ZodImage } from "./image.schema";

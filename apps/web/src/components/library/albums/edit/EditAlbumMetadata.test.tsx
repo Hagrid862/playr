@@ -1,4 +1,4 @@
-import { AlbumType } from '@repo/db';
+import { AlbumType } from '@repo/contracts';
 import { customRender } from '@repo/testing/web';
 import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

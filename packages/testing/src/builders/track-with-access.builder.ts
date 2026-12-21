@@ -1,5 +1,4 @@
-import type { Track } from "@repo/db";
-import { AccessRole } from "@repo/db";
+import { type TrackModel as Track, AccessRole } from "@repo/contracts";
 import { trackAccessBuilder } from "./track-access.builder";
 import { trackBuilder } from "./track.builder";
 

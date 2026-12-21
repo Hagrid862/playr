@@ -1,5 +1,5 @@
 import { sessionBuilder, userBuilder } from '@repo/testing/builders';
-import { PrismaServiceMock } from '@repo/testing/nestjs';
+import { PrismaServiceMock } from '../src/testing/prisma-service.mock';
 
 type JwtAuthMockOverrides = {
   userId?: string;

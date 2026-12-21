@@ -7,8 +7,7 @@ import {
   randUserName,
   randUuid,
 } from "@ngneat/falso";
-import type { User } from "@repo/db";
-import { Gender } from "@repo/db";
+import { type UserModel as User, Gender } from "@repo/contracts";
 
 export function userBuilder(overrides?: Partial<User>): User {
   const createdAt = randPastDate();

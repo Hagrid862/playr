@@ -1,5 +1,4 @@
-import type { UpdateLibraryAlbumRequest, ZodAlbum } from '@repo/contracts';
-import { AlbumType } from '@repo/db';
+import { type UpdateLibraryAlbumRequest, type ZodAlbum, AlbumType } from '@repo/contracts';
 import { albumBuilder, imageBuilder } from '@repo/testing/builders';
 import { customRenderHook } from '@repo/testing/web';
 import { act, waitFor } from '@testing-library/react';

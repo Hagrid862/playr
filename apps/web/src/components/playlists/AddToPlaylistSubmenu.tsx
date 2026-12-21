@@ -20,7 +20,7 @@ import {
   useCreateLibraryPlaylist,
   useLibraryPlaylists,
 } from '@/hooks/api/library-playlists';
-import { PlaylistSystemRole } from '@repo/db';
+import { PlaylistSystemRole } from '@repo/contracts';
 import { ListPlusIcon, PlaylistIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { toast } from 'sonner';

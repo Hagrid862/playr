@@ -4,7 +4,11 @@ import {
   randPastDate,
   randUuid,
 } from "@ngneat/falso";
-import { EmailStatus, EmailType, type EmailAddress } from "@repo/db";
+import {
+  EmailStatus,
+  EmailType,
+  type EmailAddressModel as EmailAddress,
+} from "@repo/contracts";
 
 export function emailAddressBuilder(
   overrides?: Partial<EmailAddress>,

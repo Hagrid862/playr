@@ -1,4 +1,4 @@
-import { type SearchHistory } from "@repo/db";
+import { type SearchHistoryModel as SearchHistory } from "../database";
 import z from "zod";
 import { zodDateTime } from "../utils/zod-datetime";
 

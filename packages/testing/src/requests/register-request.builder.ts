@@ -1,5 +1,4 @@
-import type { RegisterRequest } from "@repo/contracts";
-import { Gender } from "@repo/db";
+import { type RegisterRequest, Gender } from "@repo/contracts";
 
 export function registerRequestBuilder(
   overrides?: Partial<RegisterRequest>,

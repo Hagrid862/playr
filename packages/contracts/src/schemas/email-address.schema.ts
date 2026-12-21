@@ -1,4 +1,8 @@
-import { EmailStatus, EmailType, type EmailAddress } from "@repo/db";
+import {
+  EmailStatus,
+  EmailType,
+  type EmailAddressModel as EmailAddress,
+} from "../database";
 import z from "zod";
 import { zodDateTime, zodDateTimeNullable } from "../utils/zod-datetime";
 import { UserSchema, type ZodUser } from "./user.schema";

@@ -1,6 +1,8 @@
 import { rand, randBetweenDate, randPastDate, randUuid } from "@ngneat/falso";
-import type { TrackAccess } from "@repo/db";
-import { AccessRole } from "@repo/db";
+import {
+  type TrackAccessModel as TrackAccess,
+  AccessRole,
+} from "@repo/contracts";
 
 export function trackAccessBuilder(
   overrides?: Partial<TrackAccess>,

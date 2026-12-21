@@ -34,8 +34,7 @@ import {
 } from '@/hooks/api/library-playlists';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { usePlayerStore } from '@/stores/player-store/player.store';
-import type { SortPlaylistTracksRequest } from '@repo/contracts';
-import { PlaylistSystemRole } from '@repo/db';
+import { type SortPlaylistTracksRequest, PlaylistSystemRole } from '@repo/contracts';
 import {
   ArrowsDownUpIcon,
   DotsThreeIcon,

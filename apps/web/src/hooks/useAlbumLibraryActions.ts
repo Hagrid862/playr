@@ -5,7 +5,7 @@ import { libraryPlaylistsQueryKey } from '@/hooks/api/library-playlists/useLibra
 import { getLibraryPlaylistDetail } from '@/hooks/api/library-playlists/requests/getLibraryPlaylistDetail';
 import { removePlaylistTrack } from '@/hooks/api/library-playlists/requests/removePlaylistTrack';
 import { albumPublicUrl, shareOrCopyAppLink } from '@/lib/share-app-link';
-import { PlaylistSystemRole } from '@repo/db';
+import { PlaylistSystemRole } from '@repo/contracts';
 import type { QueryClient } from '@tanstack/react-query';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';

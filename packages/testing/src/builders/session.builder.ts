@@ -5,7 +5,7 @@ import {
   randPastDate,
   randUuid,
 } from "@ngneat/falso";
-import { SessionType, type Session } from "@repo/db";
+import { SessionType, type SessionModel as Session } from "@repo/contracts";
 
 export function sessionBuilder(overrides?: Partial<Session>): Session {
   const createdAt = randPastDate();

@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { albumBuilder, artistBuilder, trackBuilder } from '@repo/testing/builders';
-import { PrismaServiceMock } from '@repo/testing/nestjs';
+import { PrismaServiceMock } from '../src/testing/prisma-service.mock';
 import request from 'supertest';
 import { setupJwtAuthPrismaMocks } from './jwt-auth-prisma-setup';
 import { createIntegrationApp } from './test-utils';

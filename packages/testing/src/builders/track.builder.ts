@@ -7,8 +7,7 @@ import {
   randSong,
   randUuid,
 } from "@ngneat/falso";
-import type { Track } from "@repo/db";
-import { Visibility } from "@repo/db";
+import { type TrackModel as Track, Visibility } from "@repo/contracts";
 
 export function trackBuilder(overrides?: Partial<Track>): Track {
   const createdAt = randPastDate();

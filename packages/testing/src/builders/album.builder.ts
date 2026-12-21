@@ -7,7 +7,12 @@ import {
   randSong,
   randUuid,
 } from "@ngneat/falso";
-import { AlbumSystemKind, AlbumType, Visibility, type Album } from "@repo/db";
+import {
+  AlbumSystemKind,
+  AlbumType,
+  Visibility,
+  type AlbumModel as Album,
+} from "@repo/contracts";
 
 export function albumBuilder(overrides?: Partial<Album>): Album {
   const createdAt = randPastDate();

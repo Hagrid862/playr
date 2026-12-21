@@ -4,7 +4,7 @@ import {
   randPastDate,
   randUuid,
 } from "@ngneat/falso";
-import { type LibraryTrack } from "@repo/db";
+import { type LibraryTrackModel as LibraryTrack } from "@repo/contracts";
 
 export function libraryTrackBuilder(
   overrides?: Partial<LibraryTrack>,

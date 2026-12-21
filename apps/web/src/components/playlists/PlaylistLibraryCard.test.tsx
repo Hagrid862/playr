@@ -5,8 +5,7 @@ import { toast } from 'sonner';
 import type { MouseEventHandler, PropsWithChildren } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlaylistLibraryCard } from './PlaylistLibraryCard';
-import { PlaylistSystemRole } from '@repo/db';
-import type { LibraryPlaylistListItem } from '@repo/contracts';
+import { PlaylistSystemRole, type LibraryPlaylistListItem } from '@repo/contracts';
 
 const pinPlaylistMock = vi.fn();
 const pinPlaylistIsPending = { current: false };
