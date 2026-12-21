@@ -1,0 +1,71 @@
+import { apiClient } from '@/lib/api-client';
+import type { BulkTrackItem } from '@/lib/types/library';
+import type { ZodAlbumInfer } from '@repo/contracts';
+import { customRenderHook } from '@repo/testing/web';
+import { act } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useAlbumImport } from './useAlbumImport';
+
+vi.mock('@/lib/api-client', () => ({ apiClient: vi.fn() }));
+
+const request = {
+  album: { id: 'album-1', artists: [{ id: 'artist-1' }] } as unknown as ZodAlbumInfer,
+  tracks: [
+    {
+      id: 'local-1',
+      file: new File(['audio'], 'song.mp3', { type: 'audio/mpeg' }),
+      title: 'Song',
+      trackNumber: 1,
+      diskNumber: 1,
+      explicit: false,
+    } satisfies BulkTrackItem,
+  ],
+  cover: new File(['image'], 'cover.png', { type: 'image/png' }),
+};
+
+let endpoints: string[] = [];
+
+function server(failing?: string) {
+  endpoints = [];
+  vi.mocked(apiClient).mockImplementation(async (endpoint) => {
+    const step = endpoint.replace('library/albums/album-1/', '');
+    endpoints.push(step);
+    if (step === failing) throw new Error(`${step} failed`);
+    return { success: true, data: { tracks: [{ id: 'server-1' }] } } as never;
+  });
+}
+
+describe('useAlbumImport', () => {
+  beforeEach(() => server());
+
+  const setup = () => customRenderHook(() => useAlbumImport()).result;
+
+  it('saves the cover after the tracks and reports nothing on success', async () => {
+    const result = setup();
+
+    await act(() => result.current.run(request));
+
+    expect(endpoints).toEqual(['tracks/bulk', 'tracks/bulk/audio', 'cover']);
+    expect(result.current.report).toBeNull();
+  });
+
+  it.each([
+    ['tracks/bulk', ['tracks/bulk'], ['tracks/bulk', 'tracks/bulk/audio', 'cover']],
+    ['tracks/bulk/audio', ['tracks/bulk', 'tracks/bulk/audio', 'cover'], ['tracks/bulk/audio']],
+    ['cover', ['tracks/bulk', 'tracks/bulk/audio', 'cover'], ['cover']],
+  ])('after a failure at %s, a retry sends only what is missing', async (step, first, retry) => {
+    const result = setup();
+    server(step);
+
+    await act(() => result.current.run(request));
+
+    expect(endpoints).toEqual(first);
+    expect(result.current.report).not.toBeNull();
+
+    server();
+    await act(() => result.current.run(result.current.report!.request));
+
+    expect(endpoints).toEqual(retry);
+    expect(result.current.report).toBeNull();
+  });
+});

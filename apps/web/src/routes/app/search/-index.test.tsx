@@ -6,9 +6,9 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { configure, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SearchQuery } from '@repo/contracts';
 import { getSearch } from '@/hooks/api/search/requests/getSearch';
 import { Route } from './index';
@@ -45,12 +45,14 @@ function renderSearchPage(url: string) {
   return { history };
 }
 
-// The first render of the route can take longer than the one second default.
-configure({ asyncUtilTimeout: 5000 });
-
 const lastRequest = () => vi.mocked(getSearch).mock.lastCall![0] as SearchQuery;
 
 describe('Search page result flow', () => {
+  // The route component is code split, and compiling it on first use can outlast a test.
+  beforeAll(async () => {
+    await (Route.options.component as { preload?: () => Promise<unknown> }).preload?.();
+  }, 60_000);
+
   beforeEach(() => {
     vi.mocked(getSearch).mockImplementation(
       async (query) =>

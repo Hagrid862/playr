@@ -1,20 +1,24 @@
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useCreateLibraryAlbum } from '@/hooks/api/library-albums/useCreateLibraryAlbum';
-import { useUploadLibraryAlbumCover } from '@/hooks/api/library-albums/useUploadLibraryAlbumCover';
 import { useCreateLibraryArtist } from '@/hooks/api/library-artists/useCreateLibraryArtist';
 import { useLibraryArtists } from '@/hooks/api/library-artists/useLibraryArtists';
 import { useCreateLibraryGenre } from '@/hooks/api/library-genres/useCreateLibraryGenre';
 import { useLibraryGenres } from '@/hooks/api/library-genres/useLibraryGenres';
-import { useBulkCreateLibraryTracks } from '@/hooks/api/library-tracks/useBulkCreateLibraryTracks';
 import { getStorageQuotaErrorToastMessage } from '@/lib/storage-quota-error';
 import { useLibraryStore } from '@/stores/library.store';
-import type { ZodGenreInfer } from '@repo/contracts';
+import type { ZodAlbumInfer, ZodGenreInfer } from '@repo/contracts';
 import { CircleNotchIcon, PlusCircleIcon, UploadSimpleIcon } from '@phosphor-icons/react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { CoverSelectionBanner } from '../../tracks/bulk/CoverSelectionBanner';
+import { AlbumImportReportView } from '../import/AlbumImportReportView';
+import {
+  getAlbumImportMessage,
+  useAlbumImport,
+  type AlbumImportRequest,
+} from '../import/useAlbumImport';
 import { AlbumAudioDropCard } from './AlbumAudioDropCard';
 import { CreateLibraryArtistNameModal } from './CreateLibraryArtistNameModal';
 import { CreateLibraryGenreNameModal } from './CreateLibraryGenreNameModal';
@@ -56,9 +60,16 @@ export function LibraryAlbumFromFilesForm({
   });
 
   const { mutateAsync: createAlbum, isPending: isCreatingAlbum } = useCreateLibraryAlbum();
-  const { mutateAsync: uploadCover, isPending: isUploadingCover } = useUploadLibraryAlbumCover();
-  const { mutateAsync: bulkCreateTracks, isPending: isUploadingTracks } =
-    useBulkCreateLibraryTracks();
+  const {
+    run: runImport,
+    report,
+    isImporting,
+    isUploadingCover,
+    isUploadingTracks,
+  } = useAlbumImport();
+  // Kept across attempts: creating either of these twice is rejected by the server.
+  const createdArtistIdsRef = useRef(new Map<string, string>());
+  const savedAlbumRef = useRef<ZodAlbumInfer | null>(null);
   const { mutateAsync: createLibraryArtist, isPending: isCreatingArtist } =
     useCreateLibraryArtist();
   const { mutateAsync: createLibraryGenre, isPending: isCreatingGenre } = useCreateLibraryGenre();
@@ -254,6 +265,26 @@ export function LibraryAlbumFromFilesForm({
             ? `Uploading ${tracks.length} track${tracks.length !== 1 ? 's' : ''}...`
             : null;
 
+  const submitImport = useCallback(
+    async (request: AlbumImportRequest) => {
+      const failed = await runImport(request);
+      if (failed) {
+        toast.error(getAlbumImportMessage(failed));
+        return;
+      }
+      const count = request.tracks.length;
+      toast.success(
+        count === 0
+          ? 'Successfully created album'
+          : `Successfully created album and uploaded ${count} track${count !== 1 ? 's' : ''}`,
+      );
+      setPendingArtists([]);
+      setPendingGenres([]);
+      navigate({ to: '/app/library/albums/$id', params: { id: request.album.id } });
+    },
+    [runImport, navigate, setPendingArtists],
+  );
+
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
@@ -268,11 +299,16 @@ export function LibraryAlbumFromFilesForm({
             if (!pending?.name.trim()) {
               throw new Error('Artist name is missing');
             }
-            const createdArtist = await createLibraryArtist({ name: pending.name.trim() });
-            if (!createdArtist.data) {
-              throw new Error('Failed to create artist');
+            let artistId = createdArtistIdsRef.current.get(aid);
+            if (!artistId) {
+              const createdArtist = await createLibraryArtist({ name: pending.name.trim() });
+              if (!createdArtist.data) {
+                throw new Error('Failed to create artist');
+              }
+              artistId = createdArtist.data.id;
+              createdArtistIdsRef.current.set(aid, artistId);
             }
-            resolvedAlbumArtistIds.push(createdArtist.data.id);
+            resolvedAlbumArtistIds.push(artistId);
           } else {
             resolvedAlbumArtistIds.push(aid);
           }
@@ -295,39 +331,28 @@ export function LibraryAlbumFromFilesForm({
           }
         }
 
-        const album = await createAlbum({
-          name: formData.name,
-          description: formData.description,
-          type: formData.type,
-          artistIds: resolvedAlbumArtistIds,
-          releaseDate: formData.releaseDate,
-          genreIds: resolvedGenreIds.length > 0 ? resolvedGenreIds : undefined,
-        });
-
-        if (!album.data) throw new Error('Failed to create album');
-
-        if (coverFileForUpload) {
-          await uploadCover({ id: album.data.id, file: coverFileForUpload });
-        }
-
-        if (tracks.length > 0) {
-          await bulkCreateTracks({
-            album: album.data,
-            tracks,
+        let album = savedAlbumRef.current;
+        if (!album) {
+          const created = await createAlbum({
+            name: formData.name,
+            description: formData.description,
+            type: formData.type,
             artistIds: resolvedAlbumArtistIds,
-            pendingGenres,
-            createLibraryGenre,
+            releaseDate: formData.releaseDate,
+            genreIds: resolvedGenreIds.length > 0 ? resolvedGenreIds : undefined,
           });
+          if (!created.data) throw new Error('Failed to create album');
+          album = created.data;
+          savedAlbumRef.current = album;
         }
 
-        toast.success(
-          tracks.length === 0
-            ? 'Successfully created album'
-            : `Successfully created album and uploaded ${tracks.length} track${tracks.length !== 1 ? 's' : ''}`,
-        );
-        setPendingArtists([]);
-        setPendingGenres([]);
-        navigate({ to: '/app/library/albums/$id', params: { id: album.data.id } });
+        await submitImport({
+          album,
+          tracks,
+          cover: coverFileForUpload,
+          artistIds: resolvedAlbumArtistIds,
+          pendingGenres,
+        });
       } catch (error) {
         const message = getStorageQuotaErrorToastMessage(error, 'Failed to create album');
         setSubmitError(message);
@@ -346,14 +371,11 @@ export function LibraryAlbumFromFilesForm({
       createLibraryArtist,
       createLibraryGenre,
       createAlbum,
-      uploadCover,
-      bulkCreateTracks,
-      navigate,
+      submitImport,
     ],
   );
 
-  const isSubmitting =
-    isCreatingArtist || isCreatingGenre || isCreatingAlbum || isUploadingCover || isUploadingTracks;
+  const isSubmitting = isCreatingArtist || isCreatingGenre || isCreatingAlbum || isImporting;
   const isProcessing = isScanningMetadata || isScanningCovers;
   const processingMessage =
     isScanningMetadata && isScanningCovers
@@ -366,6 +388,17 @@ export function LibraryAlbumFromFilesForm({
     tracks.length === 0
       ? 'Create album'
       : `Create album & upload ${tracks.length} track${tracks.length !== 1 ? 's' : ''}`;
+
+  // The album exists now, so editing this form would no longer change it.
+  if (report) {
+    return (
+      <AlbumImportReportView
+        report={report}
+        isRetrying={isImporting}
+        onRetry={() => submitImport(report.request)}
+      />
+    );
+  }
 
   return (
     <div className="relative flex w-full min-w-0 flex-col gap-6 lg:min-h-0 lg:flex-1 lg:flex-col overflow-visible">

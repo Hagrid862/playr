@@ -100,12 +100,18 @@ function EditAlbumComponent() {
         }
 
         if (newTracksResolved.length > 0) {
-          await bulkCreateTracks({
+          const { failures } = await bulkCreateTracks({
             album,
             tracks: newTracksResolved,
             pendingGenres: extras?.pendingGenres,
             createLibraryGenre,
           });
+          const failed = Object.values(failures);
+          if (failed.length > 0) {
+            throw new Error(
+              `${failed.length} of ${newTracksResolved.length} new files were not saved: ${failed[0]}`,
+            );
+          }
         }
 
         toast.success('Album saved');

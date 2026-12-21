@@ -328,6 +328,41 @@ describe('LibraryAlbumFromFilesForm', () => {
     });
   });
 
+  it('shows what was saved and retries without creating the album again', async () => {
+    bulkTracksMock.mockImplementationOnce(async ({ tracks, progress }) => {
+      progress.trackIds[tracks[0].id] = 'server-track';
+      progress.failures[tracks[0].id] = 'Network down';
+    });
+    const user = userEvent.setup();
+    renderForm({ cancelTo: '/back' });
+
+    const audioInput = document.querySelector('input[accept="audio/*"]') as HTMLInputElement;
+    await user.upload(audioInput, new File(['x'], 'song.mp3', { type: 'audio/mp3' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText(/album title/i)).toHaveValue('From Meta');
+    });
+    await user.click(screen.getByRole('button', { name: /create album.*upload/i }));
+
+    const report = await screen.findByTestId('album-import-report');
+    expect(report).toHaveTextContent('0 of 1 files are saved');
+    expect(report).toHaveTextContent('Added without audio, needs retry: Network down');
+    expect(toast.error).toHaveBeenCalledWith('Network down');
+    expect(navigateMock).not.toHaveBeenCalled();
+
+    bulkTracksMock.mockImplementationOnce(async ({ tracks, progress }) => {
+      progress.failures = {};
+      progress.storedAudio[tracks[0].id] = true;
+    });
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+
+    await waitFor(() => expect(navigateMock).toHaveBeenCalled());
+    expect(createAlbumMock).toHaveBeenCalledTimes(1);
+    expect(bulkTracksMock).toHaveBeenCalledTimes(2);
+    expect(bulkTracksMock.mock.lastCall![0].progress.trackIds).toEqual(
+      bulkTracksMock.mock.calls[0][0].progress.trackIds,
+    );
+  });
+
   it('toasts album-only success and skips bulk tracks when there are no tracks', async () => {
     const user = userEvent.setup();
     const view = renderForm({ cancelTo: '/back' });
