@@ -3,10 +3,12 @@ import type { BulkTrackItem } from '@/lib/types/library';
 import type { ZodAlbumInfer } from '@repo/contracts';
 import { customRenderHook } from '@repo/testing/web';
 import { act } from '@testing-library/react';
+import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAlbumImport } from './useAlbumImport';
 
 vi.mock('@/lib/api-client', () => ({ apiClient: vi.fn() }));
+vi.mock('sonner', () => ({ toast: { info: vi.fn() } }));
 
 const request = {
   album: { id: 'album-1', artists: [{ id: 'artist-1' }] } as unknown as ZodAlbumInfer,
@@ -67,5 +69,17 @@ describe('useAlbumImport', () => {
 
     expect(endpoints).toEqual(retry);
     expect(result.current.report).toBeNull();
+  });
+
+  it('says when a file was already in the album under another title', async () => {
+    vi.mocked(apiClient).mockResolvedValue({
+      success: true,
+      data: { tracks: [{ id: 'server-1', title: 'Old title' }] },
+    } as never);
+    const result = setup();
+
+    await act(() => result.current.run(request));
+
+    expect(toast.info).toHaveBeenCalledWith('Already in this album, so not added again: Old title');
   });
 });

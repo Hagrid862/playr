@@ -205,12 +205,21 @@ describe.skipIf(!databaseUrl)('Repeating an album import with PostgreSQL', () =>
       filters: { visibility: 'private', categories: ['album'] },
     });
     expect(found.results.map((result) => result.id)).toEqual([albumId]);
+  });
 
-    // The same recording under another name is a second track, as it was asked to be.
-    const [copyId] = trackIds(
-      await createTracks(albumId, [trackItem('One (reprise)', 3, files[0])]).expect(201),
-    );
-    expect(ids).not.toContain(copyId);
+  it('finds the same tracks when the titles were edited before sending and not after', async () => {
+    const files = [wav(41), wav(43)];
+    const albumId = await createAlbum('Edited', files);
+    const edited = [trackItem('My title', 1, files[0]), trackItem('My other title', 2, files[1])];
+    const ids = trackIds(await createTracks(albumId, edited).expect(201));
+    await upload(albumId, ids[0], files[0]).expect(201);
+    await upload(albumId, ids[1], files[1]).expect(201);
+
+    // After a reload the form reads the titles from the tags again.
+    expect(await createAlbum('Edited', files)).toBe(albumId);
+    const fromTags = [trackItem('01 tag', 1, files[0]), trackItem('02 tag', 2, files[1])];
+    expect(trackIds(await createTracks(albumId, fromTags).expect(201))).toEqual(ids);
+    expect(await countTracks(albumId)).toBe(2);
   });
 
   it('keeps two different files of one size apart', async () => {

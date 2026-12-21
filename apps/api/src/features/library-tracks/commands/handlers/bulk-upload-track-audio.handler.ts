@@ -12,6 +12,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
@@ -27,6 +28,8 @@ const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
 
 @CommandHandler(BulkUploadTrackAudioCommand)
 export class BulkUploadTrackAudioHandler implements ICommandHandler<BulkUploadTrackAudioCommand> {
+  private readonly logger = new Logger(BulkUploadTrackAudioHandler.name);
+
   constructor(
     private readonly trackRepository: TrackRepository,
     private readonly audioFileRepository: AudioFileRepository,
@@ -153,36 +156,41 @@ export class BulkUploadTrackAudioHandler implements ICommandHandler<BulkUploadTr
       });
 
       // The check above ran before the upload, so another request may have stored it since.
-      const { audioFile, isNew } = await this.unitOfWork.runInTransaction(async () => {
-        await this.unitOfWork.lock('track-audio', trackId);
-        const originals = (await this.audioFileRepository.listByTrackId(trackId)).filter(
-          (audio) => audio.isOriginal,
-        );
-        const winner = originals.find((audio) => audio.contentSha256 === hashes[i]);
-        if (winner) return { audioFile: winner, isNew: false };
+      let outcome: { audioFile: AudioFile; isNew: boolean };
+      try {
+        outcome = await this.unitOfWork.runInTransaction(async () => {
+          await this.unitOfWork.lock('track-audio', trackId);
+          const originals = (await this.audioFileRepository.listByTrackId(trackId)).filter(
+            (audio) => audio.isOriginal,
+          );
+          const winner = this.findStored(trackId, originals, hashes[i]);
+          if (winner) return { audioFile: winner, isNew: false };
 
-        const created = await this.audioFileRepository.create({
-          track: { connect: { id: trackId } },
-          bucket: FileBucket.private,
-          key,
-          url,
-          mimeType: file.mimetype,
-          size: file.size,
-          format,
-          isOriginal: true,
-          contentSha256: hashes[i],
-          status: ProcessingStatus.pending,
-          quality: 'original',
+          const created = await this.audioFileRepository.create({
+            track: { connect: { id: trackId } },
+            bucket: FileBucket.private,
+            key,
+            url,
+            mimeType: file.mimetype,
+            size: file.size,
+            format,
+            isOriginal: true,
+            contentSha256: hashes[i],
+            status: ProcessingStatus.pending,
+            quality: 'original',
+          });
+          return { audioFile: created, isNew: true };
         });
-        // Throwing here rolls the insert back.
-        this.findStored(trackId, originals, hashes[i]);
-        return { audioFile: created, isNew: true };
-      });
+      } catch (error) {
+        await this.discardObject(key);
+        throw error;
+      }
+      const { audioFile, isNew } = outcome;
 
       if (isNew) {
         await this.queueProcessing(audioFile.id, trackId, userId);
       } else {
-        await this.storageService.deleteFile(FileBucket.private, key);
+        await this.discardObject(key);
       }
 
       audioFiles.push(this.parseAudioFile(audioFile, i));
@@ -216,16 +224,20 @@ export class BulkUploadTrackAudioHandler implements ICommandHandler<BulkUploadTr
   ): Promise<AudioFile> {
     if (stored.status === ProcessingStatus.complete) return stored;
 
+    // The failure may have been a lost object. These are the same bytes, and they are
+    // restored before the lock, which should not be held for as long as an upload takes.
+    if (stored.status === ProcessingStatus.failed) {
+      await this.storageService.uploadFile(file.buffer, FileBucket.private, stored.key, {
+        contentType: stored.mimeType,
+      });
+    }
+
     return this.unitOfWork.runInTransaction(async () => {
       await this.unitOfWork.lock('track-audio', trackId);
       const current = await this.audioFileRepository.getById(stored.id);
       if (!current || current.status === ProcessingStatus.complete) return current ?? stored;
 
       if (current.status === ProcessingStatus.failed) {
-        // The failure may have been a lost object; these are the same bytes.
-        await this.storageService.uploadFile(file.buffer, FileBucket.private, current.key, {
-          contentType: current.mimeType,
-        });
         await this.audioFileRepository.update(current.id, { status: ProcessingStatus.pending });
       }
 
@@ -243,6 +255,15 @@ export class BulkUploadTrackAudioHandler implements ICommandHandler<BulkUploadTr
 
       return { ...current, status: ProcessingStatus.pending };
     });
+  }
+
+  /** An object nothing refers to is only wasted space; it must not fail the request. */
+  private async discardObject(key: string) {
+    try {
+      await this.storageService.deleteFile(FileBucket.private, key);
+    } catch (error) {
+      this.logger.warn(`Failed to delete unused upload ${key}`, error);
+    }
   }
 
   private async queueProcessing(audioFileId: string, trackId: string, userId: string) {

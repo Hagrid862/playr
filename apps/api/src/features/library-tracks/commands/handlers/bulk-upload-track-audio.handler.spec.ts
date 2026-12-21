@@ -726,5 +726,22 @@ describe('BulkUploadTrackAudioHandler', () => {
       );
       expect(processingQueue.add).not.toHaveBeenCalled();
     });
+
+    it('drops its own object when another file won the track meanwhile', async () => {
+      trackRepository.getById.mockResolvedValue(mockTrackWithAccess(trackId1, albumId));
+      audioFileRepository.listByTrackId.mockResolvedValue([
+        original(ProcessingStatus.pending, 'b'.repeat(64)),
+      ]);
+      storageService.deleteFile.mockRejectedValue(new Error('storage down'));
+
+      await expect(
+        handler.execute(new BulkUploadTrackAudioCommand(albumId, [trackId1], [file], userId)),
+      ).rejects.toThrow(ConflictException);
+
+      expect(storageService.deleteFile).toHaveBeenCalledWith(
+        FileBucket.private,
+        storageService.uploadFile.mock.calls[0][2],
+      );
+    });
   });
 });

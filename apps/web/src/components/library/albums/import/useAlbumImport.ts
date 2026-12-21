@@ -9,6 +9,7 @@ import { getStorageQuotaErrorToastMessage } from '@/lib/storage-quota-error';
 import type { BulkTrackItem } from '@/lib/types/library';
 import type { ZodAlbumInfer } from '@repo/contracts';
 import { useRef, useState } from 'react';
+import { toast } from 'sonner';
 
 export interface AlbumImportRequest {
   album: ZodAlbumInfer;
@@ -92,6 +93,10 @@ export function useAlbumImport() {
           coverSaved: coverSavedRef.current,
           coverError,
         };
+    const kept = Object.values(progress.alreadyPresent);
+    if (complete && kept.length > 0) {
+      toast.info(`Already in this album, so not added again: ${kept.join(', ')}`);
+    }
     setReport(nextReport);
     setIsImporting(false);
     return nextReport;

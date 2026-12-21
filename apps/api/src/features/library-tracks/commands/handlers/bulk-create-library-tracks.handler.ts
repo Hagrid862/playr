@@ -133,10 +133,9 @@ export class BulkCreateLibraryTracksHandler implements ICommandHandler<BulkCreat
   /**
    * An interrupted import can be sent again, so a track that an earlier attempt already
    * created is returned instead of a second copy. A track is the same when it stores the
-   * file being sent under the same title, or has no audio yet and was created for that
-   * file. The title matters once there is audio: adding one recording again under another
-   * name is a second track, not a repeat. Numbers only choose between equal candidates,
-   * because the two import screens number files differently.
+   * file being sent, or has no audio yet and was created for that file. Titles and numbers
+   * do not identify a recording: users edit them before sending, and the two import screens
+   * derive them differently. They only choose between tracks holding the same file.
    */
   private async matchExistingTracks(
     libraryId: string,
@@ -163,17 +162,17 @@ export class BulkCreateLibraryTracksHandler implements ICommandHandler<BulkCreat
     const matches = new Map<number, { track: unknown; hasAudio: boolean }>();
     const claimed = new Set<string>();
 
-    const claim = (isSame: (track: Candidate, item: (typeof items)[number]) => boolean) => {
+    const claim = (holds: (track: Candidate, sha256: string) => boolean) => {
       items.forEach((item, index) => {
-        if (!item.fileSha256 || matches.has(index)) return;
+        const { fileSha256 } = item;
+        if (!fileSha256 || matches.has(index)) return;
 
-        const same = candidates.filter((track) => !claimed.has(track.id) && isSame(track, item));
-        const track =
-          same.find(
-            (candidate) =>
-              candidate.trackNumber === item.trackNumber &&
-              candidate.diskNumber === item.diskNumber,
-          ) ?? same[0];
+        const likeness = (track: Candidate) =>
+          (track.title === item.title ? 2 : 0) +
+          (track.trackNumber === item.trackNumber && track.diskNumber === item.diskNumber ? 1 : 0);
+        const [track] = candidates
+          .filter((candidate) => !claimed.has(candidate.id) && holds(candidate, fileSha256))
+          .sort((left, right) => likeness(right) - likeness(left));
         if (!track) return;
 
         claimed.add(track.id);
@@ -182,12 +181,8 @@ export class BulkCreateLibraryTracksHandler implements ICommandHandler<BulkCreat
       });
     };
 
-    claim(
-      (track, item) =>
-        track.title === item.title &&
-        track.audioFiles.some((audio) => audio.contentSha256 === item.fileSha256),
-    );
-    claim((track, item) => track.audioFiles.length === 0 && track.sourceSha256 === item.fileSha256);
+    claim((track, sha256) => track.audioFiles.some((audio) => audio.contentSha256 === sha256));
+    claim((track, sha256) => track.audioFiles.length === 0 && track.sourceSha256 === sha256);
 
     return matches;
   }

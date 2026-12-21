@@ -354,6 +354,7 @@ describe('BulkCreateLibraryTracksHandler', () => {
       ['has no audio yet and was created for the file', link([])],
       ['stores the file', link([SHA])],
       ['stores the file under another number', link([SHA], { trackNumber: 9 })],
+      ['stores the file under another title', link([SHA], { title: 'Another name' })],
     ])('returns the existing track when it %s', async (_, existing) => {
       libraryTrackRepository.listByLibraryAndAlbum.mockResolvedValue([existing]);
 
@@ -366,7 +367,6 @@ describe('BulkCreateLibraryTracksHandler', () => {
 
     it.each([
       ['another file under the same number and title', link([OTHER]), {}],
-      ['the same file under another title', link([SHA], { title: 'Another name' }), {}],
       ['a track waiting for another file', link([], { sourceSha256: OTHER }), {}],
       ['a track whose audio was replaced', link([OTHER], { sourceSha256: SHA }), {}],
       ['a track when the request names no file', link([SHA]), { fileSha256: undefined }],

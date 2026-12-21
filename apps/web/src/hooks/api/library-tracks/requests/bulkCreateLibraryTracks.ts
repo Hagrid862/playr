@@ -24,6 +24,8 @@ export interface ImportProgress {
   trackIds: Record<string, string>;
   /** Tracks whose audio is stored. */
   storedAudio: Record<string, true>;
+  /** Title of the track already holding this file, when it is not the title that was sent. */
+  alreadyPresent: Record<string, string>;
   /** Why the latest attempt did not store a track's audio. */
   failures: Record<string, string>;
   /** Staged `local:pending:…` genre id to server id. */
@@ -33,6 +35,7 @@ export interface ImportProgress {
 export const createImportProgress = (): ImportProgress => ({
   trackIds: {},
   storedAudio: {},
+  alreadyPresent: {},
   failures: {},
   genreIds: {},
 });
@@ -118,6 +121,10 @@ export const bulkCreateLibraryTracks = async ({
     }
     batch.forEach((track, index) => {
       progress.trackIds[track.id] = created[index].id;
+      const { title } = created[index];
+      if (title && title !== track.title.trim()) {
+        progress.alreadyPresent[track.id] = title;
+      }
     });
   };
 
