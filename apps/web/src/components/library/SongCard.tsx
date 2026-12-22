@@ -9,6 +9,7 @@ import { UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';
 import { cn } from '@/lib/utils';
 import { PencilIcon, PlayIcon, QueueIcon, TrashIcon } from '@phosphor-icons/react';
 import type { ZodArtist } from '@repo/contracts';
+import { formatDuration } from '@/lib/format-time';
 
 interface SongCardProps {
   id: string;
@@ -30,12 +31,6 @@ interface SongCardProps {
   extraMenu?: React.ReactNode;
   /** Album / track artwork thumbnail (e.g. playlist rows). Omit on album pages. */
   artworkUrl?: string | null;
-}
-
-function formatDuration(seconds: number) {
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
-  return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
 }
 
 export function SongCard({

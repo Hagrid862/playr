@@ -28,21 +28,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { featureFlags } from '@/lib/feature-flags';
-
-function formatTime(time: number) {
-  const mins = Math.floor(time / 60);
-  const secs = Math.floor(time % 60);
-  return `${mins}:${secs.toString().padStart(2, '0')}`;
-}
-
-function formatTimeLeft(time: number, total: number) {
-  const rawLeft = total - time;
-  if (!Number.isFinite(time) || !Number.isFinite(total) || total <= 0) {
-    return '--:--';
-  }
-  const clampedLeft = Math.max(0, rawLeft);
-  return `-${formatTime(clampedLeft)}`;
-}
+import { formatDuration, formatTimeLeft } from '@/lib/format-time';
 
 export function PlayerFullPage() {
   const {
@@ -212,7 +198,7 @@ export function PlayerFullPage() {
                 className="w-full"
               />
               <div className="flex items-center justify-between text-foreground/40 tabular-nums font-medium text-[clamp(0.75rem,2vw,0.875rem)]">
-                <span>{formatTime(currentTime)}</span>
+                <span>{formatDuration(currentTime)}</span>
                 <span>{formatTimeLeft(currentTime, duration)}</span>
               </div>
             </div>

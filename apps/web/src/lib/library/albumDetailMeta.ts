@@ -1,5 +1,4 @@
 import { AlbumType } from '@repo/contracts';
-import { format, isValid } from 'date-fns';
 
 /** Album–genre join rows as returned on `Album.genres`. */
 export type AlbumGenreRow = {
@@ -36,13 +35,4 @@ export function albumTypeDisplayName(type: AlbumType): string {
   const entry = Object.entries(AlbumType).find(([, v]) => v === type);
   const key = entry?.[0] ?? 'album';
   return key.charAt(0).toUpperCase() + key.slice(1);
-}
-
-export function formatAlbumReleaseDateSegment(
-  releaseDate: Date | string | null | undefined,
-): string | null {
-  if (releaseDate == null) return null;
-  const d = releaseDate instanceof Date ? releaseDate : new Date(releaseDate);
-  if (!isValid(d)) return null;
-  return format(d, 'MMM d, yyyy');
 }

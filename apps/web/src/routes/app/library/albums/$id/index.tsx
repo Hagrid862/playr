@@ -32,10 +32,10 @@ import { UNKNOWN_ALBUM_LABEL, UNKNOWN_ARTIST_LABEL } from '@/lib/display-constan
 import {
   albumTypeDisplayName,
   buildGenreMiddleSegment,
-  formatAlbumReleaseDateSegment,
   genreNamesFromAlbumGenres,
 } from '@/lib/library/albumDetailMeta';
 import { getTrackAudioState } from '@/lib/library/trackAudioState';
+import { formatDate } from '@/lib/format-time';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import { AlbumSystemKind } from '@repo/contracts';
@@ -137,7 +137,7 @@ function RouteComponent() {
 
   const genreNames = genreNamesFromAlbumGenres(album.genres);
   const genreMiddle = buildGenreMiddleSegment(genreNames);
-  const dateSegment = formatAlbumReleaseDateSegment(album.releaseDate ?? undefined);
+  const dateSegment = formatDate(album.releaseDate);
   const typeLabel = albumTypeDisplayName(album.type);
 
   const genreMiddleEl = genreMiddle.showTooltip ? (

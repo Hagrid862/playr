@@ -46,6 +46,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { type VirtualItem, useVirtualizer } from '@tanstack/react-virtual';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { formatDuration } from '@/lib/format-time';
 
 export const Route = createFileRoute('/app/library/songs/')({
   component: LibrarySongsPage,
@@ -81,12 +82,6 @@ const songsTablePlaybackRowShadowClass =
 /** The same inset geometry at rest (alpha 0) so hover/active can interpolate; `shadow-none`→inset does not animate. */
 const songsTableDataRowClass =
   'relative z-0 overflow-hidden rounded-xl border-b-0 bg-transparent shadow-[inset_0_0_0_100vmax_color-mix(in_oklab,var(--foreground)_0%,transparent)] transition-shadow duration-300 ease-out hover:z-10 [&>td]:border-0 [&>td]:bg-transparent';
-
-function formatDuration(seconds: number) {
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
-  return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
-}
 
 function getTrackPlayability(track: ZodTrack) {
   const { isProcessing, isFailed } = getTrackAudioState(track);

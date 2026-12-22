@@ -17,6 +17,7 @@ import { SearchViewType } from '@/stores/search-preferences.store';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { Fragment } from 'react';
+import { formatDuration } from '@/lib/format-time';
 
 export type { SearchResultsData, SearchResultsResponse };
 
@@ -31,12 +32,6 @@ export interface SearchResultsProps {
   isLibrarySearch?: boolean;
   /** Later pages of the same search have no "top result". */
   showTopResult?: boolean;
-}
-
-function formatDuration(seconds: number) {
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
-  return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
 }
 
 export function SearchResults({

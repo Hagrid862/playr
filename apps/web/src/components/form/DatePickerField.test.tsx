@@ -1,6 +1,5 @@
 import { customRender } from '@repo/testing/web';
 import { fireEvent, screen } from '@testing-library/react';
-import { format } from 'date-fns';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DatePickerField } from './DatePickerField';
 
@@ -32,7 +31,7 @@ describe('DatePickerField', () => {
     it('renders formatted date when value is provided', () => {
       const date = new Date(2000, 0, 1);
       customRender(<DatePickerField {...getDefaultProps()} value={date} />);
-      expect(screen.getByText(format(date, 'PPP'))).toBeInTheDocument();
+      expect(screen.getByText('Jan 1, 2000')).toBeInTheDocument();
     });
 
     it('renders error message when error prop is provided', () => {

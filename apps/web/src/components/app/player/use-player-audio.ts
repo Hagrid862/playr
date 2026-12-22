@@ -14,6 +14,7 @@ import { usePlayerStore } from '@/stores/player-store/player.store';
 import { StreamAudioQuality } from '@repo/contracts';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { formatDuration, formatTimeLeft } from '@/lib/format-time';
 
 const PLAYBACK_TIME_SYNC_INTERVAL_MS = 1500;
 const STREAM_STALL_TIMEOUT_MS = 15_000;
@@ -385,21 +386,6 @@ export function usePlayerAudio() {
     setAttempt({ ...attempt, mp3: true });
   };
 
-  const formatTime = (time: number) => {
-    const mins = Math.floor(time / 60);
-    const secs = Math.floor(time % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-
-  const formatTimeLeft = (time: number, total: number) => {
-    const rawLeft = total - time;
-    if (!Number.isFinite(time) || !Number.isFinite(total) || total <= 0) {
-      return '--:--';
-    }
-    const clampedLeft = Math.max(0, rawLeft);
-    return `-${formatTime(clampedLeft)}`;
-  };
-
   return {
     audioRef,
     handleTimeUpdate,
@@ -407,7 +393,7 @@ export function usePlayerAudio() {
     handleTrackEnd,
     handleStreamError,
     getAudioUrl,
-    formatTime,
+    formatTime: formatDuration,
     formatTimeLeft,
     nextTrack,
     isMp3FormatFallback: attempt.mp3,
