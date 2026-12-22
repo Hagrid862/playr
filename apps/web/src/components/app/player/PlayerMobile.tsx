@@ -94,13 +94,9 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
               {trackTitle}
             </span>
             <span className="block text-muted-foreground text-xs tabular-nums leading-tight truncate">
-              {compact && artists && (
-                <>
-                  {artists}
-                  <span className="mx-1">•</span>
-                </>
-              )}
-              {formatTime(currentTime)} / {formatTimeLeft(currentTime, duration)}
+              {compact
+                ? artists
+                : `${formatTime(currentTime)} / ${formatTimeLeft(currentTime, duration)}`}
             </span>
           </span>
         </button>
