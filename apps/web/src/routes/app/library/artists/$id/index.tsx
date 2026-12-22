@@ -7,27 +7,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Separator } from '@/components/ui/separator';
 import { useDeleteLibraryArtist } from '@/hooks/api/library-artists/useDeleteLibraryArtist';
 import {
   DiscIcon,
-  DotsThreeIcon,
-  HeartIcon,
   ListBulletsIcon,
   MusicNoteIcon,
   MusicNotesIcon,
+  HeartIcon,
   PencilIcon,
-  PlayIcon,
   PlusIcon,
   ShareIcon,
-  ShuffleIcon,
   TrashIcon,
   UserIcon,
 } from '@phosphor-icons/react';
@@ -36,13 +27,18 @@ import { useLibraryArtistAlbums } from '@/hooks/api/library-artists/useLibraryAr
 import { useLibraryArtist } from '@/hooks/api/library-artists/useLibraryArtist';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
+import { DetailActions, DetailIconButton } from '@/components/library/DetailActions';
+import { DetailHeader } from '@/components/library/DetailHeader';
 import { MediaCard } from '@/components/library/MediaCard';
+import { shareOrCopyAppLink } from '@/lib/share-app-link';
 import { DetailPageSkeleton } from '@/components/app/LoadingSkeletons';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export const Route = createFileRoute('/app/library/artists/$id/')({
   component: RouteComponent,
 });
+
+const noop = () => {};
 
 function RouteComponent() {
   const { id } = Route.useParams();
@@ -110,113 +106,83 @@ function RouteComponent() {
 
   return (
     <div className="flex flex-col w-full min-h-full pb-8">
-      {/* Banner Area */}
-      <div className="relative w-full px-2 mt-4">
-        {/* Banner with glass effect or premium stone look */}
-        <div className="h-40 sm:h-48 md:h-64 w-full bg-surface/40 rounded-xl shadow-sm border border-border/50 overflow-hidden relative group">
-          {artist.banner?.url || artist.bannerId ? (
+      <DetailHeader
+        kind={artist.isCommunity ? 'Community Artist' : 'Private Artist'}
+        title={artist.name}
+        artworkShape="circle"
+        artwork={
+          artist.avatar?.url || artist.avatarId ? (
             <img
-              src={artist.banner?.url || `/api/images/${artist.bannerId}`}
-              alt="Banner"
-              className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-500"
+              src={artist.avatar?.url || `/api/images/${artist.avatarId}`}
+              alt={artist.name}
+              className="size-full object-cover"
             />
           ) : (
-            <div className="size-full bg-linear-to-b from-background to-surface flex items-center justify-center">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(120,119,198,0.15),transparent_70%)]" />
-            </div>
-          )}
-          <div className="absolute inset-0 bg-linear-to-t from-background/80 to-transparent" />
-        </div>
-
-        {/* Avatar & Quick Info */}
-        <div className="px-4 sm:px-6 -mt-16 sm:-mt-20 md:-mt-24 flex flex-col md:flex-row items-center md:items-end gap-4 md:gap-6 relative z-10">
-          {/* Avatar */}
-          <div className="size-32 sm:size-40 md:size-52 p-0 rounded-full shadow-2xl shadow-black shrink-0 overflow-hidden bg-muted flex items-center justify-center border border-border">
-            {artist.avatar?.url || artist.avatarId ? (
+            <UserIcon className="size-1/2 text-muted-foreground" weight="duotone" />
+          )
+        }
+        banner={
+          <div className="h-40 sm:h-48 md:h-64 w-full bg-surface/40 rounded-xl shadow-sm border border-border/50 overflow-hidden relative group">
+            {artist.banner?.url || artist.bannerId ? (
               <img
-                src={artist.avatar?.url || `/api/images/${artist.avatarId}`}
-                alt={artist.name}
-                className="size-full object-cover"
+                src={artist.banner?.url || `/api/images/${artist.bannerId}`}
+                alt="Banner"
+                className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-500"
               />
             ) : (
-              <UserIcon className="size-1/2 text-muted-foreground" weight="duotone" />
+              <div className="size-full bg-linear-to-b from-background to-surface flex items-center justify-center">
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(120,119,198,0.15),transparent_70%)]" />
+              </div>
             )}
+            <div className="absolute inset-0 bg-linear-to-t from-background/80 to-transparent" />
           </div>
-
-          <div className="flex-1 pb-4 text-center md:text-left">
-            <p className="text-xs font-medium text-primary mb-1">
-              {artist.isCommunity ? 'Community Artist' : 'Private Artist'}
-            </p>
-            <h2 className="heading-section text-foreground">{artist.name}</h2>
-          </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* Actions & Content */}
       <div className="px-2 mt-8 md:mt-12 flex flex-col gap-6 md:gap-8">
-        {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2 md:gap-3">
-          <Button
-            size="lg"
-            className="h-10 md:h-12 rounded-lg gap-2 px-4 md:px-8 text-sm md:text-base font-bold shadow-md hover:shadow-primary/20 active:shadow-primary/35 active:scale-98 transition-all bg-primary text-primary-foreground"
-          >
-            <PlayIcon weight="fill" size={20} /> Play
-          </Button>
-          <Button
-            variant="outline"
-            size="lg"
-            className="h-10 md:h-12 rounded-lg gap-2 px-4 md:px-8 text-sm md:text-base font-bold border-border bg-surface/20 backdrop-blur-md hover:bg-muted/40 active:scale-98 transition-all"
-          >
-            <ShuffleIcon weight="bold" size={20} /> Shuffle
-          </Button>
-          <div className="flex items-center gap-1 ml-auto md:ml-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-10 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 active:scale-98 transition-all"
-              aria-label="Add to favorites"
-            >
-              <HeartIcon size={24} />
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-10 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 active:scale-98 transition-all"
-                  aria-label="More options"
-                >
-                  <DotsThreeIcon size={24} weight="bold" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-36">
-                <DropdownMenuItem>
-                  <ShareIcon size={20} /> Share
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to="/app/library/artists/$id/add-content" params={{ id }}>
-                    <PlusIcon className="mr-2" />
-                    Add Content
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link to="/app/library/artists/$id/edit" params={{ id }}>
-                    <PencilIcon className="mr-2" />
-                    Edit
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => setIsDeleteDialogOpen(true)}
-                  className="text-destructive focus:text-destructive"
-                >
-                  <TrashIcon className="mr-2" />
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
+        {/* There is no API for an artist's tracks or favorites yet, so playback stays disabled. */}
+        <DetailActions
+          onPlay={noop}
+          onShuffle={noop}
+          playDisabled
+          menu={
+            <>
+              <DropdownMenuItem
+                className="gap-2"
+                onClick={() =>
+                  void shareOrCopyAppLink({
+                    title: artist.name,
+                    url: `${window.location.origin}/app/library/artists/${id}`,
+                  })
+                }
+              >
+                <ShareIcon size={18} /> Share
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild className="gap-2">
+                <Link to="/app/library/artists/$id/add-content" params={{ id }}>
+                  <PlusIcon size={18} /> Add Content
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild className="gap-2">
+                <Link to="/app/library/artists/$id/edit" params={{ id }}>
+                  <PencilIcon size={18} /> Edit
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => setIsDeleteDialogOpen(true)}
+                className="gap-2 text-destructive focus:text-destructive"
+              >
+                <TrashIcon size={18} /> Delete
+              </DropdownMenuItem>
+            </>
+          }
+        >
+          <DetailIconButton aria-label="Add to favorites">
+            <HeartIcon size={20} />
+          </DetailIconButton>
+        </DetailActions>
 
         <Separator className="opacity-50 my-1 md:my-0" />
 
@@ -224,14 +190,6 @@ function RouteComponent() {
         <div className="flex flex-col gap-6">
           <div className="flex items-center justify-between">
             <h3 className="heading-section text-foreground">Albums</h3>
-            {albums.length > 5 && (
-              <Button
-                variant="link"
-                className="text-muted-foreground hover:text-primary p-0 h-auto"
-              >
-                Show all
-              </Button>
-            )}
           </div>
 
           {isAlbumsLoading ? (
@@ -280,14 +238,6 @@ function RouteComponent() {
           <div className="flex flex-col gap-6">
             <div className="flex items-center justify-between">
               <h3 className="heading-section text-foreground">EPs</h3>
-              {eps.length > 5 && (
-                <Button
-                  variant="link"
-                  className="text-muted-foreground hover:text-primary p-0 h-auto"
-                >
-                  Show all
-                </Button>
-              )}
             </div>
 
             {isEpsLoading ? (
@@ -331,14 +281,6 @@ function RouteComponent() {
           <div className="flex flex-col gap-6">
             <div className="flex items-center justify-between">
               <h3 className="heading-section text-foreground">Singles</h3>
-              {singles.length > 5 && (
-                <Button
-                  variant="link"
-                  className="text-muted-foreground hover:text-primary p-0 h-auto"
-                >
-                  Show all
-                </Button>
-              )}
             </div>
 
             {isSinglesLoading ? (
@@ -382,14 +324,6 @@ function RouteComponent() {
           <div className="flex flex-col gap-6">
             <div className="flex items-center justify-between">
               <h3 className="heading-section text-foreground">Compilations</h3>
-              {compilations.length > 5 && (
-                <Button
-                  variant="link"
-                  className="text-muted-foreground hover:text-primary p-0 h-auto"
-                >
-                  Show all
-                </Button>
-              )}
             </div>
 
             {isCompilationsLoading ? (

@@ -1,7 +1,9 @@
+import { usePlayerStore } from '@/stores/player-store/player.store';
+import type { PlaybackTrack } from '@repo/contracts';
 import { customRender } from '@repo/testing/web';
 import { UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SongCard } from './SongCard';
 
 function getDefaultProps() {
@@ -70,7 +72,7 @@ describe('SongCard', () => {
     });
 
     it('renders track number and play icon structure', () => {
-      const { container } = customRender(<SongCard {...getDefaultProps()} />);
+      const { container } = customRender(<SongCard {...getDefaultProps()} onClick={vi.fn()} />);
 
       const trackNum = screen.getByText('1');
       expect(trackNum).toHaveClass('group-hover:hidden');
@@ -154,24 +156,60 @@ describe('SongCard', () => {
   });
 
   describe('active and playing', () => {
-    it('applies active styles when isActive', () => {
+    afterEach(() => {
+      usePlayerStore.setState({ currentTrack: null, isPlaying: false });
+    });
+
+    it('marks the row when isActive but paused', () => {
       customRender(<SongCard {...getDefaultProps()} isActive />);
 
-      const titleElement = screen.getByText('Test Song');
-      expect(titleElement).toHaveClass('text-green-500');
-
-      const trackNum = screen.getByText('1');
-      expect(trackNum).toHaveClass('hidden');
+      expect(screen.getByText('Test Song')).toHaveClass('text-primary');
+      expect(screen.getByText('Paused')).toBeInTheDocument();
+      expect(screen.queryByText('1')).not.toBeInTheDocument();
 
       const container = screen.getByText('Test Song').closest('.group');
       expect(container).toHaveClass('bg-foreground/10');
+      expect(container).toHaveAttribute('aria-current', 'true');
     });
 
-    it('renders music bars when isActive and isPlaying', () => {
-      const { container } = customRender(<SongCard {...getDefaultProps()} isActive isPlaying />);
+    it('announces playback when isActive and isPlaying', () => {
+      customRender(<SongCard {...getDefaultProps()} isActive isPlaying />);
 
       expect(screen.queryByText('1')).not.toBeInTheDocument();
-      expect(container.querySelector('.animate-music-bar-1')).toBeInTheDocument();
+      expect(screen.getByTestId('playing-indicator')).toHaveAttribute('data-playing', 'true');
+      expect(screen.getByText('Now playing')).toBeInTheDocument();
+    });
+
+    it('marks itself when the player has its track loaded', () => {
+      usePlayerStore.setState({
+        currentTrack: { id: 'test-song-id' } as PlaybackTrack,
+        isPlaying: true,
+      });
+
+      customRender(<SongCard {...getDefaultProps()} />);
+
+      expect(screen.getByText('Now playing')).toBeInTheDocument();
+    });
+
+    it('stays unmarked when another track is loaded', () => {
+      usePlayerStore.setState({
+        currentTrack: { id: 'other-song' } as PlaybackTrack,
+        isPlaying: true,
+      });
+
+      customRender(<SongCard {...getDefaultProps()} />);
+
+      expect(screen.queryByTestId('playing-indicator')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('static rows', () => {
+    it('does not look clickable without a click handler', () => {
+      customRender(<SongCard {...getDefaultProps()} />);
+
+      const row = screen.getByText('Test Song').closest('.group');
+      expect(row).not.toHaveClass('cursor-pointer');
+      expect(row).not.toHaveAttribute('role', 'button');
     });
   });
 

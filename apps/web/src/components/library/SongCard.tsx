@@ -4,7 +4,9 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
+import { PlayingIndicator } from '@/components/library/PlayingIndicator';
 import { TrackAudioStatusIcon } from '@/components/library/TrackAudioStatusIcon';
+import { useCurrentTrack } from '@/hooks/useCurrentTrack';
 import { UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';
 import { cn } from '@/lib/utils';
 import { PencilIcon, PlayIcon, QueueIcon, TrashIcon } from '@phosphor-icons/react';
@@ -19,6 +21,7 @@ interface SongCardProps {
   artists?: Pick<ZodArtist, 'id' | 'name'>[];
   duration: number;
   explicit?: boolean;
+  /** Overrides the player state; by default the row marks itself when its track is loaded. */
   isActive?: boolean;
   isPlaying?: boolean;
   isProcessing?: boolean;
@@ -41,8 +44,8 @@ export function SongCard({
   artists,
   duration,
   explicit,
-  isActive,
-  isPlaying,
+  isActive: isActiveProp,
+  isPlaying: isPlayingProp,
   isProcessing,
   isFailed,
   onClick,
@@ -53,89 +56,97 @@ export function SongCard({
   extraMenu,
   artworkUrl,
 }: SongCardProps) {
+  const player = useCurrentTrack();
+  const isActive = isActiveProp ?? player.currentTrackId === id;
+  const isPlaying = isPlayingProp ?? (isActive && player.isPlaying);
   const isDisabled = isProcessing || isFailed;
+  /** Rows without a click handler (e.g. while editing a playlist) do not look clickable. */
+  const isPlayable = !isDisabled && Boolean(onClick);
+  const hasMenu = Boolean(onEdit || onDelete || onAddToQueue || onPlayNext || extraMenu);
   const resolvedArtworkUrl = artworkUrl != null && artworkUrl !== '' ? artworkUrl : undefined;
+
+  const row = (
+    <div
+      className={cn(
+        'group grid grid-cols-[3rem_1fr_auto] gap-4 items-center px-4 py-3 rounded-xl transition-all active:scale-[1]',
+        isDisabled && 'opacity-60 cursor-not-allowed',
+        isPlayable && 'hover:bg-surface/40 cursor-pointer hover:scale-101',
+        isActive ? 'bg-foreground/10' : '',
+        clickableFocusClass,
+      )}
+      aria-current={isActive ? 'true' : undefined}
+      {...(isPlayable && onClick ? clickableProps(onClick) : {})}
+    >
+      <div className="text-center text-sm font-bold text-muted-foreground/85 group-hover:text-primary transition-colors flex justify-center items-center">
+        {isProcessing || isFailed ? (
+          <TrackAudioStatusIcon
+            isProcessing={isProcessing}
+            isFailed={isFailed}
+            iconClassName="mx-auto"
+          />
+        ) : isActive && isPlaying ? (
+          <PlayingIndicator isPlaying />
+        ) : isActive ? (
+          <>
+            <span className={cn(isPlayable && 'group-hover:hidden')}>
+              <PlayingIndicator isPlaying={false} />
+            </span>
+            {isPlayable ? (
+              <PlayIcon className="hidden group-hover:block mx-auto" weight="fill" size={16} />
+            ) : null}
+          </>
+        ) : isPlayable ? (
+          <>
+            <span className="group-hover:hidden">{trackNumber}</span>
+            <PlayIcon className="hidden group-hover:block mx-auto" weight="fill" size={16} />
+          </>
+        ) : (
+          <span>{trackNumber}</span>
+        )}
+      </div>
+
+      <div className="min-w-0 flex items-center gap-3">
+        {resolvedArtworkUrl ? (
+          <img
+            src={resolvedArtworkUrl}
+            alt=""
+            aria-hidden
+            className="size-10 shrink-0 rounded-md object-cover bg-muted ring-1 ring-foreground/10"
+          />
+        ) : null}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <div
+              className={cn(
+                'font-bold truncate text-base',
+                isActive ? 'text-primary' : 'text-foreground/90 group-hover:text-foreground',
+              )}
+            >
+              {title}
+            </div>
+            {explicit && (
+              <span className="flex items-center justify-center size-3.5 bg-muted-foreground text-[10px] font-bold text-background rounded-[2px] shrink-0 translate-y-px">
+                E
+              </span>
+            )}
+          </div>
+          <div className="text-xs font-medium text-muted-foreground/85 group-hover:text-muted-foreground">
+            {artists?.length ? artists.map((a) => a.name).join(', ') : UNKNOWN_ARTIST_LABEL}
+          </div>
+        </div>
+      </div>
+
+      <div className="text-sm font-bold text-muted-foreground/85 tabular-nums group-hover:text-foreground/80">
+        {formatDuration(duration)}
+      </div>
+    </div>
+  );
+
+  if (!hasMenu) return row;
 
   return (
     <ContextMenu>
-      <ContextMenuTrigger>
-        <div
-          className={cn(
-            'group grid grid-cols-[3rem_1fr_auto] gap-4 items-center px-4 py-3 rounded-xl transition-all active:scale-[1]',
-            isDisabled
-              ? 'opacity-60 cursor-not-allowed'
-              : 'hover:bg-surface/40 cursor-pointer hover:scale-101',
-            isActive ? 'bg-foreground/10' : '',
-            clickableFocusClass,
-          )}
-          {...(isDisabled || !onClick ? {} : clickableProps(onClick))}
-        >
-          <div className="text-center text-sm font-bold text-muted-foreground/85 group-hover:text-primary transition-colors flex justify-center items-center">
-            {isProcessing || isFailed ? (
-              <TrackAudioStatusIcon
-                isProcessing={isProcessing}
-                isFailed={isFailed}
-                iconClassName="mx-auto"
-              />
-            ) : isActive && isPlaying ? (
-              <div className="flex items-end gap-0.5 h-3">
-                <div className="w-1 h-3 bg-green-500 animate-music-bar-1" />
-                <div className="w-1 h-2 bg-green-500 animate-music-bar-2" />
-                <div className="w-1 h-3 bg-green-500 animate-music-bar-3" />
-              </div>
-            ) : (
-              <>
-                <span className={cn('group-hover:hidden', isActive && !isPlaying ? 'hidden' : '')}>
-                  {trackNumber}
-                </span>
-                <PlayIcon
-                  className={cn(
-                    'hidden group-hover:block mx-auto',
-                    isActive && !isPlaying ? 'block' : '',
-                  )}
-                  weight="fill"
-                  size={16}
-                />
-              </>
-            )}
-          </div>
-
-          <div className="min-w-0 flex items-center gap-3">
-            {resolvedArtworkUrl ? (
-              <img
-                src={resolvedArtworkUrl}
-                alt=""
-                aria-hidden
-                className="size-10 shrink-0 rounded-md object-cover bg-muted ring-1 ring-foreground/10"
-              />
-            ) : null}
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <div
-                  className={cn(
-                    'font-bold truncate text-base',
-                    isActive ? 'text-green-500' : 'text-foreground/90 group-hover:text-foreground',
-                  )}
-                >
-                  {title}
-                </div>
-                {explicit && (
-                  <span className="flex items-center justify-center size-3.5 bg-muted-foreground text-[10px] font-bold text-background rounded-[2px] shrink-0 translate-y-px">
-                    E
-                  </span>
-                )}
-              </div>
-              <div className="text-xs font-medium text-muted-foreground/85 group-hover:text-muted-foreground">
-                {artists?.length ? artists.map((a) => a.name).join(', ') : UNKNOWN_ARTIST_LABEL}
-              </div>
-            </div>
-          </div>
-
-          <div className="text-sm font-bold text-muted-foreground/85 tabular-nums group-hover:text-foreground/80">
-            {formatDuration(duration)}
-          </div>
-        </div>
-      </ContextMenuTrigger>
+      <ContextMenuTrigger>{row}</ContextMenuTrigger>
       <ContextMenuContent className="w-48">
         {onEdit ? (
           <ContextMenuItem onClick={() => onEdit(id)} className="gap-2">

@@ -14,6 +14,7 @@ export class LibraryArtistsPage {
   readonly createArtistCancelButton: Locator;
 
   // Artist detail page
+  readonly artistDetailName: Locator;
   readonly playButton: Locator;
   readonly shuffleButton: Locator;
   readonly moreOptionsButton: Locator;
@@ -45,14 +46,12 @@ export class LibraryArtistsPage {
     this.createArtistCancelButton = page.getByRole("link", { name: "Cancel" });
 
     // Artist detail
-    this.shuffleButton = page.getByRole("button", {
-      name: "Shuffle",
-      exact: true,
-    });
-    // Scoped to the artist action row: the player bar has its own "Play" button
-    this.playButton = this.shuffleButton
-      .locator("..")
-      .getByRole("button", { name: "Play", exact: true });
+    this.artistDetailName = page
+      .getByTestId("detail-header")
+      .getByRole("heading", { level: 2 });
+    const detailActions = page.getByTestId("detail-actions");
+    this.playButton = detailActions.getByRole("button", { name: "Play" });
+    this.shuffleButton = detailActions.getByRole("button", { name: "Shuffle" });
     // The menu trigger in detail page
     this.moreOptionsButton = page.getByRole("button", { name: "More options" });
 
@@ -135,11 +134,7 @@ export class LibraryArtistsPage {
   }
 
   async expectArtistDetailPage(name: string) {
-    // The sub header repeats the name, so look for the page's own heading
-    const heading = this.page
-      .getByRole("heading", { level: 2, name, exact: true })
-      .and(this.page.locator(":not([data-testid='sub-header-title'])"));
-    await expect(heading).toBeVisible({ timeout: 10000 });
+    await expect(this.artistDetailName).toHaveText(name, { timeout: 10000 });
   }
 
   async openMoreOptionsMenu() {
