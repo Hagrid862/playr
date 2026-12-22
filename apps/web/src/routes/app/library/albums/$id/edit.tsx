@@ -37,6 +37,7 @@ function EditAlbumComponent() {
     sendCover,
     setTracks: setTracksImport,
     fail: failImport,
+    redirectIfStillHere,
   } = useImportStatus();
 
   const { data: albumResponse, isLoading: isLoadingAlbum } = useLibraryAlbum(id);
@@ -129,7 +130,7 @@ function EditAlbumComponent() {
         }
 
         toast.success('Album saved');
-        navigate({ to: '/app/library/albums/$id', params: { id } });
+        redirectIfStillHere(() => navigate({ to: '/app/library/albums/$id', params: { id } }));
       } catch (error) {
         console.error('Failed to update album:', error);
         failImport();
@@ -155,6 +156,7 @@ function EditAlbumComponent() {
       sendCover,
       setTracksImport,
       failImport,
+      redirectIfStillHere,
     ],
   );
 

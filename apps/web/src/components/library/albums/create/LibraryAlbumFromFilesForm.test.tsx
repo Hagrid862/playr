@@ -416,6 +416,29 @@ describe('LibraryAlbumFromFilesForm', () => {
     });
   });
 
+  it('does not pull the user back to the album after they left during the upload', async () => {
+    const user = userEvent.setup();
+    let finishUpload: () => void = () => {};
+    bulkTracksMock.mockReturnValue(new Promise<void>((resolve) => (finishUpload = resolve)));
+    const view = renderForm({ cancelTo: '/back' });
+
+    const audioInput = document.querySelector('input[accept="audio/*"]') as HTMLInputElement;
+    await user.upload(audioInput, new File(['x'], 'song.mp3', { type: 'audio/mp3' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText(/album title/i)).toHaveValue('From Meta');
+    });
+    await user.click(screen.getByLabelText(/^artists$/i));
+    await user.click(await screen.findByRole('option', { name: /^Alpha$/i }));
+    await user.click(screen.getByRole('button', { name: /^create album/i }));
+    await waitFor(() => expect(bulkTracksMock).toHaveBeenCalled());
+
+    view.unmount();
+    finishUpload();
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
   it('keeps going with the tracks when the cover upload fails', async () => {
     const user = userEvent.setup();
     uploadCoverMock.mockRejectedValue(new Error('storage down'));

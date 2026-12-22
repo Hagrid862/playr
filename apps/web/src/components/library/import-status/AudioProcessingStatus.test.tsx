@@ -26,6 +26,14 @@ describe('AudioProcessingStatus', () => {
     );
   });
 
+  it('speaks of several failed tracks in the plural', () => {
+    customRender(<AudioProcessingStatus tracks={[track('failed'), track('failed')]} />);
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      "2 tracks couldn't be processed. Delete the failed tracks and add the files again.",
+    );
+  });
+
   it('renders nothing when every track is ready', () => {
     customRender(<AudioProcessingStatus tracks={[track('complete')]} />);
 

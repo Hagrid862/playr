@@ -111,6 +111,18 @@ describe('useImportStatus', () => {
     expect(guard().shouldBlockFn()).toBe(false);
   });
 
+  it('redirects after an import only while the page is still open', () => {
+    const { result, unmount } = renderHook(() => useImportStatus());
+    const redirect = vi.fn();
+
+    result.current.redirectIfStillHere(redirect);
+    expect(redirect).toHaveBeenCalledOnce();
+
+    unmount();
+    result.current.redirectIfStillHere(redirect);
+    expect(redirect).toHaveBeenCalledOnce();
+  });
+
   it('stops guarding as soon as the import ends, before the next render', () => {
     const { result } = renderHook(() => useImportStatus());
 

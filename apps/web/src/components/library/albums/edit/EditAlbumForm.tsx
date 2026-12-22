@@ -353,9 +353,9 @@ export function EditAlbumForm({
             />
           )}
 
-          <div className="flex w-full min-w-0 flex-col gap-6 lg:min-h-0 lg:flex-1 lg:flex-row lg:items-stretch lg:gap-8 xl:gap-12 2xl:gap-16 overflow-visible">
-            <aside className="flex w-full shrink-0 flex-col overflow-visible lg:max-h-full lg:min-h-0 lg:w-[min(100%,24rem)] lg:overscroll-contain lg:px-3 xl:w-[min(100%,28rem)] 2xl:w-[30rem]">
-              <div className="flex flex-col gap-6 overflow-visible lg:max-h-full lg:min-h-0 lg:flex-1">
+          <div className="flex w-full min-w-0 flex-col gap-6 lg:min-h-0 lg:flex-1 lg:flex-row lg:items-stretch lg:gap-8 lg:overflow-hidden xl:gap-12 2xl:gap-16">
+            <aside className="flex w-full shrink-0 flex-col overflow-visible lg:max-h-full lg:min-h-0 lg:w-[min(100%,24rem)] lg:overflow-y-auto lg:overscroll-contain lg:px-3 xl:w-[min(100%,28rem)] 2xl:w-[30rem]">
+              <div className="flex flex-col gap-6">
                 <div className="flex shrink-0 flex-col gap-6">
                   <h3 className="heading-group">Album details</h3>
                   <EditAlbumHero
@@ -368,7 +368,7 @@ export function EditAlbumForm({
                   />
                 </div>
 
-                <div className="min-h-0 flex-1 space-y-6 lg:overflow-y-auto lg:pr-1">
+                <div className="space-y-6">
                   <EditAlbumMetadata
                     form={form}
                     artists={artists}

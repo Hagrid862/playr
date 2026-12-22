@@ -74,7 +74,9 @@ export function DetailHeader({
               </Fragment>
             ))}
           </div>
-          <h2 className="heading-page mb-1 max-w-2xl truncate text-foreground">{title}</h2>
+          <h2 className="heading-page mb-1 line-clamp-2 max-w-2xl break-words text-foreground">
+            {title}
+          </h2>
           {subtitle ? (
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 text-sm font-medium text-muted-foreground">
               {subtitle}

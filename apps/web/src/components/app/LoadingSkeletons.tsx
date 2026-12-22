@@ -53,6 +53,25 @@ export function CardGridSkeleton({
   );
 }
 
+/** Placeholder for plain lists of links, e.g. genres on phones. */
+export function ListSkeleton({
+  label,
+  count = 8,
+  className,
+}: {
+  label: string;
+  count?: number;
+  className?: string;
+}) {
+  return (
+    <LoadingRegion label={label} className={cn('flex w-full flex-col gap-1', className)}>
+      {Array.from({ length: count }, (_, i) => (
+        <Skeleton key={i} className="h-11 w-full rounded-lg" />
+      ))}
+    </LoadingRegion>
+  );
+}
+
 /** Placeholder for album, artist and playlist pages: cover, title and a track list. */
 export function DetailPageSkeleton({ label }: { label: string }) {
   return (

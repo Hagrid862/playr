@@ -2,7 +2,7 @@ import type { BulkUploadProgress } from '@/hooks/api/library-tracks/requests/bul
 import { getSessionSignal } from '@/lib/session-boundary';
 import { getStorageQuotaExceededDetails } from '@/lib/storage-quota-error';
 import { useBlocker } from '@tanstack/react-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 /** `skipped`: chosen, but the import stopped before it was sent. */
@@ -20,7 +20,8 @@ export interface ImportStatus {
   tracks: TracksImportState;
 }
 
-export const LEAVE_DURING_IMPORT_MESSAGE = 'An upload is still running. Leave this page anyway?';
+export const LEAVE_DURING_IMPORT_MESSAGE =
+  'An upload is still running and will continue in the background. Leave this page?';
 
 /** Something is still to be sent, so leaving the page would lose it. */
 function isInProgress(status: ImportStatus | null): boolean {
@@ -48,6 +49,18 @@ export function useImportStatus() {
   const update = useCallback((next: (prev: ImportStatus | null) => ImportStatus | null) => {
     statusRef.current = next(statusRef.current);
     setStatus(statusRef.current);
+  }, []);
+
+  // The upload outlives the page, so what follows it must not pull the user back.
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+  const redirectIfStillHere = useCallback((redirect: () => void) => {
+    if (isMountedRef.current) redirect();
   }, []);
 
   useBlocker({
@@ -139,5 +152,5 @@ export function useImportStatus() {
     });
   }, [update]);
 
-  return { status, start, setCover, sendCover, setTracks, fail };
+  return { status, start, setCover, sendCover, setTracks, fail, redirectIfStillHere };
 }

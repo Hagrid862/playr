@@ -58,7 +58,13 @@ function AddContentPage() {
 
 function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
   const navigate = useNavigate();
-  const { run: runImport, report, status: importStatus, isImporting } = useAlbumImport();
+  const {
+    run: runImport,
+    report,
+    status: importStatus,
+    redirectIfStillHere,
+    isImporting,
+  } = useAlbumImport();
 
   const { data: genresResponse, isLoading: isLoadingGenres } = useLibraryGenres({
     page: 1,
@@ -108,7 +114,9 @@ function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
         ? `Uploaded ${count} track${count !== 1 ? 's' : ''} and updated album cover`
         : `Successfully uploaded ${count} track${count !== 1 ? 's' : ''}`,
     );
-    navigate({ to: '/app/library/albums/$id', params: { id: album.id } });
+    redirectIfStillHere(() =>
+      navigate({ to: '/app/library/albums/$id', params: { id: album.id } }),
+    );
   };
 
   const {

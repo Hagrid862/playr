@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { useLibraryGenresInfinite } from '@/hooks/api/library-genres/useLibraryGenresInfinite';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { CaretRightIcon, MusicNotesIcon } from '@phosphor-icons/react';
-import { CardGridSkeleton } from '@/components/app/LoadingSkeletons';
+import { CardGridSkeleton, ListSkeleton } from '@/components/app/LoadingSkeletons';
 import { EmptyState } from '@/components/app/EmptyState';
 
 export const Route = createFileRoute('/app/library/genres/')({
@@ -16,7 +16,14 @@ function RouteComponent() {
   const genres = data?.pages.flatMap((page) => page.data?.items ?? []) ?? [];
 
   if (isPending) {
-    return <CardGridSkeleton label="Fetching your genres..." />;
+    return (
+      <>
+        <ListSkeleton label="Fetching your genres..." className="md:hidden" />
+        <div className="hidden md:block">
+          <CardGridSkeleton label="Fetching your genres..." />
+        </div>
+      </>
+    );
   }
 
   if (isError) {

@@ -32,7 +32,11 @@ export function AudioProcessingStatus({ tracks }: { tracks: Pick<ZodTrack, 'audi
         <p className="text-xs text-muted-foreground">
           {processing > 0
             ? `${ready} of ${total} tracks ready${failed > 0 ? `. ${failedText}.` : ''}`
-            : `${failedText}. Delete the failed track and add the file again.`}
+            : `${failedText}. ${
+                failed === 1
+                  ? 'Delete the failed track and add the file again.'
+                  : 'Delete the failed tracks and add the files again.'
+              }`}
         </p>
       </div>
     </div>

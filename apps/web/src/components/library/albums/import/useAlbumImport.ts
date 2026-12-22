@@ -48,7 +48,7 @@ export function useAlbumImport() {
   const coverSavedRef = useRef(false);
   const [report, setReport] = useState<AlbumImportReport | null>(null);
   const [isImporting, setIsImporting] = useState(false);
-  const { status, start, setCover, setTracks, fail } = useImportStatus();
+  const { status, start, setCover, setTracks, fail, redirectIfStillHere } = useImportStatus();
 
   /** Resolves to `null` when everything is saved. */
   const run = async (request: AlbumImportRequest): Promise<AlbumImportReport | null> => {
@@ -124,6 +124,7 @@ export function useAlbumImport() {
     run,
     report,
     status,
+    redirectIfStillHere,
     isUploadingTracks,
     isUploadingCover,
     isImporting: isImporting || isUploadingTracks || isUploadingCover,

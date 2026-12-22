@@ -66,6 +66,7 @@ export function LibraryAlbumFromFilesForm({
     run: runImport,
     report,
     status: importStatus,
+    redirectIfStillHere,
     isImporting,
     isUploadingCover,
     isUploadingTracks,
@@ -283,9 +284,11 @@ export function LibraryAlbumFromFilesForm({
       );
       setPendingArtists([]);
       setPendingGenres([]);
-      navigate({ to: '/app/library/albums/$id', params: { id: request.album.id } });
+      redirectIfStillHere(() =>
+        navigate({ to: '/app/library/albums/$id', params: { id: request.album.id } }),
+      );
     },
-    [runImport, navigate, setPendingArtists],
+    [runImport, navigate, setPendingArtists, redirectIfStillHere],
   );
 
   const handleSubmit = useCallback(
@@ -426,8 +429,8 @@ export function LibraryAlbumFromFilesForm({
         onSubmit={handleSubmit}
         className="flex w-full min-w-0 flex-col gap-6 lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-visible"
       >
-        <div className="flex w-full min-w-0 flex-col gap-6 lg:min-h-0 lg:flex-1 lg:flex-row lg:items-stretch lg:gap-8 xl:gap-12 2xl:gap-16 overflow-visible">
-          <aside className="flex w-full shrink-0 flex-col overflow-visible lg:max-h-full lg:min-h-0 lg:w-[min(100%,24rem)] lg:overscroll-contain lg:px-3 xl:w-[min(100%,28rem)] 2xl:w-[30rem]">
+        <div className="flex w-full min-w-0 flex-col gap-6 lg:min-h-0 lg:flex-1 lg:flex-row lg:items-stretch lg:gap-8 lg:overflow-hidden xl:gap-12 2xl:gap-16">
+          <aside className="flex w-full shrink-0 flex-col overflow-visible lg:max-h-full lg:min-h-0 lg:w-[min(100%,24rem)] lg:overflow-y-auto lg:overscroll-contain lg:px-3 xl:w-[min(100%,28rem)] 2xl:w-[30rem]">
             <LibraryAlbumMetadataSection
               formData={formData}
               artists={artists}
