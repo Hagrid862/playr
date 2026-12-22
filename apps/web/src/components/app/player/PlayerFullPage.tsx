@@ -165,7 +165,7 @@ export function PlayerFullPage() {
                 className={cn(
                   'shrink-0 rounded-full h-[clamp(2.5rem,5vw,3rem)] w-[clamp(2.5rem,5vw,3rem)]',
                   isFavorited
-                    ? 'text-emerald-400 hover:text-emerald-300'
+                    ? 'text-emerald-700 dark:text-emerald-400 hover:text-emerald-300'
                     : 'text-foreground/40 hover:text-foreground',
                 )}
                 onClick={handleFavorite}
@@ -211,7 +211,9 @@ export function PlayerFullPage() {
               aria-label="Toggle Shuffle"
               className={cn(
                 'rounded-full bg-transparent active:scale-95 transition-transform h-[clamp(2.5rem,5vw,3rem)] w-[clamp(2.5rem,5vw,3rem)]',
-                isShuffled ? 'text-emerald-400' : 'text-foreground/40 hover:text-foreground',
+                isShuffled
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-foreground/40 hover:text-foreground',
               )}
               onClick={toggleShuffle}
             >
@@ -266,7 +268,9 @@ export function PlayerFullPage() {
               aria-label={repeatMode === 'one' ? 'Repeat Once' : 'Toggle Repeat'}
               className={cn(
                 'rounded-full bg-transparent active:scale-95 transition-transform h-[clamp(2.5rem,5vw,3rem)] w-[clamp(2.5rem,5vw,3rem)]',
-                isRepeatEnabled ? 'text-emerald-400' : 'text-foreground/40 hover:text-foreground',
+                isRepeatEnabled
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-foreground/40 hover:text-foreground',
               )}
               onClick={toggleRepeatMode}
             >

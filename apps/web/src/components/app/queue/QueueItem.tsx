@@ -140,7 +140,8 @@ export function QueueItem({ track, onPlay, onRemove, isDragActive = false }: Que
         size="icon"
         className={cn(
           'h-8 w-8 text-foreground/20 transition-all opacity-0 focus-visible:opacity-100',
-          !hoverDisabled && 'group-hover:opacity-100 hover:text-red-400 hover:bg-red-400/10',
+          !hoverDisabled &&
+            'group-hover:opacity-100 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-400/10',
         )}
         onClick={(e) => onRemove(track.queueId, e)}
       >

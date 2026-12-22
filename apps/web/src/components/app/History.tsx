@@ -188,7 +188,7 @@ export function History({ isVisible, onBack }: HistoryProps) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-foreground/50 hover:text-rose-400 hover:bg-foreground/5 text-xs gap-1.5 px-2.5 h-8 font-medium transition-colors"
+                  className="text-foreground/50 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-foreground/5 text-xs gap-1.5 px-2.5 h-8 font-medium transition-colors"
                   disabled={isClearing}
                 >
                   <TrashIcon size={16} />
@@ -218,7 +218,7 @@ export function History({ isVisible, onBack }: HistoryProps) {
                   <Button
                     variant="destructive"
                     size="sm"
-                    className="bg-rose-600 hover:bg-rose-500 text-foreground text-xs px-3 h-8 font-medium transition-colors"
+                    className="bg-rose-600 hover:bg-rose-500 text-on-media text-xs px-3 h-8 font-medium transition-colors"
                     onClick={() => {
                       clearHistory();
                       setIsClearPopoverOpen(false);

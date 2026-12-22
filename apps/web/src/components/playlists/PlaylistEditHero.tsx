@@ -132,7 +132,7 @@ export function PlaylistEditHero() {
               type="button"
               variant="ghost"
               size="sm"
-              className="mt-2 h-8 gap-1.5 px-2 text-xs text-muted-foreground hover:text-red-400"
+              className="mt-2 h-8 gap-1.5 px-2 text-xs text-muted-foreground hover:text-red-700 dark:hover:text-red-400"
               onClick={scheduleRemoveCover}
             >
               <TrashIcon size={14} />

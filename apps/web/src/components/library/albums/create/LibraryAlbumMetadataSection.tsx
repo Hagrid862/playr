@@ -260,7 +260,7 @@ export function LibraryAlbumMetadataSection({
                 onClick={() => {
                   onRemoveCover();
                 }}
-                className="gap-1 text-xs text-muted-foreground hover:text-red-400"
+                className="gap-1 text-xs text-muted-foreground hover:text-red-700 dark:hover:text-red-400"
               >
                 <TrashIcon size={12} />
                 Remove

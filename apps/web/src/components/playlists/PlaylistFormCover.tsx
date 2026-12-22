@@ -149,7 +149,7 @@ export function PlaylistFormCover({
                 size="sm"
                 disabled={disabled}
                 onClick={onScheduleRemoveSavedCover}
-                className="h-8 gap-1.5 px-2 text-xs text-muted-foreground hover:text-red-400"
+                className="h-8 gap-1.5 px-2 text-xs text-muted-foreground hover:text-red-700 dark:hover:text-red-400"
               >
                 <TrashIcon size={14} />
                 Remove cover

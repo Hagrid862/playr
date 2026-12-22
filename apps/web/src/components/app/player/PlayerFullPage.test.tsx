@@ -539,7 +539,7 @@ describe('PlayerFullPage', () => {
 
       customRender(<PlayerFullPage />);
       const shuffleBtn = screen.getByRole('button', { name: 'Toggle Shuffle' });
-      expect(shuffleBtn.className).toContain('text-emerald-400');
+      expect(shuffleBtn.className).toContain('text-emerald-700');
     });
 
     it('shows emerald color for active repeat', () => {
@@ -553,7 +553,7 @@ describe('PlayerFullPage', () => {
 
       customRender(<PlayerFullPage />);
       const repeatBtn = screen.getByRole('button', { name: 'Toggle Repeat' });
-      expect(repeatBtn.className).toContain('text-emerald-400');
+      expect(repeatBtn.className).toContain('text-emerald-700');
     });
 
     it('shows emerald color for favorited track', () => {
@@ -567,7 +567,7 @@ describe('PlayerFullPage', () => {
 
       customRender(<PlayerFullPage />);
       const favBtn = screen.getByRole('button', { name: 'Favorite' });
-      expect(favBtn.className).toContain('text-emerald-400');
+      expect(favBtn.className).toContain('text-emerald-700');
     });
 
     it('highlights lyrics button when lyrics sidebar is open', () => {

@@ -94,7 +94,7 @@ export function PlayerActions() {
                   checked={quality === StreamAudioQuality.lossless}
                   onCheckedChange={() => setQuality(StreamAudioQuality.lossless)}
                   disabled={!hasLossless}
-                  className="text-amber-400 focus:text-amber-500 focus:bg-amber-500/10 data-disabled:opacity-50"
+                  className="text-amber-700 dark:text-amber-400 focus:text-amber-500 focus:bg-amber-500/10 data-disabled:opacity-50"
                 >
                   <div className="flex items-center gap-2">
                     Lossless
@@ -145,7 +145,7 @@ export function PlayerActions() {
         className={cn(
           'active:scale-95 h-9 w-9',
           playbackFavorited === 'favorited'
-            ? 'text-emerald-400 hover:text-emerald-300'
+            ? 'text-emerald-700 dark:text-emerald-400 hover:text-emerald-300'
             : 'text-foreground/40 hover:text-foreground',
         )}
         onClick={async () => {

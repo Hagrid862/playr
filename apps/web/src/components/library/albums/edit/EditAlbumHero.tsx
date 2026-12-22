@@ -67,7 +67,7 @@ export function EditAlbumHero({
             size="sm"
             type="button"
             onClick={onRemoveCover}
-            className="text-xs text-muted-foreground hover:text-red-400 gap-1"
+            className="text-xs text-muted-foreground hover:text-red-700 dark:hover:text-red-400 gap-1"
           >
             <TrashIcon size={12} />
             Remove

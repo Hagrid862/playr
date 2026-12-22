@@ -102,7 +102,9 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
               aria-label="Toggle Shuffle"
               className={cn(
                 'active:scale-95 shrink-0 h-7 w-7 rounded-full bg-transparent',
-                isShuffled ? 'text-emerald-400' : 'text-foreground/40 hover:text-foreground',
+                isShuffled
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-foreground/40 hover:text-foreground',
               )}
               onClick={(e) => {
                 e.stopPropagation();
@@ -116,7 +118,9 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
               aria-label={repeatMode === 'one' ? 'Repeat Once' : 'Toggle Repeat'}
               className={cn(
                 'active:scale-95 shrink-0 h-7 w-7 rounded-full bg-transparent',
-                isRepeatEnabled ? 'text-emerald-400' : 'text-foreground/40 hover:text-foreground',
+                isRepeatEnabled
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-foreground/40 hover:text-foreground',
               )}
               onClick={(e) => {
                 e.stopPropagation();
@@ -137,7 +141,7 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
           className={cn(
             'active:scale-95 shrink-0 h-8 w-8 rounded-full',
             isFavorited
-              ? 'text-emerald-400 hover:text-emerald-300'
+              ? 'text-emerald-700 dark:text-emerald-400 hover:text-emerald-300'
               : 'text-foreground/40 hover:text-foreground',
           )}
           onClick={(e) => {
