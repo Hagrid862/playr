@@ -17,6 +17,22 @@ async function tabTo(page: Page, target: Locator, maxPresses = 100) {
   throw new Error(`Not reachable with Tab in ${maxPresses} presses`);
 }
 
+/** The pause button only reflects app state, so also check the audio element is advancing. */
+async function expectAudioPlaying(page: Page) {
+  await expect
+    .poll(
+      () =>
+        page.locator("audio").evaluateAll((elements) =>
+          elements.some((element) => {
+            const audio = element as HTMLAudioElement;
+            return !audio.paused && audio.currentTime > 0;
+          }),
+        ),
+      { timeout: 60000 },
+    )
+    .toBe(true);
+}
+
 function songCard(page: Page, trackName: string): Locator {
   return page
     .locator("section")
@@ -95,6 +111,7 @@ test.describe("Home: from guest screen to first listen", () => {
           .getByLabel("Player Controls")
           .getByRole("button", { name: "Pause" }),
       ).toBeVisible();
+      await expectAudioPlaying(page);
     });
   });
 
@@ -126,6 +143,7 @@ test.describe("Home: from guest screen to first listen", () => {
         .filter({ visible: true })
         .first(),
     ).toBeVisible();
+    await expectAudioPlaying(page);
 
     await page.getByRole("link", { name: "View all songs" }).tap();
     await expect(page).toHaveURL(/\/app\/library\/songs/);

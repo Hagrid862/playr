@@ -1,7 +1,7 @@
 import { CardGridSkeleton } from '@/components/app/LoadingSkeletons';
 import { Button } from '@/components/ui/button';
 import { Link } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 
 export type HomeListPath =
   | '/app/playlists'
@@ -32,7 +32,18 @@ export function HomeSection({
   onRetry,
   children,
 }: HomeSectionProps) {
-  if (isEmpty && !isLoading && !isError) return null;
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [hasRetried, setHasRetried] = useState(false);
+
+  // After a retry the section stays even when empty, so the focused heading is not removed.
+  if (isEmpty && !isLoading && !isError && !hasRetried) return null;
+
+  const retry = () => {
+    // The button is replaced by the loading state; keep focus inside the section.
+    headingRef.current?.focus();
+    setHasRetried(true);
+    onRetry?.();
+  };
 
   const renderBody = () => {
     if (isLoading) {
@@ -48,11 +59,20 @@ export function HomeSection({
           className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4"
         >
           <p className="text-sm text-foreground">Couldn&apos;t load your {noun}.</p>
-          <Button variant="outline" onClick={onRetry} aria-label={`Try again to load ${noun}`}>
+          <Button
+            variant="outline"
+            className="min-h-11"
+            onClick={retry}
+            aria-label={`Try again to load ${noun}`}
+          >
             Try again
           </Button>
         </div>
       );
+    }
+
+    if (isEmpty) {
+      return <p className="text-sm text-muted-foreground">No {noun} yet.</p>;
     }
 
     return children;
@@ -61,7 +81,13 @@ export function HomeSection({
   return (
     <section className="px-4">
       <div className="mb-2 flex items-center justify-between gap-4">
-        <h2 className="heading-section text-foreground">{title}</h2>
+        <h2
+          ref={headingRef}
+          tabIndex={-1}
+          className="heading-section rounded-md text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {title}
+        </h2>
         {viewAllTo && (
           <Link
             to={viewAllTo}

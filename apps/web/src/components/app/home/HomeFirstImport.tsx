@@ -11,7 +11,7 @@ export function HomeFirstImport() {
       title="Import your first music"
       description="Add audio files to create an album. Titles and artwork are read from the files."
     >
-      <Button asChild size="lg">
+      <Button asChild size="lg" className="min-h-11">
         <Link to="/app/library/albums/create">Import music</Link>
       </Button>
     </HomeStatePanel>

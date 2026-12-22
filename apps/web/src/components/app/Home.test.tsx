@@ -82,8 +82,11 @@ const refetch = vi.fn();
 function mockList(hook: ListHook, state: 'loading' | 'error' | unknown[]) {
   vi.mocked(hook as typeof useLibraryTracks).mockReturnValue({
     data: Array.isArray(state) ? { data: { items: state } } : undefined,
-    isLoading: state === 'loading',
+    isPending: state === 'loading' || state === 'error' ? state === 'loading' : false,
+    isPaused: false,
     isError: state === 'error',
+    isFetching: state === 'loading',
+    isFetchedAfterMount: state !== 'loading',
     refetch,
   } as unknown as ReturnType<typeof useLibraryTracks>);
 }
@@ -91,6 +94,8 @@ function mockList(hook: ListHook, state: 'loading' | 'error' | unknown[]) {
 function mockLibrary(state: { data?: unknown; error?: Error; isPending?: boolean }) {
   vi.mocked(useLibrary).mockReturnValue({
     isPending: false,
+    isPaused: false,
+    error: null,
     isError: !!state.error,
     refetch,
     ...state,
@@ -120,7 +125,7 @@ describe('Home', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    player = { playTrack, togglePlay, currentTrack: null, isPlaying: false };
+    player = { playTrack, togglePlay, currentTrack: null, isPlaying: false, playbackVersion: 3 };
     auth = { user: { firstName: 'Test' }, isAuthenticated: true };
 
     vi.mocked(useAuthStore).mockImplementation((selector) => selector(auth as never));
@@ -199,6 +204,54 @@ describe('Home', () => {
     expect(screen.queryByRole('link', { name: /View all/ })).not.toBeInTheDocument();
   });
 
+  it('does not offer the import from a cached answer while it is being refetched', () => {
+    vi.mocked(useLibraryTracks).mockReturnValue({
+      data: { data: { items: [] } },
+      isPending: false,
+      isPaused: false,
+      isError: false,
+      isFetching: true,
+      isFetchedAfterMount: false,
+      refetch,
+    } as unknown as ReturnType<typeof useLibraryTracks>);
+    mockList(useLibraryPlaylists, [favorites]);
+    customRender(<Home />);
+
+    expect(screen.queryByText('Import your first music')).not.toBeInTheDocument();
+    expect(screen.queryByText('Favorite songs')).not.toBeInTheDocument();
+  });
+
+  it('keeps focus in the section after retrying it, even when it comes back empty', () => {
+    mockList(useLibraryTracks, [track]);
+    mockList(useLibraryAlbums, 'error');
+    const { rerender } = customRender(<Home />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again to load albums' }));
+    const heading = screen.getByRole('heading', { name: 'Your Albums' });
+    expect(heading).toHaveFocus();
+
+    mockList(useLibraryAlbums, 'loading');
+    rerender(<Home />);
+    expect(heading).toHaveFocus();
+
+    mockList(useLibraryAlbums, []);
+    rerender(<Home />);
+    expect(heading).toHaveFocus();
+    expect(screen.getByText('No albums yet.')).toBeInTheDocument();
+  });
+
+  it('moves focus to the greeting when the whole page is retried', () => {
+    mockList(useLibraryPlaylists, 'error');
+    mockList(useLibraryAlbums, 'error');
+    mockList(useLibraryArtists, 'error');
+    mockList(useLibraryTracks, 'error');
+    customRender(<Home />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+  });
+
   it('shows one page-level error with a retry when every list fails', () => {
     mockList(useLibraryPlaylists, 'error');
     mockList(useLibraryAlbums, 'error');
@@ -241,7 +294,8 @@ describe('Home', () => {
   it('keeps loaded cards when a background refetch fails', () => {
     vi.mocked(useLibraryTracks).mockReturnValue({
       data: { data: { items: [track] } },
-      isLoading: false,
+      isPending: false,
+      isPaused: false,
       isError: true,
       refetch,
     } as unknown as ReturnType<typeof useLibraryTracks>);
@@ -416,6 +470,31 @@ describe('Home', () => {
       rerender(<Home />);
 
       expect(screen.getByRole('button', { name: 'Pause Paused song' })).toBeInTheDocument();
+    });
+
+    it('waits for the server state, so it never offers to pause another device', () => {
+      // Reload: the track is restored from storage, playback state is not.
+      player.currentTrack = currentTrack;
+      player.playbackVersion = 0;
+      const { rerender } = customRender(<Home />);
+      expect(screen.queryByText('Continue listening')).not.toBeInTheDocument();
+
+      player.playbackVersion = 7;
+      player.isPlaying = true;
+      rerender(<Home />);
+
+      expect(screen.queryByText('Continue listening')).not.toBeInTheDocument();
+    });
+
+    it('appears once the server reports the restored track as paused', () => {
+      player.currentTrack = currentTrack;
+      player.playbackVersion = 0;
+      const { rerender } = customRender(<Home />);
+
+      player.playbackVersion = 7;
+      rerender(<Home />);
+
+      expect(screen.getByRole('button', { name: 'Resume Paused song' })).toBeInTheDocument();
     });
 
     it('does not appear when playback starts from Home', () => {

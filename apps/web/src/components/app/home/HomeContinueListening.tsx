@@ -4,20 +4,26 @@ import { MusicNotesIcon, PauseIcon, PlayIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 
 /**
- * Resume card for the track the player already holds (persisted or synced from the server).
+ * Resume card for the track the player already holds.
  *
- * Whether to show it is decided once, when a track first appears: only a paused one qualifies.
- * Starting or pausing music from Home therefore never inserts the card and shifts the grid under
- * the pointer, and the card stays (keeping focus) after Resume is pressed.
+ * Whether to show it is decided once per track session. A persisted track says nothing about
+ * playback (`isPlaying` is not stored), so it waits for the server state (`playbackVersion > 0`);
+ * otherwise "Pause" could appear and stop music playing on another device. Music already playing
+ * never qualifies. Starting or pausing music from Home therefore never inserts the card and shifts
+ * the grid under the pointer, and the card stays (keeping focus) after Resume is pressed.
  */
 export function HomeContinueListening() {
   const currentTrack = usePlayerStore((state) => state.currentTrack);
   const isPlaying = usePlayerStore((state) => state.isPlaying);
   const togglePlay = usePlayerStore((state) => state.togglePlay);
+  const playbackVersion = usePlayerStore((state) => state.playbackVersion);
   const [offered, setOffered] = useState<boolean | null>(null);
 
-  if (offered === null && currentTrack) {
-    setOffered(!isPlaying);
+  if (!currentTrack) {
+    if (offered !== null) setOffered(null);
+  } else if (offered === null) {
+    if (isPlaying) setOffered(false);
+    else if (playbackVersion > 0) setOffered(true);
   }
 
   if (!offered || !currentTrack) return null;
@@ -41,7 +47,12 @@ export function HomeContinueListening() {
             {currentTrack.artists.join(', ')}
           </p>
         </div>
-        <Button size="lg" onClick={togglePlay} aria-label={`${action} ${currentTrack.title}`}>
+        <Button
+          size="lg"
+          className="min-h-11"
+          onClick={togglePlay}
+          aria-label={`${action} ${currentTrack.title}`}
+        >
           {isPlaying ? <PauseIcon weight="fill" /> : <PlayIcon weight="fill" />}
           {action}
         </Button>

@@ -11,7 +11,7 @@ export function HomeLoadError({ onRetry }: { onRetry: () => void }) {
       title="Couldn't load your library"
       description="Something went wrong while fetching your music. Check your connection and try again."
     >
-      <Button size="lg" onClick={onRetry}>
+      <Button size="lg" className="min-h-11" onClick={onRetry}>
         Try again
       </Button>
     </HomeStatePanel>

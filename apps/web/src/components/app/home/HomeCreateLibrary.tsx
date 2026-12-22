@@ -6,7 +6,9 @@ import { HomeStatePanel } from './HomeStatePanel';
 
 /** First step for an account that has no library yet. */
 export function HomeCreateLibrary() {
-  const { mutate: createLibrary, isPending, isError } = useCreateLibrary();
+  const { mutate: createLibrary, isPending, isSuccess, isError } = useCreateLibrary();
+  // Stays busy until the refetched library replaces this panel.
+  const isCreating = isPending || isSuccess;
 
   return (
     <HomeStatePanel
@@ -14,8 +16,13 @@ export function HomeCreateLibrary() {
       title="Create your library"
       description="Your library holds your music and playlists. Create it to start importing."
     >
-      <Button size="lg" onClick={() => createLibrary({})} disabled={isPending}>
-        {isPending ? (
+      <Button
+        size="lg"
+        className="min-h-11"
+        onClick={() => createLibrary({})}
+        disabled={isCreating}
+      >
+        {isCreating ? (
           <>
             <Spinner className="size-4" />
             Creating library…

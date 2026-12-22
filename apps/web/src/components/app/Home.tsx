@@ -24,10 +24,14 @@ import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { cn } from '@/lib/utils';
 import { ApiError } from '@/lib/api-error';
+import { useRef, useState } from 'react';
 
 export function Home() {
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  // Where focus goes when a retry removes the button that was pressed.
+  const focusHeading = () => headingRef.current?.focus();
 
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -39,32 +43,53 @@ export function Home() {
   return (
     <div className="flex flex-col gap-8 pb-8">
       <header className="px-4 py-6">
-        <h1 className="heading-page text-foreground">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="heading-page rounded-md text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           {getGreeting()}, {user?.firstName ?? 'Guest'}
         </h1>
       </header>
 
       {/* Guests only see the greeting behind GuestOverlay; nothing is requested for them. */}
-      {isAuthenticated && <HomeContent />}
+      {isAuthenticated && <HomeContent focusHeading={focusHeading} />}
     </div>
   );
 }
 
-function HomeContent() {
+function HomeContent({ focusHeading }: { focusHeading: () => void }) {
   const library = useLibrary();
-  const isLibraryMissing =
-    !library.data && library.error instanceof ApiError && library.error.status === 404;
+  // Refetching a query that has no data (window focus, reconnect) clears its error and makes it
+  // pending again. The last settled error keeps the same screen, focus and messages meanwhile.
+  const [settledError, setSettledError] = useState<Error | null>(null);
+  if (!library.isPending && library.error !== settledError) setSettledError(library.error);
+  const error = library.isPending ? settledError : library.error;
 
   // Lists answer 412 without a library, so they are only requested once it is not known missing.
   const renderLibrary = () => {
-    if (library.isPending) {
+    if (library.isPending && !error) {
+      // Paused means offline: nothing will arrive until the connection is back.
+      if (library.isPaused) {
+        return (
+          <HomeLoadError
+            onRetry={() => {
+              focusHeading();
+              void library.refetch();
+            }}
+          />
+        );
+      }
       return <CardGridSkeleton label="Loading your library…" count={6} />;
     }
-    if (isLibraryMissing) return <HomeCreateLibrary />;
+    if (!library.data && error instanceof ApiError && error.status === 404) {
+      return <HomeCreateLibrary />;
+    }
     return (
       <HomeLibrary
+        focusHeading={focusHeading}
         onRetryLibrary={() => {
-          if (library.isError) void library.refetch();
+          if (error) void library.refetch();
         }}
       />
     );
@@ -79,7 +104,13 @@ function HomeContent() {
 }
 
 /** Section order: playlists, recently played, albums, recently added songs, artists. */
-function HomeLibrary({ onRetryLibrary }: { onRetryLibrary: () => void }) {
+function HomeLibrary({
+  onRetryLibrary,
+  focusHeading,
+}: {
+  onRetryLibrary: () => void;
+  focusHeading: () => void;
+}) {
   const navigate = useNavigate();
   const albumsQuery = useLibraryAlbums({ limit: 12 });
   const artistsQuery = useLibraryArtists(1, 12);
@@ -89,22 +120,26 @@ function HomeLibrary({ onRetryLibrary }: { onRetryLibrary: () => void }) {
   const { tracks: recentlyPlayed, isLoading: historyLoading } = useRecentlyPlayedTracks({
     enabled: hasUser,
   });
-  const { data: albumsData, isLoading: albumsLoading } = albumsQuery;
-  const { data: artistsData, isLoading: artistsLoading } = artistsQuery;
-  const { data: playlistsData, isLoading: playlistsLoading } = playlistsQuery;
-  const { data: tracksData, isLoading: tracksLoading } = tracksQuery;
+  const { data: albumsData } = albumsQuery;
+  const { data: artistsData } = artistsQuery;
+  const { data: playlistsData } = playlistsQuery;
+  const { data: tracksData } = tracksQuery;
 
   const playTrack = usePlayerStore((state) => state.playTrack);
   const playZodTrack = (track: ZodTrack) => playTrack(zodTrackToPlaybackTrack(track));
 
   const queries = [playlistsQuery, albumsQuery, tracksQuery, artistsQuery];
-  // A failed background refetch keeps showing what was already loaded.
-  const hasFailed = (query: (typeof queries)[number]) => query.isError && !query.data;
+  // A failed background refetch keeps showing what was already loaded. A paused query (offline)
+  // with nothing loaded counts as failed, otherwise its section would silently disappear.
+  const hasFailed = (query: (typeof queries)[number]) =>
+    !query.data && (query.isError || query.isPaused);
+  const isWaiting = (query: (typeof queries)[number]) => query.isPending && !hasFailed(query);
 
   if (queries.every(hasFailed)) {
     return (
       <HomeLoadError
         onRetry={() => {
+          focusHeading();
           onRetryLibrary();
           queries.forEach((query) => void query.refetch());
         }}
@@ -126,6 +161,9 @@ function HomeLibrary({ onRetryLibrary }: { onRetryLibrary: () => void }) {
   const tracks = tracksData?.data?.items?.slice(0, 12) ?? [];
 
   const hasNoSongs = !!tracksData && tracks.length === 0;
+  // Right after an import the cache still says "no songs"; wait for the first refetch.
+  const showFirstImport =
+    hasNoSongs && (tracksQuery.isFetchedAfterMount || !tracksQuery.isFetching);
   // A new account only has an empty Favorites playlist, which would compete with the import step.
   const onlyEmptyFavorites = allPlaylists.every(
     (playlist) =>
@@ -137,13 +175,13 @@ function HomeLibrary({ onRetryLibrary }: { onRetryLibrary: () => void }) {
   return (
     <>
       <RecentlyPlayedRefresh enabled={hasUser} />
-      {hasNoSongs && <HomeFirstImport />}
+      {showFirstImport && <HomeFirstImport />}
 
       <HomeSection
         title={hasPins ? 'Pinned Playlists' : 'Your Playlists'}
         noun="playlists"
         viewAllTo="/app/playlists"
-        isLoading={playlistsLoading}
+        isLoading={isWaiting(playlistsQuery)}
         isError={hasFailed(playlistsQuery)}
         isEmpty={playlists.length === 0 || (hasNoSongs && onlyEmptyFavorites)}
         onRetry={() => void playlistsQuery.refetch()}
@@ -188,7 +226,7 @@ function HomeLibrary({ onRetryLibrary }: { onRetryLibrary: () => void }) {
         title="Your Albums"
         noun="albums"
         viewAllTo="/app/library/albums"
-        isLoading={albumsLoading}
+        isLoading={isWaiting(albumsQuery)}
         isError={hasFailed(albumsQuery)}
         isEmpty={albums.length === 0}
         onRetry={() => void albumsQuery.refetch()}
@@ -241,7 +279,7 @@ function HomeLibrary({ onRetryLibrary }: { onRetryLibrary: () => void }) {
         title="Recently Added Songs"
         noun="songs"
         viewAllTo="/app/library/songs"
-        isLoading={tracksLoading}
+        isLoading={isWaiting(tracksQuery)}
         isError={hasFailed(tracksQuery)}
         isEmpty={tracks.length === 0}
         onRetry={() => void tracksQuery.refetch()}
@@ -253,7 +291,7 @@ function HomeLibrary({ onRetryLibrary }: { onRetryLibrary: () => void }) {
         title="Your Artists"
         noun="artists"
         viewAllTo="/app/library/artists"
-        isLoading={artistsLoading}
+        isLoading={isWaiting(artistsQuery)}
         isError={hasFailed(artistsQuery)}
         isEmpty={artists.length === 0}
         onRetry={() => void artistsQuery.refetch()}
