@@ -22,20 +22,28 @@ export class RefreshTokensHandler implements ICommandHandler<RefreshTokensComman
 
     const { userId, sessionId, isRevoked } = decoded;
 
-    if (isRevoked) {
-      // If a revoked token is used, it's a potential breach.
-      // Revoke the entire session to protect the user.
-      await this.sessionRepository.revoke(sessionId);
-      this.eventBus.publish(new SessionRevokedEvent(sessionId));
-      throw new UnauthorizedException('Security breach detected. Please login again.');
+    if (!isRevoked) {
+      const user = await this.userRepository.getById(userId);
+      if (!user) {
+        throw new UnauthorizedException('User not found');
+      }
+
+      const rotated = await this.tokenService.rotateRefreshToken(
+        user.id,
+        user.username,
+        sessionId,
+        refreshToken,
+      );
+      if (rotated) return rotated;
     }
 
-    const user = await this.userRepository.getById(userId);
-    if (!user) {
-      throw new UnauthorizedException('User not found');
-    }
+    // The token is already spent. A rotation a few seconds ago is a client race, not theft.
+    const reissued = await this.tokenService.reissueRotatedTokens(userId, sessionId, refreshToken);
+    if (reissued) return reissued;
 
-    // Generate new tokens (Rotation)
-    return this.tokenService.generateAuthTokens(user.id, user.username, sessionId, refreshToken);
+    // Otherwise it's a potential breach. Revoke the entire session to protect the user.
+    await this.sessionRepository.revoke(sessionId);
+    this.eventBus.publish(new SessionRevokedEvent(sessionId));
+    throw new UnauthorizedException('Security breach detected. Please login again.');
   }
 }

@@ -60,7 +60,7 @@ describe('RefreshTokensHandler', () => {
         userBuilder({ id: mockUserId, username: 'test-user' }),
       );
 
-      tokenService.generateAuthTokens.mockResolvedValue({
+      tokenService.rotateRefreshToken.mockResolvedValue({
         accessToken: 'new-access-token',
         refreshToken: 'new-refresh-token',
       });
@@ -73,7 +73,7 @@ describe('RefreshTokensHandler', () => {
       // Assert
       expect(tokenService.verifyRefreshToken).toHaveBeenCalledWith(mockRefreshToken);
       expect(userRepository.getById).toHaveBeenCalledWith(mockUserId);
-      expect(tokenService.generateAuthTokens).toHaveBeenCalledWith(
+      expect(tokenService.rotateRefreshToken).toHaveBeenCalledWith(
         mockUserId,
         'test-user',
         mockSessionId,
@@ -96,13 +96,14 @@ describe('RefreshTokensHandler', () => {
       );
     });
 
-    it('should throw if token is already revoked (no session revoke)', async () => {
+    it('should revoke the session when a spent token is outside the grace window', async () => {
       // Arrange
       tokenService.verifyRefreshToken.mockResolvedValue({
         userId: mockUserId,
         sessionId: mockSessionId,
         isRevoked: true,
       });
+      tokenService.reissueRotatedTokens.mockResolvedValue(null);
       sessionRepository.revoke.mockResolvedValue({ id: mockSessionId } as never);
       const command = new RefreshTokensCommand(mockRefreshToken);
 
@@ -112,6 +113,31 @@ describe('RefreshTokensHandler', () => {
         'Security breach detected. Please login again.',
       );
       expect(sessionRepository.revoke).toHaveBeenCalledWith(mockSessionId);
+    });
+
+    it.each([
+      ['an already rotated token', true],
+      ['a token rotated by a concurrent request', false],
+    ])('should return the successor for %s within the window', async (_, isRevoked) => {
+      tokenService.verifyRefreshToken.mockResolvedValue({
+        userId: mockUserId,
+        sessionId: mockSessionId,
+        isRevoked,
+      });
+      userRepository.getById.mockResolvedValue(userBuilder({ id: mockUserId }));
+      tokenService.rotateRefreshToken.mockResolvedValue(null);
+      const successor = { accessToken: 'access', refreshToken: 'successor' };
+      tokenService.reissueRotatedTokens.mockResolvedValue(successor);
+
+      await expect(handler.execute(new RefreshTokensCommand(mockRefreshToken))).resolves.toEqual(
+        successor,
+      );
+      expect(tokenService.reissueRotatedTokens).toHaveBeenCalledWith(
+        mockUserId,
+        mockSessionId,
+        mockRefreshToken,
+      );
+      expect(sessionRepository.revoke).not.toHaveBeenCalled();
     });
 
     it('should throw UnauthorizedException if user not found', async () => {

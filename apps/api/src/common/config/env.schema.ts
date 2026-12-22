@@ -30,6 +30,8 @@ const envSchemaBase = z.object({
   JWT_REFRESH_SECRET: z.string().min(1),
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
+  /** How long an already-rotated refresh token still returns its successor. 0 disables. */
+  REFRESH_TOKEN_REUSE_GRACE_SECONDS: z.coerce.number().int().min(0).max(60).default(10),
 
   // S3
   S3_ENDPOINT: z.string().min(1),

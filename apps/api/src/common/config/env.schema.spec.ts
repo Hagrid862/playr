@@ -33,6 +33,7 @@ describe('envSchema', () => {
       JWT_REFRESH_SECRET: 'refresh-secret',
       JWT_ACCESS_EXPIRES_IN: '15m',
       JWT_REFRESH_EXPIRES_IN: '7d',
+      REFRESH_TOKEN_REUSE_GRACE_SECONDS: 10,
       S3_ENDPOINT: 's3.example.com',
       S3_ACCESS_KEY: 'access-key',
       S3_SECRET_KEY: 'secret-key',
@@ -155,6 +156,19 @@ describe('envSchema', () => {
   ])('rejects example production credentials in %s', (key, value) => {
     const result = envSchema.safeParse({ ...productionConfig, [key]: value });
     expect(result.error?.issues).toEqual([expect.objectContaining({ path: [key] })]);
+  });
+
+  it('accepts 0 to disable the refresh token grace window', () => {
+    const result = validateEnv({ ...validConfig, REFRESH_TOKEN_REUSE_GRACE_SECONDS: '0' });
+    expect(result.REFRESH_TOKEN_REUSE_GRACE_SECONDS).toBe(0);
+  });
+
+  it.each(['-1', '61', '1.5', 'ten'])('rejects a grace window of %s seconds', (value) => {
+    const result = envSchema.safeParse({
+      ...validConfig,
+      REFRESH_TOKEN_REUSE_GRACE_SECONDS: value,
+    });
+    expect(result.success).toBe(false);
   });
 
   it('should throw when neither RESEND_API_KEY nor MAIL_HOST is set', () => {

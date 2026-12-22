@@ -348,6 +348,21 @@ export class RefreshTokenRepository {
     });
   }
   /**
+   * Revokes a token only if it is still active. Safe against concurrent callers: at most one of
+   * them gets true.
+   * @param token Stored token value to look up.
+   * @param revokedAt Revocation timestamp to write.
+   * @returns True when this call revoked the token.
+   */
+  async revokeActiveByToken(token: string, revokedAt: Date): Promise<boolean> {
+    const result = await this.prisma.client.refreshToken.updateMany({
+      where: { token, revokedAt: null, deletedAt: null },
+      data: { revokedAt },
+    });
+    return result.count === 1;
+  }
+
+  /**
    * Revokes all records associated with the provided session ID.
    * @param sessionId sessionId to match.
    * @returns The updated record. Includes related entities when `options.include` is provided.
