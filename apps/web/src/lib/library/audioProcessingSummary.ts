@@ -9,6 +9,11 @@ export interface AudioProcessingSummary {
   failed: number;
 }
 
+/** Whether a track has audio the player can actually play. */
+export function hasCompleteAudio({ audioFiles }: Pick<ZodTrack, 'audioFiles'>): boolean {
+  return audioFiles?.some((f) => f.status === 'complete') ?? false;
+}
+
 /** Counts tracks by the state of their audio, the only measure of processing there is. */
 export function summarizeAudioProcessing(
   tracks: Pick<ZodTrack, 'audioFiles'>[],

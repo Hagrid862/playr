@@ -26,7 +26,7 @@ import {
   buildPendingGenreLocalToServerMap,
   collectPendingGenreIdsForAlbumSubmit,
 } from '@/components/library/albums/resolvePendingGenresForSubmit';
-import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   LIBRARY_ALBUM_GENRE_CREATE_VALUE,
   LIBRARY_ALBUM_GENRE_NONE_VALUE,
@@ -52,6 +52,8 @@ interface EditAlbumFormProps {
     extras?: { pendingGenres: { id: string; name: string }[] },
   ) => Promise<void>;
   onCancel: () => void;
+  /** Progress of the running save, shown right above the form's buttons. */
+  status?: ReactNode;
   /** @internal When true, cover input is not rendered. Used by tests to cover ref-null branch. */
   _testHideCoverInput?: boolean;
 }
@@ -62,6 +64,7 @@ export function EditAlbumForm({
   serverErrors,
   onSubmit,
   onCancel,
+  status,
   _testHideCoverInput = false,
 }: EditAlbumFormProps) {
   const { data: genresResponse, isLoading: isLoadingGenres } = useLibraryGenres({
@@ -395,6 +398,8 @@ export function EditAlbumForm({
               </div>
             </div>
           </div>
+
+          {status}
 
           <Separator className="shrink-0 lg:mt-0" />
 

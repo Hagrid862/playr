@@ -1,7 +1,12 @@
 import type { BulkUploadProgress } from '@/hooks/api/library-tracks/requests/bulkCreateLibraryTracks';
-import { useCallback, useState } from 'react';
+import { getSessionSignal } from '@/lib/session-boundary';
+import { getStorageQuotaExceededDetails } from '@/lib/storage-quota-error';
+import { useBlocker } from '@tanstack/react-router';
+import { useCallback, useRef, useState } from 'react';
+import { toast } from 'sonner';
 
-export type CoverImportState = 'none' | 'pending' | 'uploading' | 'done' | 'failed';
+/** `skipped`: chosen, but the import stopped before it was sent. */
+export type CoverImportState = 'none' | 'pending' | 'uploading' | 'done' | 'failed' | 'skipped';
 
 export interface TracksImportState {
   phase: 'none' | 'pending' | 'creating' | 'uploading' | 'done' | 'failed';
@@ -15,60 +20,124 @@ export interface ImportStatus {
   tracks: TracksImportState;
 }
 
-/** State of one import: the cover and the audio files move independently. */
+export const LEAVE_DURING_IMPORT_MESSAGE = 'An upload is still running. Leave this page anyway?';
+
+/** Something is still to be sent, so leaving the page would lose it. */
+function isInProgress(status: ImportStatus | null): boolean {
+  if (!status) return false;
+  const { cover, tracks } = status;
+  return (
+    cover === 'pending' ||
+    cover === 'uploading' ||
+    tracks.phase === 'pending' ||
+    tracks.phase === 'creating' ||
+    tracks.phase === 'uploading'
+  );
+}
+
+/**
+ * State of one import: the cover and the audio files move independently. While it runs,
+ * closing the tab or navigating away asks for confirmation.
+ */
 export function useImportStatus() {
   const [status, setStatus] = useState<ImportStatus | null>(null);
+  const sessionRef = useRef<AbortSignal | null>(null);
+  // The ref is current as soon as a step ends, so the redirect after an import is not blocked.
+  const statusRef = useRef<ImportStatus | null>(null);
+
+  const update = useCallback((next: (prev: ImportStatus | null) => ImportStatus | null) => {
+    statusRef.current = next(statusRef.current);
+    setStatus(statusRef.current);
+  }, []);
+
+  useBlocker({
+    // Once the session that started the import is gone, there is no upload left to keep.
+    shouldBlockFn: () =>
+      !sessionRef.current?.aborted &&
+      isInProgress(statusRef.current) &&
+      !window.confirm(LEAVE_DURING_IMPORT_MESSAGE),
+    enableBeforeUnload: () => isInProgress(statusRef.current),
+  });
 
   /** Resets the status for a new import; stays empty when it sends no files at all. */
   const start = useCallback(
     ({ hasCover, trackCount }: { hasCover: boolean; trackCount: number }) => {
-      if (!hasCover && trackCount === 0) {
-        setStatus(null);
-        return;
-      }
-      setStatus({
-        cover: hasCover ? 'pending' : 'none',
-        tracks: { phase: trackCount > 0 ? 'pending' : 'none', count: trackCount, percent: null },
-      });
+      sessionRef.current = getSessionSignal();
+      update(() =>
+        hasCover || trackCount > 0
+          ? {
+              cover: hasCover ? 'pending' : 'none',
+              tracks: {
+                phase: trackCount > 0 ? 'pending' : 'none',
+                count: trackCount,
+                percent: null,
+              },
+            }
+          : null,
+      );
     },
-    [],
+    [update],
   );
 
-  const setCover = useCallback((cover: CoverImportState) => {
-    setStatus((prev) => (prev ? { ...prev, cover } : prev));
-  }, []);
-
-  const setTracks = useCallback((progress: BulkUploadProgress | { phase: 'done' }) => {
-    setStatus((prev) =>
-      prev
-        ? {
-            ...prev,
-            tracks: {
-              ...prev.tracks,
-              phase: progress.phase,
-              percent: 'percent' in progress ? progress.percent : null,
-            },
-          }
-        : prev,
-    );
-  }, []);
+  const setCover = useCallback(
+    (cover: CoverImportState) => {
+      update((prev) => (prev ? { ...prev, cover } : prev));
+    },
+    [update],
+  );
 
   /**
-   * Marks whatever was in flight as failed; finished and untouched steps keep their state.
-   * An import that stopped before sending any file has nothing to report.
+   * Runs the cover upload. A failure is reported and swallowed: the cover can be added later,
+   * while submitting the form again could duplicate what has already been saved.
+   */
+  const sendCover = useCallback(
+    async (upload: () => Promise<unknown>): Promise<boolean> => {
+      setCover('uploading');
+      try {
+        await upload();
+        setCover('done');
+        return true;
+      } catch (error) {
+        console.error('Failed to upload album cover:', error);
+        setCover('failed');
+        toast.warning("The cover couldn't be uploaded. You can add it from Edit album.", {
+          description: getStorageQuotaExceededDetails(error)?.message,
+        });
+        return false;
+      }
+    },
+    [setCover],
+  );
+
+  const setTracks = useCallback(
+    (progress: BulkUploadProgress | { phase: 'done' }) => {
+      update((prev) =>
+        prev
+          ? {
+              ...prev,
+              tracks: {
+                ...prev.tracks,
+                phase: progress.phase,
+                percent: 'percent' in progress ? progress.percent : null,
+              },
+            }
+          : prev,
+      );
+    },
+    [update],
+  );
+
+  /**
+   * Call when the import stops on an error. An upload that was in flight is marked as failed.
+   * If no track had been sent yet there is nothing left to report, so the status is cleared.
    */
   const fail = useCallback(() => {
-    setStatus((prev) => {
-      if (!prev) return prev;
-      const inFlight = prev.tracks.phase === 'creating' || prev.tracks.phase === 'uploading';
-      const coverInFlight = prev.cover === 'uploading';
-      if (!inFlight && !coverInFlight && prev.cover !== 'failed') return null;
-      return {
-        cover: coverInFlight ? 'failed' : prev.cover,
-        tracks: inFlight ? { ...prev.tracks, phase: 'failed', percent: null } : prev.tracks,
-      };
+    update((prev) => {
+      const phase = prev?.tracks.phase;
+      if (!prev || (phase !== 'creating' && phase !== 'uploading')) return null;
+      return { ...prev, tracks: { ...prev.tracks, phase: 'failed', percent: null } };
     });
-  }, []);
+  }, [update]);
 
-  return { status, start, setCover, setTracks, fail };
+  return { status, start, setCover, sendCover, setTracks, fail };
 }

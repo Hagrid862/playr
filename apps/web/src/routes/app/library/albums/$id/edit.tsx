@@ -34,7 +34,7 @@ function EditAlbumComponent() {
   const {
     status: importStatus,
     start: startImport,
-    setCover: setCoverImport,
+    sendCover,
     setTracks: setTracksImport,
     fail: failImport,
   } = useImportStatus();
@@ -98,9 +98,7 @@ function EditAlbumComponent() {
         if (shouldDeleteCover) {
           await deleteCover({ id });
         } else if (cover) {
-          setCoverImport('uploading');
-          await uploadCover({ id, file: cover });
-          setCoverImport('done');
+          await sendCover(() => uploadCover({ id, file: cover }));
         }
 
         await updateAlbum({ id, data });
@@ -154,7 +152,7 @@ function EditAlbumComponent() {
       updateTrack,
       uploadCover,
       startImport,
-      setCoverImport,
+      sendCover,
       setTracksImport,
       failImport,
     ],
@@ -218,14 +216,15 @@ function EditAlbumComponent() {
           </Alert>
         </div>
 
-        {importStatus ? <ImportStatusPanel status={importStatus} className="shrink-0" /> : null}
-
         <EditAlbumForm
           album={album}
           isLoading={isSaving || isUpdatingAlbum || isUploadingCover || isDeletingCover}
           serverErrors={updateError?.status === 409 ? { name: updateError.message } : undefined}
           onSubmit={handleUpdate}
           onCancel={handleCancel}
+          status={
+            importStatus ? <ImportStatusPanel status={importStatus} className="shrink-0" /> : null
+          }
         />
       </div>
     </div>

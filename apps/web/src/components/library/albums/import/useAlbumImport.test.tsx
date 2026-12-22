@@ -3,12 +3,14 @@ import { ApiError } from '@/lib/api-error';
 import type { BulkTrackItem } from '@/lib/types/library';
 import type { ZodAlbumInfer } from '@repo/contracts';
 import { customRenderHook } from '@repo/testing/web';
+import { useBlocker } from '@tanstack/react-router';
 import { act } from '@testing-library/react';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAlbumImport } from './useAlbumImport';
 
 vi.mock('@/lib/api-client', () => ({ apiClient: vi.fn() }));
+vi.mock('@tanstack/react-router', () => ({ useBlocker: vi.fn() }));
 vi.mock('sonner', () => ({ toast: { info: vi.fn() } }));
 
 const request = {
@@ -70,6 +72,18 @@ describe('useAlbumImport', () => {
 
     expect(endpoints).toEqual(retry);
     expect(result.current.report).toBeNull();
+  });
+
+  it('does not keep the page locked when the cover is never sent', async () => {
+    const result = setup();
+    server('tracks/bulk');
+
+    await act(() => result.current.run(request));
+
+    const blocker = vi.mocked(useBlocker).mock.lastCall?.[0] as unknown as {
+      enableBeforeUnload: () => boolean;
+    };
+    expect(blocker.enableBeforeUnload()).toBe(false);
   });
 
   it('says when a file was already in the album under another title', async () => {

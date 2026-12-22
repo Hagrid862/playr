@@ -28,7 +28,7 @@ describe('ImportStatusPanel', () => {
       <ImportStatusPanel status={status('done', 'uploading', 40)} />,
     );
 
-    expect(step('upload')).toHaveTextContent('Uploading 2 files: 40%');
+    expect(step('upload')).toHaveTextContent('Uploading 2 files… 40%');
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
 
     rerender(<ImportStatusPanel status={status('done', 'uploading', null)} />);
@@ -50,6 +50,13 @@ describe('ImportStatusPanel', () => {
     expect(step('cover')).toHaveAttribute('data-state', 'failed');
     expect(step('upload')).toHaveAttribute('data-state', 'done');
     expect(step('processing')).toHaveTextContent('Queued on the server');
+  });
+
+  it('announces the stage but not every percent', () => {
+    customRender(<ImportStatusPanel status={status('done', 'uploading', 40)} />);
+
+    expect(screen.getByText('Uploading 2 files…')).toHaveAttribute('aria-live', 'polite');
+    expect(screen.getByText('40%')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('marks steps without anything to do', () => {

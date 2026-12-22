@@ -21,6 +21,9 @@ describe('AudioProcessingStatus', () => {
     customRender(<AudioProcessingStatus tracks={[track('complete'), track('failed')]} />);
 
     expect(screen.getByRole('status')).toHaveTextContent("1 track couldn't be processed");
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Delete the failed track and add the file again.',
+    );
   });
 
   it('renders nothing when every track is ready', () => {

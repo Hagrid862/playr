@@ -17,6 +17,8 @@ interface Step {
   state: StepState;
   detail: string;
   percent?: number | null;
+  /** Visible percentage; kept out of announcements, the progress bar already carries it. */
+  percentText?: string;
 }
 
 function coverStep(cover: ImportStatus['cover']): Step {
@@ -27,6 +29,7 @@ function coverStep(cover: ImportStatus['cover']): Step {
       uploading: ['active', 'Uploading…'],
       done: ['done', 'Uploaded'],
       failed: ['failed', 'Upload failed'],
+      skipped: ['skipped', 'Not sent'],
     } as const
   )[cover];
   return { id: 'cover', label: 'Cover', state, detail };
@@ -47,12 +50,11 @@ function uploadStep({ phase, count, percent }: ImportStatus['tracks']): Step {
         ...step,
         state: 'active',
         detail:
-          percent === null
-            ? `Uploading ${files}…`
-            : percent < 100
-              ? `Uploading ${files}: ${percent}%`
-              : `${files} sent, waiting for the server…`,
+          percent !== null && percent >= 100
+            ? `${files} sent, waiting for the server…`
+            : `Uploading ${files}…`,
         percent,
+        percentText: percent !== null && percent < 100 ? ` ${percent}%` : undefined,
       };
     case 'done':
       return { ...step, state: 'done', detail: `${files} uploaded` };
@@ -120,12 +122,14 @@ export function ImportStatusPanel({
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">{step.label}</p>
             <p
+              aria-live="polite"
               className={cn(
                 'text-xs',
                 step.state === 'failed' ? 'text-destructive' : 'text-muted-foreground',
               )}
             >
               {step.detail}
+              {step.percentText ? <span aria-hidden="true">{step.percentText}</span> : null}
             </p>
             {typeof step.percent === 'number' ? (
               <Progress

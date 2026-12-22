@@ -71,6 +71,7 @@ vi.mock('@tanstack/react-router', () => ({
     <a href={typeof to === 'string' ? to : '#'}>{children}</a>
   ),
   useNavigate: () => navigateMock,
+  useBlocker: vi.fn(),
 }));
 
 const createAlbumMock = vi.fn();

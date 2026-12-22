@@ -661,7 +661,12 @@ function LibrarySongsPage() {
     limit: PAGE_SIZE,
     ...(sortState ? { sortBy: sortState.sortBy, sortOrder: sortState.sortOrder } : {}),
   });
-  const { playTrack, addToQueue, playNext, currentTrack, isPlaying } = usePlayerStore();
+  const { playTrack, resume, addToQueue, playNext, currentTrack, isPlaying } = usePlayerStore();
+  // Activating the paused current track continues it instead of starting from the beginning.
+  const playOrResume = (track: PlaybackTrack, remainder?: PlaybackTrack[]) => {
+    if (currentTrack?.id === track.id && !isPlaying) resume();
+    else playTrack(track, remainder);
+  };
   const { mutateAsync: deleteTrack, isPending: isDeletingTrack } = useDeleteLibraryTrack();
 
   const rawTracks = useMemo<ZodTrack[]>(() => {
@@ -809,7 +814,7 @@ function LibrarySongsPage() {
             variant="mobile"
             tracks={tracks}
             playbackTracks={playbackTracks}
-            playTrack={playTrack}
+            playTrack={playOrResume}
             addToQueue={addToQueue}
             playNext={playNext}
             onEditTrack={handleEditTrack}
@@ -836,7 +841,7 @@ function LibrarySongsPage() {
           variant="desktop"
           tracks={tracks}
           playbackTracks={playbackTracks}
-          playTrack={playTrack}
+          playTrack={playOrResume}
           addToQueue={addToQueue}
           playNext={playNext}
           onEditTrack={handleEditTrack}

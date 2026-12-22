@@ -7,6 +7,7 @@ export function useCurrentTrack() {
     useShallow((state) => ({
       currentTrackId: state.currentTrack?.id ?? null,
       isPlaying: state.isPlaying,
+      resume: state.resume,
     })),
   );
 }

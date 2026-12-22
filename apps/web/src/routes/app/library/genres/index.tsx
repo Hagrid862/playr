@@ -1,4 +1,5 @@
-import { useLibraryGenres } from '@/hooks/api/library-genres/useLibraryGenres';
+import { Button } from '@/components/ui/button';
+import { useLibraryGenresInfinite } from '@/hooks/api/library-genres/useLibraryGenresInfinite';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { CaretRightIcon, MusicNotesIcon } from '@phosphor-icons/react';
 import { CardGridSkeleton } from '@/components/app/LoadingSkeletons';
@@ -9,15 +10,12 @@ export const Route = createFileRoute('/app/library/genres/')({
 });
 
 function RouteComponent() {
-  const {
-    data: genresResponse,
-    isLoading,
-    error,
-    isError,
-  } = useLibraryGenres({ page: 1, limit: 100 });
-  const genres = genresResponse?.data?.items || [];
+  // Same page size as the desktop sidebar, so both read one cached list.
+  const { data, isPending, error, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
+    useLibraryGenresInfinite({ limit: 50 });
+  const genres = data?.pages.flatMap((page) => page.data?.items ?? []) ?? [];
 
-  if (isLoading) {
+  if (isPending) {
     return <CardGridSkeleton label="Fetching your genres..." />;
   }
 
@@ -57,6 +55,19 @@ function RouteComponent() {
           </li>
         ))}
       </ul>
+      {hasNextPage ? (
+        <div className="flex justify-center py-4 md:hidden">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={isFetchingNextPage}
+            onClick={() => void fetchNextPage()}
+          >
+            {isFetchingNextPage ? 'Loading...' : 'Load more'}
+          </Button>
+        </div>
+      ) : null}
       <EmptyState
         icon={MusicNotesIcon}
         title="Select a genre"

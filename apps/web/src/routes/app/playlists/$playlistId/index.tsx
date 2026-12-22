@@ -30,6 +30,7 @@ import {
   useUnpinPlaylist,
 } from '@/hooks/api/library-playlists';
 import { getTrackAudioState } from '@/lib/library/trackAudioState';
+import { hasCompleteAudio } from '@/lib/library/audioProcessingSummary';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { shuffleArray } from '@/lib/playback/queue/playback-queue';
 import { shareOrCopyAppLink } from '@/lib/share-app-link';
@@ -113,7 +114,7 @@ function RouteComponent() {
     }
   };
 
-  const playableTracks = tracks.filter((t) => !getTrackAudioState(t).isProcessing);
+  const playableTracks = tracks.filter(hasCompleteAudio);
 
   const handlePin = async () => {
     if (isPinned && currentPin) {

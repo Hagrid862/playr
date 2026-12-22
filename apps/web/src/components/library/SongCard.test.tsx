@@ -242,4 +242,40 @@ describe('SongCard', () => {
       expect(onClick).not.toHaveBeenCalled();
     });
   });
+
+  describe('activating the current track', () => {
+    const resume = vi.fn();
+
+    beforeEach(() => {
+      usePlayerStore.setState({
+        currentTrack: { id: 'test-song-id' } as PlaybackTrack,
+        isPlaying: false,
+        resume,
+      });
+    });
+
+    afterEach(() => {
+      usePlayerStore.setState(usePlayerStore.getInitialState(), true);
+    });
+
+    it('resumes a paused track instead of starting it again', () => {
+      const onClick = vi.fn();
+      customRender(<SongCard {...getDefaultProps()} onClick={onClick} />);
+
+      fireEvent.click(screen.getByText('Test Song'));
+
+      expect(resume).toHaveBeenCalledOnce();
+      expect(onClick).not.toHaveBeenCalled();
+    });
+
+    it('starts the track when another one is paused', () => {
+      const onClick = vi.fn();
+      customRender(<SongCard {...getDefaultProps()} id="other" onClick={onClick} />);
+
+      fireEvent.click(screen.getByText('Test Song'));
+
+      expect(onClick).toHaveBeenCalledOnce();
+      expect(resume).not.toHaveBeenCalled();
+    });
+  });
 });

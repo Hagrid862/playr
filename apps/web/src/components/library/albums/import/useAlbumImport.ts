@@ -96,6 +96,9 @@ export function useAlbumImport() {
         setCover('failed');
         coverError = getStorageQuotaErrorToastMessage(cause, 'Failed to upload the cover');
       }
+    } else if (cover && !coverSavedRef.current) {
+      // Nothing is waiting for it any more, so leaving the page must not ask.
+      setCover('skipped');
     }
 
     const complete = !error && !coverError && Object.keys(progress.failures).length === 0;

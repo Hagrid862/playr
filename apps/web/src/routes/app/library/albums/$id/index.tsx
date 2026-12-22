@@ -33,6 +33,7 @@ import {
 } from '@/lib/library/albumDetailMeta';
 import { getTrackAudioState } from '@/lib/library/trackAudioState';
 import { formatDate } from '@/lib/format-time';
+import { hasCompleteAudio } from '@/lib/library/audioProcessingSummary';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { shuffleArray } from '@/lib/playback/queue/playback-queue';
 import { usePlayerStore } from '@/stores/player-store/player.store';
@@ -149,14 +150,12 @@ function RouteComponent() {
     <span>{genreMiddle.text}</span>
   );
 
-  const hasCompleteAudio =
-    album.tracks?.some((t) => t.audioFiles?.some((f) => f.status === 'complete')) ?? false;
   const playableTracks = [...(album.tracks ?? [])]
     .sort((a, b) => {
       if (a.diskNumber !== b.diskNumber) return (a.diskNumber || 1) - (b.diskNumber || 1);
       return (a.trackNumber || 0) - (b.trackNumber || 0);
     })
-    .filter((t) => !getTrackAudioState(t).isProcessing)
+    .filter(hasCompleteAudio)
     .map((t) => ({ ...t, album }));
   const playAlbum = (tracks: typeof playableTracks) => {
     const mapped = tracks.map((t) => zodTrackToPlaybackTrack(t));
@@ -213,7 +212,7 @@ function RouteComponent() {
         <DetailActions
           onPlay={() => playAlbum(playableTracks)}
           onShuffle={() => playAlbum(shuffleArray(playableTracks))}
-          playDisabled={!hasCompleteAudio}
+          playDisabled={playableTracks.length === 0}
           menuLabel="Album actions"
           menu={
             <>
@@ -320,7 +319,9 @@ function RouteComponent() {
                               onClick={() =>
                                 playTrack(
                                   zodTrackToPlaybackTrack(track),
-                                  discTracks.map((t) => zodTrackToPlaybackTrack(t)),
+                                  discTracks
+                                    .filter(hasCompleteAudio)
+                                    .map((t) => zodTrackToPlaybackTrack(t)),
                                 )
                               }
                               onEdit={(songId) =>

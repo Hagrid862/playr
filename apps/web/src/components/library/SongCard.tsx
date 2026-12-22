@@ -62,6 +62,8 @@ export function SongCard({
   const isDisabled = isProcessing || isFailed;
   /** Rows without a click handler (e.g. while editing a playlist) do not look clickable. */
   const isPlayable = !isDisabled && Boolean(onClick);
+  // Activating the paused current track continues it instead of starting from the beginning.
+  const activate = player.currentTrackId === id && !player.isPlaying ? player.resume : onClick;
   const hasMenu = Boolean(onEdit || onDelete || onAddToQueue || onPlayNext || extraMenu);
   const resolvedArtworkUrl = artworkUrl != null && artworkUrl !== '' ? artworkUrl : undefined;
 
@@ -75,7 +77,7 @@ export function SongCard({
         clickableFocusClass,
       )}
       aria-current={isActive ? 'true' : undefined}
-      {...(isPlayable && onClick ? clickableProps(onClick) : {})}
+      {...(isPlayable && activate ? clickableProps(activate) : {})}
     >
       <div className="text-center text-sm font-bold text-muted-foreground/85 group-hover:text-primary transition-colors flex justify-center items-center">
         {isProcessing || isFailed ? (
