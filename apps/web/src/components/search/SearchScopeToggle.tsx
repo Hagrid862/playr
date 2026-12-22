@@ -41,6 +41,7 @@ export function SearchScopeToggle({ className, size = 'default' }: SearchScopeTo
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
+              aria-label="Search your library"
               variant="secondary"
               size={sizeClasses.btnSize}
               data-testid="scope-toggle-library"

@@ -238,6 +238,7 @@ function RouteComponent() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
+                    aria-label="Playlist actions"
                     variant="ghost"
                     size="icon"
                     className="size-9 sm:size-10 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 active:scale-98 transition-all"

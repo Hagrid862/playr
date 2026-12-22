@@ -24,6 +24,7 @@ export function QueueHeader({ onShowHistory, onToggleQueue }: QueueHeaderProps) 
           <ClockCounterClockwiseIcon size={20} />
         </Button>
         <Button
+          aria-label="Close queue"
           variant="ghost"
           size="icon"
           className="text-foreground/50 hover:text-foreground md:hidden"

@@ -1,6 +1,7 @@
 import { TextAreaField, TextField } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { CameraIcon, MusicNotesIcon, TrashIcon } from '@phosphor-icons/react';
+import { clickableProps } from '@/lib/clickable-props';
 interface EditAlbumHeroProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   form: any;
@@ -32,8 +33,9 @@ export function EditAlbumHero({
             />
           )}
           <div
-            className="group relative flex size-40 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-foreground/12 bg-surface shadow-xl transition-all hover:border-primary/50"
-            onClick={onCoverClick}
+            className="group relative flex size-40 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-foreground/12 bg-surface shadow-xl transition-all hover:border-primary/50 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            {...clickableProps(onCoverClick)}
+            aria-label={currentCoverUrl ? 'Change cover' : 'Upload cover'}
           >
             {currentCoverUrl ? (
               <img
@@ -48,7 +50,7 @@ export function EditAlbumHero({
                 weight="duotone"
               />
             )}
-            <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[13px] bg-black/60 opacity-0 transition-opacity group-hover:opacity-100">
+            <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[13px] bg-black/60 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
               <div className="flex flex-col items-center gap-1.5">
                 <CameraIcon size={22} className="text-on-media" />
                 <span className="text-[9px] font-bold uppercase tracking-widest text-on-media">

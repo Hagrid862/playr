@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { PencilIcon, PlayIcon, QueueIcon, TrashIcon } from '@phosphor-icons/react';
 import type { ZodArtist } from '@repo/contracts';
 import { formatDuration } from '@/lib/format-time';
+import { clickableFocusClass, clickableProps } from '@/lib/clickable-props';
 
 interface SongCardProps {
   id: string;
@@ -65,8 +66,9 @@ export function SongCard({
               ? 'opacity-60 cursor-not-allowed'
               : 'hover:bg-surface/40 cursor-pointer hover:scale-101',
             isActive ? 'bg-foreground/10' : '',
+            clickableFocusClass,
           )}
-          onClick={isDisabled ? undefined : onClick}
+          {...(isDisabled || !onClick ? {} : clickableProps(onClick))}
         >
           <div className="text-center text-sm font-bold text-muted-foreground/85 group-hover:text-primary transition-colors flex justify-center items-center">
             {isProcessing || isFailed ? (

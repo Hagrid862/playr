@@ -18,6 +18,7 @@ import { usePlayerStore } from '@/stores/player-store/player.store';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { Fragment } from 'react';
 import { formatDuration } from '@/lib/format-time';
+import { clickableFocusClass, clickableProps } from '@/lib/clickable-props';
 
 export type { SearchResultsData, SearchResultsResponse };
 
@@ -108,8 +109,9 @@ export function SearchResults({
       <div
         key={`${result.type}-${result.id}`}
         data-testid={`search-result-row-${result.id}`}
-        onClick={() => handleItemClick(result)}
+        {...clickableProps(() => handleItemClick(result))}
         className={cn(
+          clickableFocusClass,
           'group flex items-center gap-4 p-4 rounded-xl transition-all active:scale-[1] cursor-pointer hover:bg-surface/40 hover:scale-[1.01]',
         )}
       >
@@ -192,8 +194,9 @@ export function SearchResults({
       <div
         key={`${result.type}-${result.id}`}
         data-testid={`search-result-grid-${result.id}`}
-        onClick={() => handleItemClick(result)}
+        {...clickableProps(() => handleItemClick(result))}
         className={cn(
+          clickableFocusClass,
           'group relative p-2 rounded-lg overflow-hidden transition-all duration-150 transform h-full hover:scale-[1.02] active:scale-[1.00] hover:bg-muted/30 active:bg-muted/45 cursor-pointer',
         )}
       >
@@ -286,8 +289,9 @@ export function SearchResults({
           </h3>
           <div
             data-testid="search-result-best-match-card"
-            onClick={() => handleItemClick(topResult)}
+            {...clickableProps(() => handleItemClick(topResult))}
             className={cn(
+              clickableFocusClass,
               'p-6 bg-foreground/5 border border-foreground/10 rounded-2xl flex items-center gap-6 transition-all transform shadow-lg hover:bg-foreground/10 hover:scale-[1.01] active:scale-[1.00] cursor-pointer',
             )}
           >

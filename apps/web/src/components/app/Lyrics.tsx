@@ -10,6 +10,7 @@ export function Lyrics() {
       <div className="flex items-center justify-between px-4 py-3 border-b border-foreground/5 shrink-0 h-16">
         <h2 className="text-lg font-semibold text-foreground">Lyrics</h2>
         <Button
+          aria-label="Close lyrics"
           variant="ghost"
           size="icon"
           className="text-foreground/50 hover:text-foreground md:hidden"

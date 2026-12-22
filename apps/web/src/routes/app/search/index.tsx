@@ -244,6 +244,11 @@ function SearchPage() {
                           </SelectContent>
                         </Select>
                         <Button
+                          aria-label={
+                            search.orderBy?.direction === 'desc'
+                              ? 'Sort ascending'
+                              : 'Sort descending'
+                          }
                           variant="outline"
                           size="icon"
                           className="h-9 w-9 rounded-lg border-foreground/10 shrink-0"
@@ -286,6 +291,8 @@ function SearchPage() {
             <div className="hidden md:flex items-center gap-2 ml-auto">
               <div className="hidden sm:flex items-center gap-1 bg-surface border border-foreground/10 rounded-xl p-1 h-9">
                 <Button
+                  aria-label="List view"
+                  aria-pressed={viewType === 'row'}
                   variant={viewType === 'row' ? 'secondary' : 'ghost'}
                   size="icon"
                   className="h-7 w-7 rounded-lg"
@@ -294,6 +301,8 @@ function SearchPage() {
                   <ListIcon weight={viewType === 'row' ? 'fill' : 'regular'} size={16} />
                 </Button>
                 <Button
+                  aria-label="Grid view"
+                  aria-pressed={viewType === 'grid'}
                   variant={viewType === 'grid' ? 'secondary' : 'ghost'}
                   size="icon"
                   className="h-7 w-7 rounded-lg"
@@ -337,10 +346,12 @@ function SearchPage() {
                 </SelectContent>
               </Select>
               <Button
+                aria-label={
+                  search.orderBy?.direction === 'desc' ? 'Sort ascending' : 'Sort descending'
+                }
                 variant="outline"
                 size="icon"
                 className="h-9 w-9 rounded-lg border-foreground/10"
-                aria-label="Toggle sort direction"
                 onClick={() =>
                   navigate({
                     search: (prev: SearchQuery) =>

@@ -87,6 +87,7 @@ export function SingleTrackCoverUpdateBanner({
                     </div>
                   </div>
                   <Button
+                    aria-label="Minimize"
                     type="button"
                     variant="ghost"
                     size="icon"

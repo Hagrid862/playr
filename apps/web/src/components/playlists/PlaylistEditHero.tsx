@@ -85,7 +85,7 @@ export function PlaylistEditHero() {
                     alt=""
                     className="absolute inset-0 size-full object-cover transition-opacity duration-200 group-hover:opacity-55"
                   />
-                  <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-black/60 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
+                  <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-black/60 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-visible:opacity-100">
                     <CameraIcon size={26} weight="duotone" className="text-on-media" />
                     <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-on-media">
                       Change

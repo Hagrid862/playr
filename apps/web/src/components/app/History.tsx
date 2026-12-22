@@ -170,6 +170,7 @@ export function History({ isVisible, onBack }: HistoryProps) {
       <div className="flex items-center justify-between px-4 py-3 border-b border-foreground/5 shrink-0 h-16">
         <div className="flex items-center gap-2">
           <Button
+            aria-label="Back to queue"
             variant="ghost"
             size="icon"
             className="text-foreground/50 hover:text-foreground -ml-2"

@@ -15,6 +15,7 @@ import {
   DialogClose,
 } from '@/components/ui/dialog';
 import { Separator } from '../ui/separator';
+import { clickableProps } from '@/lib/clickable-props';
 
 interface CreateArtistFormProps {
   isLoading: boolean;
@@ -220,8 +221,9 @@ export function CreateArtistForm({
             />
           )}
           <div
-            onClick={handleAvatarClick}
-            className="group relative w-32 h-32 rounded-full bg-muted border-2 border-dashed border-border flex items-center justify-center overflow-hidden hover:border-primary/50 transition-colors cursor-pointer"
+            {...clickableProps(handleAvatarClick)}
+            aria-label={previewUrl ? 'Change photo' : 'Upload photo'}
+            className="group relative w-32 h-32 rounded-full bg-muted border-2 border-dashed border-border flex items-center justify-center overflow-hidden hover:border-primary/50 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {previewUrl ? (
               <img
@@ -236,7 +238,7 @@ export function CreateArtistForm({
                 weight="duotone"
               />
             )}
-            <div className="absolute inset-0 bg-background/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-[10px] text-foreground font-medium uppercase tracking-wider">
+            <div className="absolute inset-0 bg-background/60 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 flex items-center justify-center transition-opacity text-[10px] text-foreground font-medium uppercase tracking-wider">
               {previewUrl ? 'Change Photo' : 'Upload Photo'}
             </div>
           </div>

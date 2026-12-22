@@ -217,7 +217,8 @@ export function LibraryAlbumMetadataSection({
               <div
                 role="button"
                 tabIndex={0}
-                className="group relative flex size-40 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-foreground/12 bg-surface shadow-xl transition-all hover:border-primary/50"
+                className="group relative flex size-40 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-foreground/12 bg-surface shadow-xl transition-all hover:border-primary/50 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={coverPreviewUrl ? 'Change cover' : 'Upload cover'}
                 onClick={() => coverInputRef.current?.click()}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -241,7 +242,7 @@ export function LibraryAlbumMetadataSection({
                     weight="duotone"
                   />
                 )}
-                <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[13px] bg-background/60 opacity-0 transition-opacity group-hover:opacity-100">
+                <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[13px] bg-background/60 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                   <div className="flex flex-col items-center gap-1.5">
                     <CameraIcon size={22} className="text-foreground" />
                     <span className="text-[9px] font-bold uppercase tracking-widest text-foreground">

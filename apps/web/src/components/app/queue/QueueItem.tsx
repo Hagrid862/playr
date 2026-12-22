@@ -7,6 +7,7 @@ import { DotsSixVerticalIcon, MusicNotesIcon, PlayIcon, TrashIcon } from '@phosp
 import type { QueueItem } from '@repo/contracts';
 import { motion } from 'framer-motion';
 import React from 'react';
+import { clickableFocusClass, clickableProps } from '@/lib/clickable-props';
 
 export interface QueueItemProps {
   track: QueueItem;
@@ -74,9 +75,10 @@ export function QueueItem({ track, onPlay, onRemove, isDragActive = false }: Que
       style={style}
       className={cn(
         'group flex items-center gap-2 p-2 rounded-md transition-colors cursor-pointer',
+        clickableFocusClass,
         !hoverDisabled && 'hover:bg-foreground/5',
       )}
-      onClick={() => onPlay(track)}
+      {...clickableProps(() => onPlay(track))}
     >
       <div
         {...attributes}
@@ -133,10 +135,11 @@ export function QueueItem({ track, onPlay, onRemove, isDragActive = false }: Que
         </div>
       </div>
       <Button
+        aria-label="Remove from queue"
         variant="ghost"
         size="icon"
         className={cn(
-          'h-8 w-8 text-foreground/20 transition-all opacity-0',
+          'h-8 w-8 text-foreground/20 transition-all opacity-0 focus-visible:opacity-100',
           !hoverDisabled && 'group-hover:opacity-100 hover:text-red-400 hover:bg-red-400/10',
         )}
         onClick={(e) => onRemove(track.queueId, e)}

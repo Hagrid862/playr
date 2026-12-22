@@ -18,6 +18,7 @@ import {
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
+import { clickableProps } from '@/lib/clickable-props';
 
 interface EditArtistFormProps {
   artist: ZodArtist;
@@ -257,7 +258,8 @@ export function EditArtistForm({
               {/* Banner Area */}
               <div
                 className="relative h-48 w-full rounded-xl bg-surface/40 border-4 border-transparent overflow-hidden group transition-all hover:border-primary/50 cursor-pointer"
-                onClick={() => bannerInputRef.current?.click()}
+                {...clickableProps(() => bannerInputRef.current?.click())}
+                aria-label="Change banner"
               >
                 {bannerPreview || artist.bannerId ? (
                   <img
@@ -269,7 +271,7 @@ export function EditArtistForm({
                     <ImageIcon size={32} className="text-muted-foreground" />
                   </div>
                 )}
-                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">
+                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity bg-black/40">
                   <div className="flex flex-col items-center gap-2">
                     <CameraIcon size={24} className="text-on-media" />
                     <span className="text-[10px] font-bold text-on-media uppercase tracking-widest">
@@ -282,11 +284,9 @@ export function EditArtistForm({
               {/* Avatar Overlap */}
               <div className="absolute -bottom-6 left-6 flex items-end gap-4">
                 <div
-                  className="group relative size-28 rounded-full bg-surface border-4 border-border flex items-center justify-center overflow-hidden hover:border-primary/50 transition-all cursor-pointer shadow-2xl"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    avatarInputRef.current?.click();
-                  }}
+                  className="group relative size-28 rounded-full bg-surface border-4 border-border flex items-center justify-center overflow-hidden hover:border-primary/50 transition-all cursor-pointer shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  {...clickableProps(() => avatarInputRef.current?.click())}
+                  aria-label="Change avatar"
                 >
                   {avatarPreview || artist.avatarId ? (
                     <img
@@ -299,7 +299,7 @@ export function EditArtistForm({
                       className="text-muted-foreground group-hover:text-primary transition-colors"
                     />
                   )}
-                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-[8px] text-on-media font-bold uppercase tracking-wider text-center px-2">
+                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 flex items-center justify-center transition-opacity text-[8px] text-on-media font-bold uppercase tracking-wider text-center px-2">
                     Change Photo
                   </div>
                 </div>
