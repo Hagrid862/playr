@@ -88,6 +88,8 @@ export function MediaCard({
         tabIndex={0}
         onClick={onClick}
         onKeyDown={(e) => {
+          // Keys from nested links (artist, album) belong to the link, not the card.
+          if (e.target !== e.currentTarget) return;
           if (e.key === 'Enter' || e.key === ' ') {
             if (e.key === ' ') e.preventDefault();
             onClick?.(e as unknown as React.MouseEvent);

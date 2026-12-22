@@ -1,6 +1,7 @@
 import { UserIcon } from '@phosphor-icons/react';
 import { customRender } from '@repo/testing/web';
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MediaCard } from './MediaCard';
 
@@ -138,6 +139,39 @@ describe('MediaCard', () => {
       expect(screen.getByTestId('mock-context-menu-content')).toBeInTheDocument();
       expect(screen.getByTestId('custom-context-menu-content')).toBeInTheDocument();
       expect(screen.getByText('Test Title')).toBeInTheDocument();
+    });
+  });
+
+  describe('keyboard', () => {
+    it.each(['{Enter}', ' '])('activates a focused card with "%s"', async (key) => {
+      const onClick = vi.fn();
+      customRender(<MediaCard {...getDefaultProps()} as="div" onClick={onClick} />);
+
+      screen.getByRole('button').focus();
+      await userEvent.keyboard(key);
+
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves Enter on a nested link to the link', async () => {
+      const onClick = vi.fn();
+      customRender(
+        <MediaCard
+          {...getDefaultProps()}
+          as="div"
+          onClick={onClick}
+          subtitle={
+            <a href="/artist" onClick={(e) => e.stopPropagation()}>
+              Artist
+            </a>
+          }
+        />,
+      );
+
+      screen.getByRole('link', { name: 'Artist' }).focus();
+      await userEvent.keyboard('{Enter}');
+
+      expect(onClick).not.toHaveBeenCalled();
     });
   });
 });
