@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { Button } from '../ui/button';
 import { ArrowLeftIcon } from '@phosphor-icons/react';
-import { useRouter } from '@tanstack/react-router';
+import { useBackNavigation } from '@/hooks/use-back-navigation';
 import { cn } from '@/lib/utils.ts';
 
 interface SubHeaderProps {
@@ -23,15 +23,7 @@ export function SubHeader({
   onBackClick,
   actionsAlignment = 'left',
 }: SubHeaderProps) {
-  const router = useRouter();
-
-  const handleBack = () => {
-    if (onBackClick) {
-      onBackClick();
-      return;
-    }
-    router.history.back();
-  };
+  const goBack = useBackNavigation();
 
   return (
     <div data-testid="sub-header" className="flex items-center justify-between px-4 h-min mb-4">
@@ -40,7 +32,7 @@ export function SubHeader({
           <Button
             variant="ghost"
             size="icon"
-            onClick={handleBack}
+            onClick={onBackClick ?? goBack}
             className="shrink-0 h-7 w-7"
             data-testid="sub-header-back"
             aria-label="Go back"

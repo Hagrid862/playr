@@ -5,7 +5,7 @@ import { SearchInput } from '../search/SearchInput';
 import { PlayrLogo } from './PlayrLogo';
 import { Button } from '@/components/ui/button';
 import { ArrowLeftIcon } from '@phosphor-icons/react';
-import { useRouter } from '@tanstack/react-router';
+import { useBackNavigation } from '@/hooks/use-back-navigation';
 import { ThemeToggle } from './ThemeToggle';
 
 export function PageHeader({
@@ -27,15 +27,8 @@ export function PageHeader({
   mobileSearchExpanded?: boolean;
   onMobileSearchToggle?: () => void;
 }) {
-  const router = useRouter();
-
-  const handleBack = () => {
-    if (onBackClick) {
-      onBackClick();
-    } else {
-      router.history.back();
-    }
-  };
+  const goBack = useBackNavigation();
+  const handleBack = onBackClick ?? goBack;
 
   const showSearch = !hideSearch && !title;
 

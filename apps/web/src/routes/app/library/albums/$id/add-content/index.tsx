@@ -1,3 +1,4 @@
+import { useBackNavigation } from '@/hooks/use-back-navigation';
 import { AlbumAudioDropCard } from '@/components/library/albums/create/AlbumAudioDropCard';
 import { CreateLibraryGenreNameModal } from '@/components/library/albums/create/CreateLibraryGenreNameModal';
 import { AlbumImportReportView } from '@/components/library/albums/import/AlbumImportReportView';
@@ -29,6 +30,7 @@ export const Route = createFileRoute('/app/library/albums/$id/add-content/')({
 
 function AddContentPage() {
   const { id } = Route.useParams();
+  const goBack = useBackNavigation();
   const { data: albumResponse, isLoading: isAlbumLoading, error: albumError } = useLibraryAlbum(id);
 
   if (isAlbumLoading) {
@@ -43,7 +45,7 @@ function AddContentPage() {
     return (
       <div className="flex flex-col items-center justify-center gap-4 p-8">
         <p className="text-destructive">Failed to load album</p>
-        <Button variant="outline" onClick={() => window.history.back()}>
+        <Button variant="outline" onClick={goBack}>
           Go Back
         </Button>
       </div>
