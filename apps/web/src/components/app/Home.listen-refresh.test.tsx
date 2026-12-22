@@ -4,6 +4,7 @@ import { useLibraryAlbums } from '@/hooks/api/library-albums/useLibraryAlbums';
 import { useLibraryArtists } from '@/hooks/api/library-artists/useLibraryArtists';
 import { useLibraryPlaylists } from '@/hooks/api/library-playlists/useLibraryPlaylists';
 import { useLibraryTracks } from '@/hooks/api/library-tracks/useLibraryTracks';
+import { useLibrary } from '@/hooks/api/library/useLibrary';
 import { bumpListenHistoryRefresh } from '@/lib/playback/listen-history-refresh';
 import { useAuthStore } from '@/stores/auth.store';
 import { usePlayerStore } from '@/stores/player-store/player.store';
@@ -18,6 +19,7 @@ vi.mock('@/hooks/api/library-albums/useLibraryAlbums');
 vi.mock('@/hooks/api/library-artists/useLibraryArtists');
 vi.mock('@/hooks/api/library-playlists/useLibraryPlaylists');
 vi.mock('@/hooks/api/library-tracks/useLibraryTracks');
+vi.mock('@/hooks/api/library/useLibrary');
 vi.mock('@/stores/auth.store');
 
 vi.mock('@tanstack/react-router', () => ({
@@ -36,6 +38,7 @@ describe('Home Recently Played refresh', () => {
     const auth = { user: { firstName: 'Test' }, isAuthenticated: true };
     vi.mocked(useAuthStore).mockImplementation(((selector?: (state: typeof auth) => unknown) =>
       selector ? selector(auth) : auth) as unknown as typeof useAuthStore);
+    vi.mocked(useLibrary).mockReturnValue({ data: {}, isPending: false, error: null } as never);
     vi.mocked(useLibraryAlbums).mockReturnValue(emptyLibrary as never);
     vi.mocked(useLibraryArtists).mockReturnValue(emptyLibrary as never);
     vi.mocked(useLibraryPlaylists).mockReturnValue(emptyLibrary as never);
@@ -61,7 +64,8 @@ describe('Home Recently Played refresh', () => {
 
     // Home stays mounted; only the player reports that a track started.
     act(() => {
-      usePlayerStore.setState({ currentTrack: buildCurrentTrack('b') });
+      // Playing, so Home does not also offer the track under "Continue listening".
+      usePlayerStore.setState({ currentTrack: buildCurrentTrack('b'), isPlaying: true });
       bumpListenHistoryRefresh();
     });
     await act(async () => {

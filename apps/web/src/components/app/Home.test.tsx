@@ -2,274 +2,432 @@ import { useLibraryAlbums } from '@/hooks/api/library-albums/useLibraryAlbums';
 import { useLibraryArtists } from '@/hooks/api/library-artists/useLibraryArtists';
 import { useLibraryPlaylists } from '@/hooks/api/library-playlists/useLibraryPlaylists';
 import { useLibraryTracks } from '@/hooks/api/library-tracks/useLibraryTracks';
+import { useCreateLibrary } from '@/hooks/api/library/useCreateLibrary';
 import { useListenHistoryInfinite } from '@/hooks/api/library/useListenHistoryInfinite';
 import { useListenHistorySync } from '@/hooks/api/library/useListenHistorySync';
+import { useLibrary } from '@/hooks/api/library/useLibrary';
+import { ApiError } from '@/lib/api-error';
 import { useAuthStore } from '@/stores/auth.store';
 import { usePlayerStore } from '@/stores/player-store/player.store';
+import { PlaylistSystemRole } from '@repo/contracts';
 import { customRender } from '@repo/testing/web';
 import { fireEvent, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Home } from './Home';
 import { buildHistoryPage, buildHistoryTrack } from './test-utils/listen-history-fixtures';
-import { PlaylistSystemRole } from '@repo/contracts';
 
 vi.mock('@/hooks/api/library-albums/useLibraryAlbums');
 vi.mock('@/hooks/api/library-artists/useLibraryArtists');
 vi.mock('@/hooks/api/library-playlists/useLibraryPlaylists');
 vi.mock('@/hooks/api/library-tracks/useLibraryTracks');
+vi.mock('@/hooks/api/library/useLibrary');
+vi.mock('@/hooks/api/library/useCreateLibrary');
 vi.mock('@/hooks/api/library/useListenHistoryInfinite');
 vi.mock('@/hooks/api/library/useListenHistorySync');
 vi.mock('@/stores/auth.store');
 vi.mock('@/stores/player-store/player.store');
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to }: any) => <a href={to}>{children}</a>,
+  Link: ({
+    children,
+    to,
+    'aria-label': ariaLabel,
+  }: {
+    children: ReactNode;
+    to: string;
+    'aria-label'?: string;
+  }) => (
+    <a href={to} aria-label={ariaLabel}>
+      {children}
+    </a>
+  ),
   useNavigate: vi.fn(() => vi.fn()),
 }));
 
-vi.mock('@phosphor-icons/react', () => ({
-  DiscIcon: () => <div data-testid="disc-icon" />,
-  UsersThreeIcon: () => <div data-testid="users-icon" />,
-  PlaylistIcon: () => <div data-testid="playlist-icon" />,
-  MusicNotesIcon: () => <div data-testid="music-notes-icon" />,
-  PlayIcon: () => <div data-testid="play-icon" />,
-  StarIcon: () => <div data-testid="star-icon" />,
-}));
+const track = {
+  id: 't1',
+  title: 'Song 1',
+  trackId: 't1',
+  albumId: 'a1',
+  artists: [{ id: 'art1', name: 'Artist 1' }],
+  album: { id: 'a1', name: 'Album 1', cover: { url: 'cover.jpg' } },
+  duration: 180,
+};
+
+const favorites = {
+  id: 'fav',
+  name: 'Favorite songs',
+  trackCount: 0,
+  systemRole: PlaylistSystemRole.favorites,
+  pinned: false,
+};
+
+const userPlaylist = (id: string, name: string, pinned = false) => ({
+  id,
+  name,
+  trackCount: 3,
+  systemRole: null,
+  pinned,
+});
+
+type ListHook =
+  | typeof useLibraryAlbums
+  | typeof useLibraryArtists
+  | typeof useLibraryPlaylists
+  | typeof useLibraryTracks;
+
+const refetch = vi.fn();
+
+function mockList(hook: ListHook, state: 'loading' | 'error' | unknown[]) {
+  vi.mocked(hook as typeof useLibraryTracks).mockReturnValue({
+    data: Array.isArray(state) ? { data: { items: state } } : undefined,
+    isLoading: state === 'loading',
+    isError: state === 'error',
+    refetch,
+  } as unknown as ReturnType<typeof useLibraryTracks>);
+}
+
+function mockLibrary(state: { data?: unknown; error?: Error; isPending?: boolean }) {
+  vi.mocked(useLibrary).mockReturnValue({
+    isPending: false,
+    isError: !!state.error,
+    refetch,
+    ...state,
+  } as unknown as ReturnType<typeof useLibrary>);
+}
+
+function mockHistory(state: {
+  trackIds?: string[];
+  isLoading?: boolean;
+  isError?: boolean;
+  error?: Error;
+}) {
+  const { trackIds, ...rest } = state;
+  vi.mocked(useListenHistoryInfinite).mockReturnValue({
+    data: trackIds ? { pages: [buildHistoryPage(trackIds)], pageParams: [1] } : undefined,
+    isLoading: false,
+    ...rest,
+  } as unknown as ReturnType<typeof useListenHistoryInfinite>);
+}
 
 describe('Home', () => {
-  const mockPlayTrack = vi.fn();
-  const mockUser = { firstName: 'Test' };
-
-  const historyQueryResult = (overrides: Partial<ReturnType<typeof useListenHistoryInfinite>>) =>
-    ({ isLoading: false, ...overrides }) as unknown as ReturnType<typeof useListenHistoryInfinite>;
-
-  const mockHistory = (trackIds: string[]) =>
-    vi.mocked(useListenHistoryInfinite).mockReturnValue(
-      historyQueryResult({
-        data: { pages: [buildHistoryPage(trackIds)], pageParams: [1] },
-      }),
-    );
-
-  const mockAuth = (user: { firstName: string } | null, isAuthenticated: boolean) => {
-    const state = { user, isAuthenticated } as unknown as ReturnType<typeof useAuthStore.getState>;
-    vi.mocked(useAuthStore).mockImplementation(((selector?: (s: typeof state) => unknown) =>
-      selector ? selector(state) : state) as typeof useAuthStore);
-  };
-
-  const libraryQueryResult = <T extends (...args: never[]) => unknown>(items: unknown[]) =>
-    ({ data: { data: { items } }, isLoading: false }) as unknown as ReturnType<T>;
+  const playTrack = vi.fn();
+  const togglePlay = vi.fn();
+  const createLibrary = vi.fn();
+  let player: Record<string, unknown>;
+  let auth: { user: { firstName: string } | null; isAuthenticated: boolean };
 
   beforeEach(() => {
     vi.clearAllMocks();
+    player = { playTrack, togglePlay, currentTrack: null, isPlaying: false };
+    auth = { user: { firstName: 'Test' }, isAuthenticated: true };
 
-    mockAuth(mockUser, true);
-    vi.mocked(usePlayerStore).mockImplementation((selector: any) =>
-      selector ? selector({ playTrack: mockPlayTrack }) : { playTrack: mockPlayTrack },
+    vi.mocked(useAuthStore).mockImplementation((selector) => selector(auth as never));
+    vi.mocked(usePlayerStore).mockImplementation((selector) => selector(player as never));
+    vi.mocked(useCreateLibrary).mockReturnValue({
+      mutate: createLibrary,
+      isPending: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useCreateLibrary>);
+
+    mockLibrary({ data: { data: { id: 'lib' } } });
+    mockList(useLibraryPlaylists, []);
+    mockList(useLibraryAlbums, []);
+    mockList(useLibraryArtists, []);
+    mockList(useLibraryTracks, []);
+    mockHistory({});
+  });
+
+  it('renders greeting with user name', () => {
+    customRender(<Home />);
+    expect(screen.getByRole('heading', { name: /Good .*, Test/ })).toBeInTheDocument();
+  });
+
+  it('requests nothing for guests', () => {
+    auth = { user: null, isAuthenticated: false };
+    customRender(<Home />);
+
+    expect(screen.getByRole('heading', { name: /Good .*, Guest/ })).toBeInTheDocument();
+    expect(useLibrary).not.toHaveBeenCalled();
+    expect(useLibraryTracks).not.toHaveBeenCalled();
+    expect(useListenHistoryInfinite).not.toHaveBeenCalled();
+  });
+
+  it('waits for the library before requesting lists', () => {
+    mockLibrary({ isPending: true });
+    customRender(<Home />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading your library…');
+    expect(useLibraryTracks).not.toHaveBeenCalled();
+  });
+
+  it('offers to create a library when the account has none', () => {
+    mockLibrary({ error: new ApiError(404, 'Not Found', null) });
+    customRender(<Home />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create Library' }));
+
+    expect(createLibrary).toHaveBeenCalledWith({});
+    expect(screen.queryByText('Import your first music')).not.toBeInTheDocument();
+    expect(useLibraryTracks).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed library creation', () => {
+    mockLibrary({ error: new ApiError(404, 'Not Found', null) });
+    vi.mocked(useCreateLibrary).mockReturnValue({
+      mutate: createLibrary,
+      isPending: false,
+      isError: true,
+    } as unknown as ReturnType<typeof useCreateLibrary>);
+    customRender(<Home />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't create your library");
+    expect(screen.getByRole('button', { name: 'Create Library' })).toBeEnabled();
+  });
+
+  it('offers the first import for an empty library, without the empty Favorites card', () => {
+    mockList(useLibraryPlaylists, [favorites]);
+    customRender(<Home />);
+
+    expect(screen.getByRole('link', { name: 'Import music' })).toHaveAttribute(
+      'href',
+      '/app/library/albums/create',
     );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText('Favorite songs')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /View all/ })).not.toBeInTheDocument();
+  });
 
-    vi.mocked(useLibraryAlbums).mockReturnValue({
-      data: { data: { items: [] } },
-      isLoading: false,
-    } as any);
-    vi.mocked(useLibraryArtists).mockReturnValue({
-      data: { data: { items: [] } },
-      isLoading: false,
-    } as any);
-    vi.mocked(useLibraryPlaylists).mockReturnValue({
-      data: { data: { items: [] } },
-      isLoading: false,
-    } as any);
+  it('shows one page-level error with a retry when every list fails', () => {
+    mockList(useLibraryPlaylists, 'error');
+    mockList(useLibraryAlbums, 'error');
+    mockList(useLibraryArtists, 'error');
+    mockList(useLibraryTracks, 'error');
+    customRender(<Home />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load your library");
+    expect(screen.queryByText('Import your first music')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetch).toHaveBeenCalledTimes(4);
+  });
+
+  it('also retries the library request when it failed with something else than 404', () => {
+    mockLibrary({ error: new ApiError(500, 'Server Error', null) });
+    mockList(useLibraryPlaylists, 'error');
+    mockList(useLibraryAlbums, 'error');
+    mockList(useLibraryArtists, 'error');
+    mockList(useLibraryTracks, 'error');
+    customRender(<Home />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetch).toHaveBeenCalledTimes(5);
+  });
+
+  it('retries only the section that failed and keeps the rest', () => {
+    mockList(useLibraryTracks, [track]);
+    mockList(useLibraryAlbums, 'error');
+    customRender(<Home />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load your albums.");
+    expect(screen.getByText('Song 1')).toBeInTheDocument();
+    expect(screen.queryByText('Import your first music')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again to load albums' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps loaded cards when a background refetch fails', () => {
     vi.mocked(useLibraryTracks).mockReturnValue({
-      data: { data: { items: [] } },
+      data: { data: { items: [track] } },
       isLoading: false,
-    } as any);
-    vi.mocked(useListenHistoryInfinite).mockReturnValue(historyQueryResult({ data: undefined }));
+      isError: true,
+      refetch,
+    } as unknown as ReturnType<typeof useLibraryTracks>);
+    customRender(<Home />);
+
+    expect(screen.getByText('Song 1')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('renders greeting with user name', async () => {
+  it('renders loading skeletons per section', () => {
+    mockList(useLibraryAlbums, 'loading');
     customRender(<Home />);
-    expect(await screen.findByText(/Good .*, Test/)).toBeInTheDocument();
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading albums…');
   });
 
-  it('shows playlists section when data is available', async () => {
-    vi.mocked(useLibraryPlaylists).mockReturnValue({
-      data: {
-        data: {
-          items: [
-            { id: 'p1', name: 'My Playlist', trackCount: 5, systemRole: null, pinned: false },
-          ],
-        },
-      },
-      isLoading: false,
-    } as any);
-
+  it('limits cards for a large library and links to every full list, in order', () => {
+    const many = Array.from({ length: 30 }, (_, i) => i);
+    mockList(
+      useLibraryPlaylists,
+      many.map((i) => userPlaylist(`p${i}`, `Playlist ${i}`)),
+    );
+    mockList(
+      useLibraryAlbums,
+      many.map((i) => ({ albumId: `a${i}`, album: { name: `Album ${i}`, artists: [] } })),
+    );
+    mockList(
+      useLibraryTracks,
+      many.map((i) => ({ ...track, id: `t${i}`, title: `Song ${i}` })),
+    );
+    mockList(
+      useLibraryArtists,
+      many.map((i) => ({ artistId: `r${i}`, artist: { name: `Band ${i}` } })),
+    );
     customRender(<Home />);
-    expect(await screen.findByText('Your Playlists')).toBeInTheDocument();
-    expect(await screen.findByText('My Playlist')).toBeInTheDocument();
+
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Your Playlists',
+      'Your Albums',
+      'Recently Added Songs',
+      'Your Artists',
+    ]);
+    for (const [noun, href] of [
+      ['playlists', '/app/playlists'],
+      ['albums', '/app/library/albums'],
+      ['songs', '/app/library/songs'],
+      ['artists', '/app/library/artists'],
+    ]) {
+      expect(screen.getByRole('link', { name: `View all ${noun}` })).toHaveAttribute('href', href);
+    }
+    expect(screen.getByText('Song 11')).toBeInTheDocument();
+    expect(screen.queryByText('Song 12')).not.toBeInTheDocument();
+    expect(screen.queryByText('Import your first music')).not.toBeInTheDocument();
   });
 
-  it('shows favorites playlist with special cover', async () => {
-    vi.mocked(useLibraryPlaylists).mockReturnValue({
-      data: {
-        data: {
-          items: [
-            {
-              id: 'fav',
-              name: 'Favorites',
-              trackCount: 10,
-              systemRole: PlaylistSystemRole.favorites,
-              pinned: true,
-            },
-          ],
-        },
-      },
-      isLoading: false,
-    } as any);
-
+  it('shows only pinned playlists and Favorites when something is pinned', () => {
+    mockList(useLibraryTracks, [track]);
+    mockList(useLibraryPlaylists, [
+      favorites,
+      userPlaylist('p1', 'Road trip', true),
+      userPlaylist('p2', 'Unpinned mix'),
+    ]);
     customRender(<Home />);
-    expect(await screen.findByText('Your Playlists')).toBeInTheDocument();
-    // FavoritesPlaylistCover contains a Star icon, but since we didn't mock it, it renders the real one
-    // Let's just check if the section is there
-    expect(await screen.findByText('Favorites')).toBeInTheDocument();
+
+    expect(screen.getByRole('heading', { name: 'Pinned Playlists' })).toBeInTheDocument();
+    expect(screen.getByText('Favorite songs')).toBeInTheDocument();
+    expect(screen.getByText('Road trip')).toBeInTheDocument();
+    expect(screen.queryByText('Unpinned mix')).not.toBeInTheDocument();
   });
 
-  it('shows tracks section and plays song on click', async () => {
-    const mockTrack = {
-      id: 't1',
-      title: 'Song 1',
-      trackId: 't1',
-      albumId: 'a1',
-      artists: [{ id: 'art1', name: 'Artist 1' }],
-      album: { id: 'a1', name: 'Album 1', cover: { url: 'cover.jpg' } },
-      duration: 180,
-    };
-
-    vi.mocked(useLibraryTracks).mockReturnValue({
-      data: { data: { items: [mockTrack] } },
-      isLoading: false,
-    } as any);
-
+  it('lists songs by the date they were added and plays one on click', () => {
+    mockList(useLibraryTracks, [track]);
     customRender(<Home />);
-    expect(await screen.findByText('Recently Added Songs')).toBeInTheDocument();
+
     expect(useLibraryTracks).toHaveBeenCalledWith({
       limit: 12,
       sortBy: 'addedAt',
       sortOrder: 'desc',
     });
-    expect(await screen.findByText('Song 1')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Recently Added Songs' })).toBeInTheDocument();
 
-    // Click on the song title (or the card)
-    const songTitle = await screen.findByText('Song 1');
-    fireEvent.click(songTitle);
+    fireEvent.click(screen.getByText('Song 1'));
 
-    expect(mockPlayTrack).toHaveBeenCalled();
-  });
-
-  it('labels artists and albums without implying date order', () => {
-    vi.mocked(useLibraryArtists).mockReturnValue({
-      data: { data: { items: [{ artistId: 'artist-1', artist: { name: 'Artist 1' } }] } },
-      isLoading: false,
-    } as any);
-    vi.mocked(useLibraryAlbums).mockReturnValue({
-      data: { data: { items: [{ albumId: 'album-1', album: { name: 'Album 1' } }] } },
-      isLoading: false,
-    } as any);
-
-    customRender(<Home />);
-    expect(screen.getByRole('heading', { name: 'Your Artists' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Your Albums' })).toBeInTheDocument();
-  });
-
-  it('renders loading skeletons', async () => {
-    vi.mocked(useLibraryAlbums).mockReturnValue({ isLoading: true } as any);
-
-    customRender(<Home />);
-    // Should have multiple skeletons for the loading section
-    const skeletons = document.querySelectorAll('[data-slot="skeleton"]');
-    expect(skeletons.length).toBeGreaterThan(0);
-  });
-
-  it('hides sections when they are empty', () => {
-    customRender(<Home />);
-    expect(screen.queryByText('Your Playlists')).not.toBeInTheDocument();
-    expect(screen.queryByText('Recently Added Songs')).not.toBeInTheDocument();
-    expect(screen.queryByText('Your Artists')).not.toBeInTheDocument();
-    expect(screen.queryByText('Your Albums')).not.toBeInTheDocument();
-    expect(screen.queryByText('Recently Played')).not.toBeInTheDocument();
+    expect(playTrack).toHaveBeenCalled();
   });
 
   describe('Recently Played', () => {
-    it('shows listened tracks and plays one on click', async () => {
-      mockHistory(['t1']);
-
+    it('shows listened tracks after playlists and plays one on click', () => {
+      mockList(useLibraryPlaylists, [userPlaylist('p1', 'My Playlist')]);
+      mockList(useLibraryTracks, [track]);
+      mockHistory({ trackIds: ['t1'] });
       customRender(<Home />);
-      expect(await screen.findByRole('heading', { name: 'Recently Played' })).toBeInTheDocument();
-      fireEvent.click(await screen.findByText('Song t1'));
 
-      expect(mockPlayTrack).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }));
+      expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+        'Your Playlists',
+        'Recently Played',
+        'Recently Added Songs',
+      ]);
+      fireEvent.click(screen.getByText('Song t1'));
+
+      expect(playTrack).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }));
       expect(useListenHistoryInfinite).toHaveBeenCalledWith(
         expect.objectContaining({ enabled: true }),
       );
       expect(useListenHistorySync).toHaveBeenCalledWith(expect.objectContaining({ enabled: true }));
+      expect(
+        screen.queryByRole('link', { name: 'View all recently played songs' }),
+      ).not.toBeInTheDocument();
     });
 
     it('is hidden when there is no history', () => {
+      mockHistory({ trackIds: [] });
       customRender(<Home />);
+
       expect(screen.queryByRole('heading', { name: 'Recently Played' })).not.toBeInTheDocument();
     });
 
-    it('is hidden when history has no items', () => {
-      vi.mocked(useListenHistoryInfinite).mockReturnValue(
-        historyQueryResult({ data: { pages: [buildHistoryPage([])], pageParams: [1] } }),
-      );
-
+    it('does not load history without a known account', () => {
+      auth = { user: null, isAuthenticated: true };
       customRender(<Home />);
-      expect(screen.queryByRole('heading', { name: 'Recently Played' })).not.toBeInTheDocument();
-    });
 
-    it('does not load history without a signed-in account', () => {
-      mockAuth(null, false);
-
-      customRender(<Home />);
       expect(useListenHistoryInfinite).toHaveBeenCalledWith(
         expect.objectContaining({ enabled: false }),
       );
-      expect(screen.queryByRole('heading', { name: 'Recently Played' })).not.toBeInTheDocument();
     });
 
     it('lists each track once, newest first', () => {
-      mockHistory(['t1', 't2', 't1', 't3', 't2']);
-
+      mockHistory({ trackIds: ['t1', 't2', 't1', 't3', 't2'] });
       customRender(<Home />);
+
       const titles = screen.getAllByText(/^Song t\d+$/).map((el) => el.textContent);
       expect(titles).toEqual(['Song t1', 'Song t2', 'Song t3']);
     });
 
     it('shows at most 12 tracks', () => {
-      mockHistory(Array.from({ length: 20 }, (_, i) => `t${i + 1}`));
-
+      mockHistory({ trackIds: Array.from({ length: 20 }, (_, i) => `t${i + 1}`) });
       customRender(<Home />);
+
       expect(screen.getAllByText(/^Song t\d+$/)).toHaveLength(12);
       expect(screen.queryByText('Song t13')).not.toBeInTheDocument();
     });
 
-    it('keeps the other sections when history fails to load', async () => {
-      vi.mocked(useListenHistoryInfinite).mockReturnValue(
-        historyQueryResult({ data: undefined, isError: true, error: new Error('boom') }),
-      );
-      vi.mocked(useLibraryTracks).mockReturnValue(
-        libraryQueryResult<typeof useLibraryTracks>([buildHistoryTrack('added')]),
-      );
-      vi.mocked(useLibraryPlaylists).mockReturnValue(
-        libraryQueryResult<typeof useLibraryPlaylists>([
-          { id: 'p1', name: 'My Playlist', trackCount: 1, systemRole: null },
-        ]),
-      );
-
+    it('keeps the other sections when history fails to load', () => {
+      mockHistory({ isError: true, error: new Error('boom') });
+      mockList(useLibraryTracks, [buildHistoryTrack('added')]);
+      mockList(useLibraryPlaylists, [userPlaylist('p1', 'My Playlist')]);
       customRender(<Home />);
-      expect(await screen.findByText('Recently Added Songs')).toBeInTheDocument();
+
+      expect(screen.getByText('Recently Added Songs')).toBeInTheDocument();
       expect(screen.getByText('Your Playlists')).toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: 'Recently Played' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('continue listening', () => {
+    const currentTrack = { title: 'Paused song', artists: ['Artist 1'], albumArt: null };
+
+    it('resumes the paused track', () => {
+      player.currentTrack = currentTrack;
+      customRender(<Home />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Resume Paused song' }));
+
+      expect(togglePlay).toHaveBeenCalled();
+    });
+
+    it('stays in place once playback resumes', () => {
+      player.currentTrack = currentTrack;
+      const { rerender } = customRender(<Home />);
+
+      player.isPlaying = true;
+      rerender(<Home />);
+
+      expect(screen.getByRole('button', { name: 'Pause Paused song' })).toBeInTheDocument();
+    });
+
+    it('does not appear when playback starts from Home', () => {
+      const { rerender } = customRender(<Home />);
+
+      player.currentTrack = currentTrack;
+      player.isPlaying = true;
+      rerender(<Home />);
+      player.isPlaying = false;
+      rerender(<Home />);
+
+      expect(screen.queryByText('Continue listening')).not.toBeInTheDocument();
     });
   });
 });

@@ -2,43 +2,32 @@ import { useLibraryAlbums } from '@/hooks/api/library-albums/useLibraryAlbums';
 import { useLibraryArtists } from '@/hooks/api/library-artists/useLibraryArtists';
 import { useLibraryPlaylists } from '@/hooks/api/library-playlists/useLibraryPlaylists';
 import { useLibraryTracks } from '@/hooks/api/library-tracks/useLibraryTracks';
+import { useLibrary } from '@/hooks/api/library/useLibrary';
+import { useListenHistorySync } from '@/hooks/api/library/useListenHistorySync';
 import {
   RECENTLY_PLAYED_PAGE_LIMIT,
   useRecentlyPlayedTracks,
 } from '@/hooks/api/library/useRecentlyPlayedTracks';
-import { useListenHistorySync } from '@/hooks/api/library/useListenHistorySync';
+import { CardGridSkeleton } from '@/components/app/LoadingSkeletons';
+import { HomeContinueListening } from '@/components/app/home/HomeContinueListening';
+import { HomeCreateLibrary } from '@/components/app/home/HomeCreateLibrary';
+import { HomeFirstImport } from '@/components/app/home/HomeFirstImport';
+import { HomeLoadError } from '@/components/app/home/HomeLoadError';
+import { HomeSection } from '@/components/app/home/HomeSection';
 import { MediaCard } from '@/components/library/MediaCard';
-import { Skeleton } from '@/components/ui/skeleton';
 import { DiscIcon, UsersThreeIcon, PlaylistIcon, MusicNotesIcon } from '@phosphor-icons/react';
 import { useAuthStore } from '@/stores/auth.store';
-import { ReactNode } from 'react';
-import { PlaylistSystemRole } from '@repo/contracts';
+import { PlaylistSystemRole, type ZodTrack } from '@repo/contracts';
 import { FavoritesPlaylistCover } from '@/components/playlists/FavoritesPlaylistCover';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { cn } from '@/lib/utils';
-import type { ZodTrack } from '@repo/contracts';
+import { ApiError } from '@/lib/api-error';
 
 export function Home() {
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  const navigate = useNavigate();
-  const { data: albumsData, isLoading: albumsLoading } = useLibraryAlbums({ limit: 12 });
-  const { data: artistsData, isLoading: artistsLoading } = useLibraryArtists(1, 12);
-  const { data: playlistsData, isLoading: playlistsLoading } = useLibraryPlaylists();
-  const { data: tracksData, isLoading: tracksLoading } = useLibraryTracks({
-    limit: 12,
-    sortBy: 'addedAt',
-    sortOrder: 'desc',
-  });
-  const historyEnabled = isAuthenticated && Boolean(user);
-  const { tracks: recentlyPlayed, isLoading: historyLoading } = useRecentlyPlayedTracks({
-    enabled: historyEnabled,
-  });
-
-  const playTrack = usePlayerStore((state) => state.playTrack);
-  const playZodTrack = (track: ZodTrack) => playTrack(zodTrackToPlaybackTrack(track));
 
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -47,24 +36,117 @@ export function Home() {
     return 'Good evening';
   };
 
-  const playlists = playlistsData?.data?.items?.slice(0, 12) ?? [];
-  const artists = artistsData?.data?.items?.slice(0, 12) ?? [];
-  const albums = albumsData?.data?.items?.slice(0, 12) ?? [];
-  const tracks = tracksData?.data?.items?.slice(0, 12) ?? [];
-
   return (
     <div className="flex flex-col gap-8 pb-8">
-      <RecentlyPlayedRefresh enabled={historyEnabled} />
       <header className="px-4 py-6">
         <h1 className="heading-page text-foreground">
           {getGreeting()}, {user?.firstName ?? 'Guest'}
         </h1>
       </header>
 
+      {/* Guests only see the greeting behind GuestOverlay; nothing is requested for them. */}
+      {isAuthenticated && <HomeContent />}
+    </div>
+  );
+}
+
+function HomeContent() {
+  const library = useLibrary();
+  const isLibraryMissing =
+    !library.data && library.error instanceof ApiError && library.error.status === 404;
+
+  // Lists answer 412 without a library, so they are only requested once it is not known missing.
+  const renderLibrary = () => {
+    if (library.isPending) {
+      return <CardGridSkeleton label="Loading your library…" count={6} />;
+    }
+    if (isLibraryMissing) return <HomeCreateLibrary />;
+    return (
+      <HomeLibrary
+        onRetryLibrary={() => {
+          if (library.isError) void library.refetch();
+        }}
+      />
+    );
+  };
+
+  return (
+    <>
+      <HomeContinueListening />
+      {renderLibrary()}
+    </>
+  );
+}
+
+/** Section order: playlists, recently played, albums, recently added songs, artists. */
+function HomeLibrary({ onRetryLibrary }: { onRetryLibrary: () => void }) {
+  const navigate = useNavigate();
+  const albumsQuery = useLibraryAlbums({ limit: 12 });
+  const artistsQuery = useLibraryArtists(1, 12);
+  const playlistsQuery = useLibraryPlaylists();
+  const tracksQuery = useLibraryTracks({ limit: 12, sortBy: 'addedAt', sortOrder: 'desc' });
+  const hasUser = useAuthStore((state) => Boolean(state.user));
+  const { tracks: recentlyPlayed, isLoading: historyLoading } = useRecentlyPlayedTracks({
+    enabled: hasUser,
+  });
+  const { data: albumsData, isLoading: albumsLoading } = albumsQuery;
+  const { data: artistsData, isLoading: artistsLoading } = artistsQuery;
+  const { data: playlistsData, isLoading: playlistsLoading } = playlistsQuery;
+  const { data: tracksData, isLoading: tracksLoading } = tracksQuery;
+
+  const playTrack = usePlayerStore((state) => state.playTrack);
+  const playZodTrack = (track: ZodTrack) => playTrack(zodTrackToPlaybackTrack(track));
+
+  const queries = [playlistsQuery, albumsQuery, tracksQuery, artistsQuery];
+  // A failed background refetch keeps showing what was already loaded.
+  const hasFailed = (query: (typeof queries)[number]) => query.isError && !query.data;
+
+  if (queries.every(hasFailed)) {
+    return (
+      <HomeLoadError
+        onRetry={() => {
+          onRetryLibrary();
+          queries.forEach((query) => void query.refetch());
+        }}
+      />
+    );
+  }
+
+  const allPlaylists = playlistsData?.data?.items ?? [];
+  const hasPins = allPlaylists.some((playlist) => playlist.pinned);
+  // Favorites always comes first, so it counts as pinned even without a sidebar pin.
+  const playlists = allPlaylists
+    .filter(
+      (playlist) =>
+        !hasPins || playlist.pinned || playlist.systemRole === PlaylistSystemRole.favorites,
+    )
+    .slice(0, 12);
+  const artists = artistsData?.data?.items?.slice(0, 12) ?? [];
+  const albums = albumsData?.data?.items?.slice(0, 12) ?? [];
+  const tracks = tracksData?.data?.items?.slice(0, 12) ?? [];
+
+  const hasNoSongs = !!tracksData && tracks.length === 0;
+  // A new account only has an empty Favorites playlist, which would compete with the import step.
+  const onlyEmptyFavorites = allPlaylists.every(
+    (playlist) =>
+      playlist.systemRole === PlaylistSystemRole.favorites &&
+      !playlist.pinned &&
+      playlist.trackCount === 0,
+  );
+
+  return (
+    <>
+      <RecentlyPlayedRefresh enabled={hasUser} />
+      {hasNoSongs && <HomeFirstImport />}
+
       <HomeSection
-        title="Your Playlists"
+        title={hasPins ? 'Pinned Playlists' : 'Your Playlists'}
+        noun="playlists"
+        viewAllTo="/app/playlists"
         isLoading={playlistsLoading}
-        isEmpty={playlists.length === 0}
+        isError={hasFailed(playlistsQuery)}
+        isEmpty={playlists.length === 0 || (hasNoSongs && onlyEmptyFavorites)}
+        onRetry={() => void playlistsQuery.refetch()}
       >
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {playlists.map((playlist, i) => {
@@ -92,8 +174,10 @@ export function Home() {
         </div>
       </HomeSection>
 
+      {/* A failed history request only hides this section; there is no full list to link to. */}
       <HomeSection
         title="Recently Played"
+        noun="recently played songs"
         isLoading={historyLoading}
         isEmpty={recentlyPlayed.length === 0}
       >
@@ -101,37 +185,14 @@ export function Home() {
       </HomeSection>
 
       <HomeSection
-        title="Recently Added Songs"
-        isLoading={tracksLoading}
-        isEmpty={tracks.length === 0}
+        title="Your Albums"
+        noun="albums"
+        viewAllTo="/app/library/albums"
+        isLoading={albumsLoading}
+        isError={hasFailed(albumsQuery)}
+        isEmpty={albums.length === 0}
+        onRetry={() => void albumsQuery.refetch()}
       >
-        <TrackGrid tracks={tracks} onPlay={playZodTrack} />
-      </HomeSection>
-
-      <HomeSection title="Your Artists" isLoading={artistsLoading} isEmpty={artists.length === 0}>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-          {artists.map((item, i) => (
-            <div
-              key={item.artistId}
-              className={cn(i >= 4 && 'hidden sm:block', i >= 9 && 'sm:hidden md:block')}
-            >
-              <MediaCard
-                id={item.artistId}
-                title={item.artist?.name ?? 'Unknown Artist'}
-                subtitle="Artist"
-                coverUrl={item.artist?.avatar?.url ?? undefined}
-                link="/app/library/artists/$id"
-                coverStyle="circle"
-                placeholderIcon={
-                  <UsersThreeIcon className="size-1/2 text-muted-foreground" weight="duotone" />
-                }
-              />
-            </div>
-          ))}
-        </div>
-      </HomeSection>
-
-      <HomeSection title="Your Albums" isLoading={albumsLoading} isEmpty={albums.length === 0}>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {albums.map((item, i) => {
             const artists = item.album?.artists ?? [];
@@ -175,7 +236,50 @@ export function Home() {
           })}
         </div>
       </HomeSection>
-    </div>
+
+      <HomeSection
+        title="Recently Added Songs"
+        noun="songs"
+        viewAllTo="/app/library/songs"
+        isLoading={tracksLoading}
+        isError={hasFailed(tracksQuery)}
+        isEmpty={tracks.length === 0}
+        onRetry={() => void tracksQuery.refetch()}
+      >
+        <TrackGrid tracks={tracks} onPlay={playZodTrack} />
+      </HomeSection>
+
+      <HomeSection
+        title="Your Artists"
+        noun="artists"
+        viewAllTo="/app/library/artists"
+        isLoading={artistsLoading}
+        isError={hasFailed(artistsQuery)}
+        isEmpty={artists.length === 0}
+        onRetry={() => void artistsQuery.refetch()}
+      >
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+          {artists.map((item, i) => (
+            <div
+              key={item.artistId}
+              className={cn(i >= 4 && 'hidden sm:block', i >= 9 && 'sm:hidden md:block')}
+            >
+              <MediaCard
+                id={item.artistId}
+                title={item.artist?.name ?? 'Unknown Artist'}
+                subtitle="Artist"
+                coverUrl={item.artist?.avatar?.url ?? undefined}
+                link="/app/library/artists/$id"
+                coverStyle="circle"
+                placeholderIcon={
+                  <UsersThreeIcon className="size-1/2 text-muted-foreground" weight="duotone" />
+                }
+              />
+            </div>
+          ))}
+        </div>
+      </HomeSection>
+    </>
   );
 }
 
@@ -245,40 +349,5 @@ function TrackGrid({ tracks, onPlay }: { tracks: ZodTrack[]; onPlay: (track: Zod
         );
       })}
     </div>
-  );
-}
-
-function HomeSection({
-  title,
-  children,
-  isLoading,
-  isEmpty,
-}: {
-  title: string;
-  children: ReactNode;
-  isLoading: boolean;
-  isEmpty: boolean;
-}) {
-  if (isEmpty && !isLoading) return null;
-
-  return (
-    <section className="px-4">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="heading-section text-foreground">{title}</h2>
-      </div>
-      {isLoading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="flex flex-col gap-2">
-              <Skeleton className="aspect-square w-full rounded-lg" />
-              <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-3 w-1/2" />
-            </div>
-          ))}
-        </div>
-      ) : (
-        children
-      )}
-    </section>
   );
 }
