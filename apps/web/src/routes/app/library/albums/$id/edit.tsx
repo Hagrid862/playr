@@ -1,5 +1,7 @@
 import type { EditAlbumTracksSubmitPayload } from '@/components/library/albums/edit/useEditAlbumTracks';
 import { EditAlbumForm } from '@/components/library/albums/edit/EditAlbumForm';
+import { ImportStatusPanel } from '@/components/library/import-status/ImportStatusPanel';
+import { useImportStatus } from '@/components/library/import-status/useImportStatus';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useCreateLibraryArtist } from '@/hooks/api/library-artists/useCreateLibraryArtist';
@@ -29,6 +31,13 @@ function EditAlbumComponent() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
   const [isSaving, setIsSaving] = useState(false);
+  const {
+    status: importStatus,
+    start: startImport,
+    setCover: setCoverImport,
+    setTracks: setTracksImport,
+    fail: failImport,
+  } = useImportStatus();
 
   const { data: albumResponse, isLoading: isLoadingAlbum } = useLibraryAlbum(id);
   const {
@@ -57,6 +66,10 @@ function EditAlbumComponent() {
       if (!album) return;
 
       setIsSaving(true);
+      startImport({
+        hasCover: Boolean(cover) && !shouldDeleteCover,
+        trackCount: tracks.newTracks.length,
+      });
       try {
         const localToServer = new Map<string, string>();
 
@@ -85,7 +98,9 @@ function EditAlbumComponent() {
         if (shouldDeleteCover) {
           await deleteCover({ id });
         } else if (cover) {
+          setCoverImport('uploading');
           await uploadCover({ id, file: cover });
+          setCoverImport('done');
         }
 
         await updateAlbum({ id, data });
@@ -104,6 +119,7 @@ function EditAlbumComponent() {
             tracks: newTracksResolved,
             pendingGenres: extras?.pendingGenres,
             createLibraryGenre,
+            onProgress: setTracksImport,
           });
           const failed = Object.values(failures);
           if (failed.length > 0) {
@@ -111,12 +127,14 @@ function EditAlbumComponent() {
               `${failed.length} of ${newTracksResolved.length} new files were not saved: ${failed[0]}`,
             );
           }
+          setTracksImport({ phase: 'done' });
         }
 
         toast.success('Album saved');
         navigate({ to: '/app/library/albums/$id', params: { id } });
       } catch (error) {
         console.error('Failed to update album:', error);
+        failImport();
         const message = getStorageQuotaErrorToastMessage(error, 'Failed to save');
         toast.error(message);
       } finally {
@@ -135,6 +153,10 @@ function EditAlbumComponent() {
       updateAlbum,
       updateTrack,
       uploadCover,
+      startImport,
+      setCoverImport,
+      setTracksImport,
+      failImport,
     ],
   );
 
@@ -195,6 +217,8 @@ function EditAlbumComponent() {
             </AlertDescription>
           </Alert>
         </div>
+
+        {importStatus ? <ImportStatusPanel status={importStatus} className="shrink-0" /> : null}
 
         <EditAlbumForm
           album={album}

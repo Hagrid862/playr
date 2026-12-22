@@ -215,4 +215,27 @@ describe('bulkCreateLibraryTracks', () => {
       createHash('sha256').update(bytes).digest('hex'),
     );
   });
+
+  it('reports one percentage across all files', async () => {
+    const onProgress = vi.fn();
+    vi.mocked(apiClient).mockImplementation(async (endpoint, options) => {
+      if (endpoint.endsWith('/audio')) {
+        options?.onUploadProgress?.(null);
+        options?.onUploadProgress?.(50);
+        options?.onUploadProgress?.(100);
+        return { success: true } as never;
+      }
+      return { success: true, data: { tracks: [{ id: 'server-1' }, { id: 'server-2' }] } } as never;
+    });
+
+    await bulkCreateLibraryTracks({ album, tracks: [item(1), item(2)], onProgress });
+
+    expect(onProgress.mock.calls.map(([progress]) => progress)).toEqual([
+      { phase: 'creating' },
+      ...[null, null, 25, 50, 50, null, 75, 100].map((percent) => ({
+        phase: 'uploading',
+        percent,
+      })),
+    ]);
+  });
 });

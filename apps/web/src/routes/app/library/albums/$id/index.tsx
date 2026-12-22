@@ -1,3 +1,6 @@
+import { DetailActions, DetailIconButton } from '@/components/library/DetailActions';
+import { DetailHeader } from '@/components/library/DetailHeader';
+import { AudioProcessingStatus } from '@/components/library/import-status/AudioProcessingStatus';
 import { SongCard } from '@/components/library/SongCard';
 import { AlbumFavoriteStarGlyph } from '@/components/library/albums/AlbumFavoriteStarGlyph';
 import { AddAlbumToPlaylistDropdownSubmenu } from '@/components/playlists/AddAlbumToPlaylistDropdownSubmenu';
@@ -13,13 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
@@ -37,17 +34,10 @@ import {
 import { getTrackAudioState } from '@/lib/library/trackAudioState';
 import { formatDate } from '@/lib/format-time';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
+import { shuffleArray } from '@/lib/playback/queue/playback-queue';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import { AlbumSystemKind } from '@repo/contracts';
-import {
-  DiscIcon,
-  DotsThreeIcon,
-  PencilIcon,
-  PlayIcon,
-  ShareIcon,
-  ShuffleIcon,
-  TrashIcon,
-} from '@phosphor-icons/react';
+import { DiscIcon, PencilIcon, ShareIcon, TrashIcon } from '@phosphor-icons/react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -159,172 +149,115 @@ function RouteComponent() {
     <span>{genreMiddle.text}</span>
   );
 
+  const hasCompleteAudio =
+    album.tracks?.some((t) => t.audioFiles?.some((f) => f.status === 'complete')) ?? false;
+  const playableTracks = [...(album.tracks ?? [])]
+    .sort((a, b) => {
+      if (a.diskNumber !== b.diskNumber) return (a.diskNumber || 1) - (b.diskNumber || 1);
+      return (a.trackNumber || 0) - (b.trackNumber || 0);
+    })
+    .filter((t) => !getTrackAudioState(t).isProcessing)
+    .map((t) => ({ ...t, album }));
+  const playAlbum = (tracks: typeof playableTracks) => {
+    const mapped = tracks.map((t) => zodTrackToPlaybackTrack(t));
+    const first = mapped[0];
+    if (first) playTrack(first, mapped);
+  };
+
   return (
     <div className="flex flex-col w-full min-h-full pb-8">
-      {/* Header Area - No Banner, Restore Blurred Glow */}
-      <div className="relative w-full px-4 sm:px-6 mt-6 sm:mt-8">
-        <div className="flex flex-col md:flex-row items-center md:items-end gap-6 sm:gap-8">
-          {/* Cover Art with Blurred Glow Shadow */}
-          <div className="relative shrink-0">
-            {album.cover?.url && (
-              <img
-                src={album.cover.url}
-                alt=""
-                aria-hidden="true"
-                className="absolute inset-0 size-36 sm:size-56 rounded-xl object-cover blur-lg opacity-35 scale-100 translate-y-4 saturate-150 pointer-events-none"
-              />
+      <DetailHeader
+        kind={typeLabel}
+        title={album.name}
+        facts={[genreMiddleEl, dateSegment]}
+        glowUrl={album.cover?.url ?? undefined}
+        artwork={
+          album.cover?.url ? (
+            <img src={album.cover.url} alt={album.name} className="size-full object-cover" />
+          ) : (
+            <DiscIcon className="size-1/2 text-muted-foreground" weight="duotone" />
+          )
+        }
+        subtitle={
+          <>
+            {album.artists && album.artists.length > 0 ? (
+              album.artists.map((artist, i) => (
+                <span key={artist.id} className="flex items-center">
+                  {i > 0 && <span className="mr-1.5">•</span>}
+                  <Link
+                    to="/app/library/artists/$id"
+                    params={{ id: artist.id }}
+                    className="hover:text-primary transition-colors hover:underline"
+                  >
+                    {artist.name}
+                  </Link>
+                </span>
+              ))
+            ) : (
+              <span className="text-muted-foreground">{UNKNOWN_ARTIST_LABEL}</span>
             )}
-            <div className="relative size-36 sm:size-56 p-0 rounded-lg shadow-xl shrink-0 overflow-hidden bg-muted flex items-center justify-center border border-foreground/10">
-              {album.cover?.url ? (
-                <img src={album.cover.url} alt={album.name} className="size-full object-cover" />
-              ) : (
-                <DiscIcon className="size-1/2 text-muted-foreground" weight="duotone" />
-              )}
-            </div>
-          </div>
-
-          {/* Quick Info */}
-          <div className="flex-1 pb-2 text-center md:text-left">
-            <div className="mb-1 flex flex-wrap items-center justify-center md:justify-start gap-x-2 text-[10px] sm:text-xs font-semibold">
-              <span className="text-primary">{typeLabel}</span>
-              <span className="text-muted-foreground/85" aria-hidden="true">
-                -
-              </span>
-              <span className="text-muted-foreground">{genreMiddleEl}</span>
-              {dateSegment ? (
-                <>
-                  <span className="text-muted-foreground/85" aria-hidden="true">
-                    -
-                  </span>
-                  <span className="text-muted-foreground">{dateSegment}</span>
-                </>
-              ) : null}
-            </div>
-            <h2 className="heading-page text-foreground truncate max-w-2xl mb-1">{album.name}</h2>
-            <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 text-sm text-muted-foreground font-medium">
-              {album.artists && album.artists.length > 0 ? (
-                album.artists.map((artist, i) => (
-                  <span key={artist.id} className="flex items-center">
-                    {i > 0 && <span className="mr-1.5">•</span>}
-                    <Link
-                      to="/app/library/artists/$id"
-                      params={{ id: artist.id }}
-                      className="hover:text-primary transition-colors hover:underline"
-                    >
-                      {artist.name}
-                    </Link>
-                  </span>
-                ))
-              ) : (
-                <span className="text-muted-foreground">{UNKNOWN_ARTIST_LABEL}</span>
-              )}
-              {album.tracks && album.tracks.length > 0 && (
-                <>
-                  <span className="mx-1.5">•</span>
-                  <span>
-                    {album.tracks.length} {album.tracks.length === 1 ? 'song' : 'songs'}
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+            {album.tracks && album.tracks.length > 0 && (
+              <>
+                <span className="mx-1.5">•</span>
+                <span>
+                  {album.tracks.length} {album.tracks.length === 1 ? 'song' : 'songs'}
+                </span>
+              </>
+            )}
+          </>
+        }
+      />
 
       {/* Actions & Content */}
       <div className="px-4 sm:px-6 mt-8 sm:mt-12 flex flex-col gap-6 sm:gap-8">
-        {/* Unified Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <Button
-            size="lg"
-            className="h-10 sm:h-12 rounded-lg gap-1.5 sm:gap-2 px-5 sm:px-8 text-sm sm:text-base font-bold shadow-md hover:shadow-primary/20 active:shadow-primary/35 active:scale-98 transition-all bg-primary text-primary-foreground"
-            disabled={
-              !album.tracks?.some((t) => t.audioFiles?.some((f) => f.status === 'complete'))
-            }
-            onClick={() => {
-              const allTracks = [...(album.tracks ?? [])]
-                .sort((a, b) => {
-                  if (a.diskNumber !== b.diskNumber)
-                    return (a.diskNumber || 1) - (b.diskNumber || 1);
-                  return (a.trackNumber || 0) - (b.trackNumber || 0);
-                })
-                .filter((t) => !getTrackAudioState(t).isProcessing)
-                .map((t) => ({ ...t, album }));
-              const firstPlayable = allTracks[0];
-              if (firstPlayable)
-                playTrack(
-                  zodTrackToPlaybackTrack(firstPlayable),
-                  allTracks.map((t) => zodTrackToPlaybackTrack(t)),
-                );
-            }}
-          >
-            <PlayIcon weight="fill" size={20} /> Play
-          </Button>
-          <Button
-            variant="outline"
-            size="lg"
-            className="h-10 sm:h-12 rounded-lg gap-1.5 sm:gap-2 px-5 sm:px-8 text-sm sm:text-base font-bold border-border bg-surface/20 backdrop-blur-md hover:bg-muted/40 active:scale-98 transition-all"
-          >
-            <ShuffleIcon weight="bold" size={18} className="sm:size-5" /> Shuffle
-          </Button>
-
-          <div className="flex items-center gap-0.5 sm:gap-1 ml-auto md:ml-2">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  type="button"
-                  disabled={favoritesActionDisabled}
-                  className="size-9 sm:size-10 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 active:scale-98 transition-all"
-                  aria-label={favoriteTooltip}
-                  onClick={() => void toggleAlbumFavorites()}
-                >
-                  {isFavoritesMutating ? (
-                    <Spinner className="size-4 sm:size-5 text-muted-foreground" />
-                  ) : (
-                    <AlbumFavoriteStarGlyph allInFavorites={allInFavorites} />
-                  )}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">{favoriteTooltip}</TooltipContent>
-            </Tooltip>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  aria-label="Album actions"
-                  variant="ghost"
-                  size="icon"
-                  className="size-9 sm:size-10 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 active:scale-98 transition-all"
-                >
-                  <DotsThreeIcon size={20} className="sm:size-6" weight="bold" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-48">
-                <AddAlbumToPlaylistDropdownSubmenu albumId={album.id} />
-                <DropdownMenuSeparator />
-                <DropdownMenuItem className="gap-2" onClick={() => void shareAlbum()}>
-                  <ShareIcon size={18} /> Share
+        <DetailActions
+          onPlay={() => playAlbum(playableTracks)}
+          onShuffle={() => playAlbum(shuffleArray(playableTracks))}
+          playDisabled={!hasCompleteAudio}
+          menuLabel="Album actions"
+          menu={
+            <>
+              <AddAlbumToPlaylistDropdownSubmenu albumId={album.id} />
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="gap-2" onClick={() => void shareAlbum()}>
+                <ShareIcon size={18} /> Share
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              {album.systemKind === AlbumSystemKind.none ? (
+                <DropdownMenuItem asChild className="gap-2">
+                  <Link to="/app/library/albums/$id/edit" params={{ id: album.id }}>
+                    <PencilIcon size={18} /> Edit
+                  </Link>
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                {album.systemKind === AlbumSystemKind.none ? (
-                  <DropdownMenuItem asChild className="gap-2">
-                    <Link to="/app/library/albums/$id/edit" params={{ id: album.id }}>
-                      <PencilIcon size={18} /> Edit
-                    </Link>
-                  </DropdownMenuItem>
-                ) : null}
-                <DropdownMenuItem
-                  onClick={() => setIsDeleteDialogOpen(true)}
-                  className="gap-2 text-destructive focus:text-destructive"
-                >
-                  <TrashIcon size={18} /> Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
+              ) : null}
+              <DropdownMenuItem
+                onClick={() => setIsDeleteDialogOpen(true)}
+                className="gap-2 text-destructive focus:text-destructive"
+              >
+                <TrashIcon size={18} /> Delete
+              </DropdownMenuItem>
+            </>
+          }
+        >
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <DetailIconButton
+                disabled={favoritesActionDisabled}
+                aria-label={favoriteTooltip}
+                onClick={() => void toggleAlbumFavorites()}
+              >
+                {isFavoritesMutating ? (
+                  <Spinner className="size-4 sm:size-5 text-muted-foreground" />
+                ) : (
+                  <AlbumFavoriteStarGlyph allInFavorites={allInFavorites} />
+                )}
+              </DetailIconButton>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">{favoriteTooltip}</TooltipContent>
+          </Tooltip>
+        </DetailActions>
+
+        <AudioProcessingStatus tracks={album.tracks ?? []} />
 
         <Separator className="opacity-50" />
 

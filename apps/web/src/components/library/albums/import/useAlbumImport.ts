@@ -1,3 +1,4 @@
+import { useImportStatus } from '@/components/library/import-status/useImportStatus';
 import { useCreateLibraryGenre } from '@/hooks/api/library-genres/useCreateLibraryGenre';
 import { useUploadLibraryAlbumCover } from '@/hooks/api/library-albums/useUploadLibraryAlbumCover';
 import {
@@ -47,6 +48,7 @@ export function useAlbumImport() {
   const coverSavedRef = useRef(false);
   const [report, setReport] = useState<AlbumImportReport | null>(null);
   const [isImporting, setIsImporting] = useState(false);
+  const { status, start, setCover, setTracks, fail } = useImportStatus();
 
   /** Resolves to `null` when everything is saved. */
   const run = async (request: AlbumImportRequest): Promise<AlbumImportReport | null> => {
@@ -55,6 +57,8 @@ export function useAlbumImport() {
     let error: string | null = null;
     let coverError: string | null = null;
     setIsImporting(true);
+    start({ hasCover: Boolean(cover), trackCount: tracks.length });
+    if (coverSavedRef.current) setCover('done');
 
     try {
       if (tracks.length > 0) {
@@ -65,6 +69,7 @@ export function useAlbumImport() {
           pendingGenres,
           createLibraryGenre,
           progress,
+          onProgress: setTracks,
         });
       }
     } catch (cause) {
@@ -72,15 +77,23 @@ export function useAlbumImport() {
       error = getStorageQuotaErrorToastMessage(cause, 'Failed to create tracks');
     }
 
+    if (tracks.length > 0) {
+      if (error || Object.keys(progress.failures).length > 0) fail();
+      else setTracks({ phase: 'done' });
+    }
+
     // The cover goes last, so an import that saved no tracks leaves the album as it was.
     const everyTrackRefused =
       Object.keys(progress.failures).length > 0 && Object.keys(progress.trackIds).length === 0;
     if (!error && !everyTrackRefused && cover && !coverSavedRef.current) {
+      setCover('uploading');
       try {
         await uploadCover({ id: album.id, file: cover });
         coverSavedRef.current = true;
+        setCover('done');
       } catch (cause) {
         console.error(cause);
+        setCover('failed');
         coverError = getStorageQuotaErrorToastMessage(cause, 'Failed to upload the cover');
       }
     }
@@ -107,6 +120,7 @@ export function useAlbumImport() {
   return {
     run,
     report,
+    status,
     isUploadingTracks,
     isUploadingCover,
     isImporting: isImporting || isUploadingTracks || isUploadingCover,

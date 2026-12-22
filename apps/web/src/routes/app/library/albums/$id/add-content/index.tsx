@@ -1,4 +1,5 @@
 import { useBackNavigation } from '@/hooks/use-back-navigation';
+import { ImportStatusPanel } from '@/components/library/import-status/ImportStatusPanel';
 import { AlbumAudioDropCard } from '@/components/library/albums/create/AlbumAudioDropCard';
 import { CreateLibraryGenreNameModal } from '@/components/library/albums/create/CreateLibraryGenreNameModal';
 import { AlbumImportReportView } from '@/components/library/albums/import/AlbumImportReportView';
@@ -57,7 +58,7 @@ function AddContentPage() {
 
 function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
   const navigate = useNavigate();
-  const { run: runImport, report, isImporting } = useAlbumImport();
+  const { run: runImport, report, status: importStatus, isImporting } = useAlbumImport();
 
   const { data: genresResponse, isLoading: isLoadingGenres } = useLibraryGenres({
     page: 1,
@@ -153,6 +154,7 @@ function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
     return (
       <AlbumImportReportView
         report={report}
+        status={importStatus}
         isRetrying={isImporting}
         onRetry={() => submitImport(report.request)}
       />
@@ -276,6 +278,8 @@ function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
                 </>
               )}
             </div>
+
+            {importStatus ? <ImportStatusPanel status={importStatus} className="shrink-0" /> : null}
 
             <Separator className="shrink-0" />
 

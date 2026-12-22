@@ -13,6 +13,7 @@ import { CircleNotchIcon, PlusCircleIcon, UploadSimpleIcon } from '@phosphor-ico
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { ImportStatusPanel } from '../../import-status/ImportStatusPanel';
 import { CoverSelectionBanner } from '../../tracks/bulk/CoverSelectionBanner';
 import { AlbumImportReportView } from '../import/AlbumImportReportView';
 import {
@@ -64,6 +65,7 @@ export function LibraryAlbumFromFilesForm({
   const {
     run: runImport,
     report,
+    status: importStatus,
     isImporting,
     isUploadingCover,
     isUploadingTracks,
@@ -396,6 +398,7 @@ export function LibraryAlbumFromFilesForm({
     return (
       <AlbumImportReportView
         report={report}
+        status={importStatus}
         isRetrying={isImporting}
         onRetry={() => submitImport(report.request)}
       />
@@ -498,6 +501,8 @@ export function LibraryAlbumFromFilesForm({
             </div>
           </div>
         </div>
+
+        {importStatus ? <ImportStatusPanel status={importStatus} className="shrink-0" /> : null}
 
         <Separator className="shrink-0 lg:mt-0" />
 

@@ -1,3 +1,5 @@
+import { ImportStatusPanel } from '@/components/library/import-status/ImportStatusPanel';
+import type { ImportStatus } from '@/components/library/import-status/useImportStatus';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { CircleNotchIcon, WarningIcon } from '@phosphor-icons/react';
@@ -6,11 +8,18 @@ import type { AlbumImportReport } from './useAlbumImport';
 
 interface AlbumImportReportViewProps {
   report: AlbumImportReport;
+  /** The latest attempt, step by step. */
+  status: ImportStatus | null;
   isRetrying: boolean;
   onRetry: () => void;
 }
 
-export function AlbumImportReportView({ report, isRetrying, onRetry }: AlbumImportReportViewProps) {
+export function AlbumImportReportView({
+  report,
+  status,
+  isRetrying,
+  onRetry,
+}: AlbumImportReportViewProps) {
   const { request, progress, error, coverSaved, coverError } = report;
   const { album, tracks, cover } = request;
   const savedCount = tracks.filter((track) => progress.storedAudio[track.id]).length;
@@ -33,6 +42,9 @@ export function AlbumImportReportView({ report, isRetrying, onRetry }: AlbumImpo
           {error && ` ${error}`}
         </AlertDescription>
       </Alert>
+
+      {/* The list below says more than the panel about tracks that were not saved. */}
+      {status && status.tracks.phase !== 'failed' && <ImportStatusPanel status={status} />}
 
       <ul className="flex flex-col divide-y divide-border/60 rounded-xl border border-border/60">
         {tracks.map((track) => (

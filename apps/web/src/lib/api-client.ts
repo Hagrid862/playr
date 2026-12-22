@@ -4,6 +4,7 @@ import { ApiError } from './api-error';
 import { toast } from 'sonner';
 import { requestTokenRefresh, withSessionCookieLock } from './refresh-request';
 import { getSessionSignal } from './session-boundary';
+import { fetchWithUploadProgress, type UploadProgressHandler } from './xhr-upload';
 
 /** Public configuration for API requests */
 export type ApiRequestConfig<T = unknown> = Omit<RequestInit, 'body'> & {
@@ -11,6 +12,8 @@ export type ApiRequestConfig<T = unknown> = Omit<RequestInit, 'body'> & {
   zodSchema?: ZodType<T>;
   /** Whether to attempt a token refresh on 401. Defaults to true. */
   allowRefresh?: boolean;
+  /** Measures how much of the body was sent; the request then goes through XHR. */
+  onUploadProgress?: UploadProgressHandler;
 };
 
 const cookieChangingEndpoints = new Set(['auth/login', 'auth/logout', 'auth/verify-email']);
@@ -70,7 +73,14 @@ class ApiClient {
     isRetry = false,
   ): Promise<T> {
     session.throwIfAborted();
-    const { body, zodSchema, allowRefresh = true, signal, ...customConfig } = options;
+    const {
+      body,
+      zodSchema,
+      allowRefresh = true,
+      signal,
+      onUploadProgress,
+      ...customConfig
+    } = options;
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
 
     const token = useAuthStore.getState().accessToken;
@@ -98,7 +108,10 @@ class ApiClient {
       }
     }
 
-    const response = await fetch(`${this.baseUrl}/${endpoint}`, config);
+    const url = `${this.baseUrl}/${endpoint}`;
+    const response = onUploadProgress
+      ? await fetchWithUploadProgress(url, config, onUploadProgress)
+      : await fetch(url, config);
     session.throwIfAborted();
 
     if (response.ok) {

@@ -415,6 +415,37 @@ describe('LibraryAlbumFromFilesForm', () => {
     });
   });
 
+  it('keeps going with the tracks when the cover upload fails', async () => {
+    const user = userEvent.setup();
+    uploadCoverMock.mockRejectedValue(new Error('storage down'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    renderForm({ cancelTo: '/back' });
+
+    const audioInput = document.querySelector('input[accept="audio/*"]') as HTMLInputElement;
+    await user.upload(audioInput, new File(['x'], 'song.mp3', { type: 'audio/mp3' }));
+    const coverInput = document.querySelector('input[accept="image/*"]') as HTMLInputElement;
+    allowCoverInputFilesMutation(coverInput);
+    await user.upload(coverInput, new File(['c'], 'cover.png', { type: 'image/png' }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/album title/i)).toHaveValue('From Meta');
+    });
+    await user.click(screen.getByLabelText(/^artists$/i));
+    await user.click(await screen.findByRole('option', { name: /^Alpha$/i }));
+    await user.click(screen.getByRole('button', { name: /^create album/i }));
+
+    // The tracks are saved first; the cover is reported with a retry instead of being dropped.
+    expect(await screen.findByTestId('album-import-report')).toHaveTextContent(
+      'Not saved, needs retry',
+    );
+    expect(bulkTracksMock).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled();
+    expect(navigateMock).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalled();
+    expect(screen.getByTestId('import-step-cover')).toHaveAttribute('data-state', 'failed');
+    expect(screen.getByTestId('import-step-upload')).toHaveAttribute('data-state', 'done');
+  });
+
   it('uses plural copy in the success toast when uploading multiple tracks', async () => {
     const user = userEvent.setup();
     renderForm({ cancelTo: '/back' });
