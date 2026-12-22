@@ -71,7 +71,11 @@ export function LibraryNav() {
           )}
           asChild
         >
-          <Link to={item.to}>
+          <Link
+            to={item.to}
+            aria-label={item.label}
+            aria-current={isActive(item.matchPath) ? 'page' : undefined}
+          >
             {item.icon}
             <span className="hidden sm:inline">{item.label}</span>
           </Link>

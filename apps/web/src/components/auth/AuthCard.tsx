@@ -36,7 +36,11 @@ export function AuthPage({ children, showBackLink = false, below }: AuthPageProp
       )}
       <div className="flex w-full flex-col items-center">
         {children}
-        {below && <div className="mt-4 flex w-full justify-center">{below}</div>}
+        {below && (
+          <div className="mt-4 flex w-full justify-center *:h-auto *:max-w-full *:text-center *:whitespace-normal">
+            {below}
+          </div>
+        )}
       </div>
     </div>
   );
