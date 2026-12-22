@@ -3,6 +3,8 @@ import { useLibraryPlaylists } from '@/hooks/api/library-playlists/useLibraryPla
 import { PlaylistIcon } from '@phosphor-icons/react';
 import { createFileRoute } from '@tanstack/react-router';
 import { CardGridSkeleton } from '@/components/app/LoadingSkeletons';
+import { EmptyState } from '@/components/app/EmptyState';
+import { MEDIA_GRID_CLASS } from '@/lib/media-grid';
 
 export const Route = createFileRoute('/app/playlists/')({
   component: RouteComponent,
@@ -22,23 +24,17 @@ function RouteComponent() {
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col gap-8">
-        <div className="flex min-h-[400px] flex-col items-center justify-center rounded-xl p-12 text-center backdrop-blur-sm">
-          <div className="mb-6 rounded-full bg-muted/50 p-6 ring-1 ring-foreground/5">
-            <PlaylistIcon className="size-12 text-muted-foreground" weight="duotone" />
-          </div>
-          <h3 className="heading-section mb-2 text-foreground">No playlists yet</h3>
-          <p className="mb-2 max-w-sm text-muted-foreground leading-relaxed">
-            Create a playlist from the button above, or favorite songs from the player.
-          </p>
-        </div>
-      </div>
+      <EmptyState
+        icon={PlaylistIcon}
+        title="No playlists yet"
+        description="Create a playlist from the button above, or favorite songs from the player."
+      />
     );
   }
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
+      <div className={MEDIA_GRID_CLASS}>
         {items.map((p) => (
           <PlaylistLibraryCard key={p.id} playlist={p} />
         ))}

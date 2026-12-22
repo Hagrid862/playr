@@ -1,9 +1,11 @@
 import { MediaCard } from '@/components/library/MediaCard';
+import { EmptyState } from '@/components/app/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useLibraryArtistsInfinite } from '@/hooks/api/library-artists/useLibraryArtistsInfinite';
 import { useInfiniteScrollFetch } from '@/hooks/useInfiniteScrollFetch';
 import { LIBRARY_SCROLL_CLEAR_PLAYER_CLASS } from '@/lib/app-player-layout';
+import { MEDIA_GRID_CLASS } from '@/lib/media-grid';
 import { cn } from '@/lib/utils';
 import type { ZodArtist } from '@repo/contracts';
 import { UserIcon } from '@phosphor-icons/react';
@@ -50,21 +52,17 @@ export function ArtistsListPage() {
 
   if (artists.length === 0) {
     return (
-      <div className="flex min-h-[400px] flex-col items-center justify-center rounded-xl p-12 text-center backdrop-blur-sm">
-        <div className="mb-6 rounded-full bg-muted/50 p-6 ring-1 ring-foreground/5">
-          <UserIcon className="size-12 text-muted-foreground" weight="duotone" />
-        </div>
-        <h3 className="heading-section mb-2 text-foreground">No artists found</h3>
-        <p className="mb-8 max-w-sm text-muted-foreground leading-relaxed">
-          Your library is empty. Add your first artist to get started.
-        </p>
-      </div>
+      <EmptyState
+        icon={UserIcon}
+        title="No artists found"
+        description="Your library is empty. Add your first artist to get started."
+      />
     );
   }
 
   return (
     <div className={cn('flex flex-col gap-8', LIBRARY_SCROLL_CLEAR_PLAYER_CLASS)}>
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
+      <div className={MEDIA_GRID_CLASS}>
         {artists.map((artist) => (
           <MediaCard
             key={artist.id}

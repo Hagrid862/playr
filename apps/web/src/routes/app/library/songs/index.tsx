@@ -1,3 +1,6 @@
+import { EmptyState } from '@/components/app/EmptyState';
+import { SortControl } from '@/components/search/SortControl';
+import { PlayingIndicator } from '@/components/library/PlayingIndicator';
 import { AddToPlaylistSubmenu } from '@/components/playlists/AddToPlaylistSubmenu';
 import {
   ContextMenu,
@@ -27,6 +30,7 @@ import {
   CaretDownIcon,
   CaretUpIcon,
   DiscIcon,
+  MusicNoteIcon,
   PencilIcon,
   PlayIcon,
   QueueIcon,
@@ -74,6 +78,16 @@ const songsTablePlaybackRowShadowClass =
 /** The same inset geometry at rest (alpha 0) so hover/active can interpolate; `shadow-none`→inset does not animate. */
 const songsTableDataRowClass =
   'relative z-0 overflow-hidden rounded-xl border-b-0 bg-transparent shadow-[inset_0_0_0_100vmax_color-mix(in_oklab,var(--foreground)_0%,transparent)] transition-shadow duration-300 ease-out hover:z-10 [&>td]:border-0 [&>td]:bg-transparent';
+
+const MOBILE_SORT_OPTIONS: readonly { value: LibraryTrackListSortBy | 'default'; label: string }[] =
+  [
+    { value: 'default', label: 'Album order' },
+    { value: 'title', label: 'Title' },
+    { value: 'artist', label: 'Artist' },
+    { value: 'album', label: 'Album' },
+    { value: 'trackNumber', label: 'Track number' },
+    { value: 'duration', label: 'Time' },
+  ];
 
 function getTrackPlayability(track: ZodTrack) {
   const { isProcessing, isFailed } = getTrackAudioState(track);
@@ -378,7 +392,7 @@ function LibrarySongsVirtualList({
             if (!track) return null;
             const { isProcessing, isFailed, isDisabled } = getTrackPlayability(track);
             const coverUrl = track.album?.cover?.url;
-            const active = currentTrack?.id === track.id && isPlaying;
+            const active = currentTrack?.id === track.id;
 
             return (
               <div
@@ -396,6 +410,7 @@ function LibrarySongsVirtualList({
                       disabled={isDisabled}
                       aria-disabled={isDisabled}
                       aria-label={`Play ${track.title} by ${artistLine(track)}`}
+                      aria-current={active ? 'true' : undefined}
                       onClick={() => playTrack(zodTrackToPlaybackTrack(track), playbackTracks)}
                       className={cn(
                         'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors',
@@ -425,7 +440,13 @@ function LibrarySongsVirtualList({
                               aria-label="Processing failed"
                             />
                           ) : null}
-                          <span className="line-clamp-2 font-semibold text-foreground">
+                          {active ? <PlayingIndicator isPlaying={isPlaying} /> : null}
+                          <span
+                            className={cn(
+                              'line-clamp-2 font-semibold',
+                              active ? 'text-primary' : 'text-foreground',
+                            )}
+                          >
                             {track.title}
                           </span>
                         </div>
@@ -498,7 +519,7 @@ function LibrarySongsVirtualList({
               if (!track) return null;
               const { isProcessing, isFailed, isDisabled } = getTrackPlayability(track);
               const coverUrl = track.album?.cover?.url;
-              const active = currentTrack?.id === track.id && isPlaying;
+              const active = currentTrack?.id === track.id;
               const albumName = track.album?.name?.trim() || '—';
 
               return (
@@ -515,6 +536,7 @@ function LibrarySongsVirtualList({
                         isDisabled && 'cursor-not-allowed opacity-60',
                       )}
                       aria-disabled={isDisabled}
+                      aria-current={active ? 'true' : undefined}
                       onClick={() => {
                         if (isDisabled) return;
                         playTrack(zodTrackToPlaybackTrack(track), playbackTracks);
@@ -542,7 +564,12 @@ function LibrarySongsVirtualList({
                               aria-label="Processing failed"
                             />
                           ) : null}
-                          <span className="min-w-0 truncate font-medium">{track.title}</span>
+                          {active ? <PlayingIndicator isPlaying={isPlaying} /> : null}
+                          <span
+                            className={cn('min-w-0 truncate font-medium', active && 'text-primary')}
+                          >
+                            {track.title}
+                          </span>
                         </div>
                       </TableCell>
                       <TableCell className="overflow-hidden px-3 py-2 align-middle whitespace-normal">
@@ -751,9 +778,11 @@ function LibrarySongsPage() {
   if (tracks.length === 0) {
     return (
       <div className={paddedShellClass}>
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/40 bg-surface/10 py-16">
-          <p className="text-sm font-medium text-muted-foreground">No songs in your library.</p>
-        </div>
+        <EmptyState
+          icon={MusicNoteIcon}
+          title="No songs in your library."
+          description="Add an album with audio files to see its songs here."
+        />
       </div>
     );
   }
@@ -761,6 +790,19 @@ function LibrarySongsPage() {
   if (isMobile) {
     return (
       <div className={songsLoadedShellClass}>
+        <SortControl
+          options={MOBILE_SORT_OPTIONS}
+          value={sortState?.sortBy ?? 'default'}
+          direction={sortState?.sortOrder ?? 'asc'}
+          directionDisabled={!sortState}
+          onValueChange={(value) =>
+            setSortState(value === 'default' ? null : { sortBy: value, sortOrder: 'asc' })
+          }
+          onDirectionChange={(sortOrder) =>
+            setSortState((prev) => (prev ? { ...prev, sortOrder } : prev))
+          }
+          triggerClassName="flex-1 w-full"
+        />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <LibrarySongsVirtualList
             key="mobile"

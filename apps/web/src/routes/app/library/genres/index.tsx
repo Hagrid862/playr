@@ -1,7 +1,8 @@
 import { useLibraryGenres } from '@/hooks/api/library-genres/useLibraryGenres';
-import { createFileRoute } from '@tanstack/react-router';
-import { MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { CaretRightIcon, MusicNotesIcon } from '@phosphor-icons/react';
 import { CardGridSkeleton } from '@/components/app/LoadingSkeletons';
+import { EmptyState } from '@/components/app/EmptyState';
 
 export const Route = createFileRoute('/app/library/genres/')({
   component: RouteComponent,
@@ -31,17 +32,37 @@ function RouteComponent() {
 
   if (genres.length === 0) {
     return (
-      <div className="flex min-h-[400px] flex-col items-center justify-center rounded-xl p-12 text-center backdrop-blur-sm">
-        <div className="mb-6 rounded-full bg-muted/50 p-6 ring-1 ring-foreground/5">
-          <MagnifyingGlassIcon className="size-12 text-muted-foreground" weight="duotone" />
-        </div>
-        <h3 className="heading-section mb-2 text-foreground">No genres found</h3>
-        <p className="mb-8 max-w-sm text-muted-foreground leading-relaxed">
-          Your library is empty. Add your first genre to get started.
-        </p>
-      </div>
+      <EmptyState
+        icon={MusicNotesIcon}
+        title="No genres found"
+        description="Your library is empty. Add your first genre to get started."
+      />
     );
   }
 
-  return null;
+  // Desktop lists genres in the layout sidebar; phones get the list here.
+  return (
+    <>
+      <ul className="flex flex-col gap-1 md:hidden">
+        {genres.map((genre) => (
+          <li key={genre.id}>
+            <Link
+              to="/app/library/genres/$genreId"
+              params={{ genreId: genre.id }}
+              className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 text-sm font-medium hover:bg-surface/40"
+            >
+              <span className="truncate">{genre.name}</span>
+              <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <EmptyState
+        icon={MusicNotesIcon}
+        title="Select a genre"
+        description="Pick a genre from the list to see its albums and songs."
+        className="hidden md:flex"
+      />
+    </>
+  );
 }

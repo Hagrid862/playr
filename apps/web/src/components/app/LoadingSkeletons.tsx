@@ -1,4 +1,5 @@
 import { Skeleton } from '@/components/ui/skeleton';
+import { MEDIA_GRID_CLASS } from '@/lib/media-grid';
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 
@@ -35,10 +36,7 @@ export function CardGridSkeleton({
   className,
 }: CardGridSkeletonProps) {
   return (
-    <LoadingRegion
-      label={label}
-      className={cn('grid w-full grid-cols-2 gap-4 p-4 md:grid-cols-4 lg:grid-cols-6', className)}
-    >
+    <LoadingRegion label={label} className={cn(MEDIA_GRID_CLASS, 'w-full p-4', className)}>
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="space-y-3">
           <Skeleton
