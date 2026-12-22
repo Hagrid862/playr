@@ -234,6 +234,8 @@ describe('BulkTrackUploadForm', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Clear all' }));
+    expect(mockClearAll).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Remove all' }));
 
     expect(mockClearAll).toHaveBeenCalled();
   });

@@ -1,14 +1,6 @@
 import { MediaCard } from '@/components/library/MediaCard';
 import { SongCard } from '@/components/library/SongCard';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDeleteLibraryTrack } from '@/hooks/api/library-tracks/useDeleteLibraryTrack';
@@ -24,6 +16,7 @@ import { DiscIcon } from '@phosphor-icons/react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/app/ConfirmDialog';
 
 export const Route = createFileRoute('/app/library/genres/$genreId')({
   component: GenreDetail,
@@ -298,30 +291,22 @@ function GenreDetail() {
         )}
       </div>
 
-      <Dialog open={!!trackToDelete} onOpenChange={(open) => !open && setTrackToDelete(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete Track</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to delete{' '}
-              <span className="font-semibold text-foreground">{trackToDelete?.title}</span>? This
-              action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setTrackToDelete(null)}
-              disabled={isDeletingTrack}
-            >
-              Cancel
-            </Button>
-            <Button variant="destructive" onClick={handleDeleteTrack} disabled={isDeletingTrack}>
-              {isDeletingTrack ? 'Deleting...' : 'Delete Track'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={!!trackToDelete}
+        onOpenChange={(open) => !open && setTrackToDelete(null)}
+        title="Delete Track"
+        description={
+          <>
+            Are you sure you want to delete{' '}
+            <span className="font-semibold text-foreground">{trackToDelete?.title}</span>? This
+            action cannot be undone.
+          </>
+        }
+        confirmLabel="Delete Track"
+        pendingLabel="Deleting..."
+        isPending={isDeletingTrack}
+        onConfirm={handleDeleteTrack}
+      />
     </div>
   );
 }

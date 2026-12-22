@@ -1,5 +1,4 @@
 import { AddToPlaylistSubmenu } from '@/components/playlists/AddToPlaylistSubmenu';
-import { Button } from '@/components/ui/button';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -7,14 +6,6 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useDeleteLibraryTrack } from '@/hooks/api/library-tracks/useDeleteLibraryTrack';
@@ -47,6 +38,7 @@ import { type VirtualItem, useVirtualizer } from '@tanstack/react-virtual';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { formatDuration } from '@/lib/format-time';
+import { ConfirmDialog } from '@/components/app/ConfirmDialog';
 
 export const Route = createFileRoute('/app/library/songs/')({
   component: LibrarySongsPage,
@@ -688,30 +680,22 @@ function LibrarySongsPage() {
   };
 
   const deleteTrackDialog = (
-    <Dialog open={!!trackToDelete} onOpenChange={(open) => !open && setTrackToDelete(null)}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Delete Track</DialogTitle>
-          <DialogDescription>
-            Are you sure you want to delete{' '}
-            <span className="font-semibold text-foreground">{trackToDelete?.title}</span>? This
-            action cannot be undone.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => setTrackToDelete(null)}
-            disabled={isDeletingTrack}
-          >
-            Cancel
-          </Button>
-          <Button variant="destructive" onClick={handleDeleteTrack} disabled={isDeletingTrack}>
-            {isDeletingTrack ? 'Deleting...' : 'Delete Track'}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDialog
+      open={!!trackToDelete}
+      onOpenChange={(open) => !open && setTrackToDelete(null)}
+      title="Delete Track"
+      description={
+        <>
+          Are you sure you want to delete{' '}
+          <span className="font-semibold text-foreground">{trackToDelete?.title}</span>? This action
+          cannot be undone.
+        </>
+      }
+      confirmLabel="Delete Track"
+      pendingLabel="Deleting..."
+      isPending={isDeletingTrack}
+      onConfirm={handleDeleteTrack}
+    />
   );
 
   const paddedShellClass =

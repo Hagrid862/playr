@@ -51,6 +51,7 @@ import {
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/app/ConfirmDialog';
 
 export const Route = createFileRoute('/app/library/albums/$id/')({
   component: RouteComponent,
@@ -478,30 +479,22 @@ function RouteComponent() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!trackToDelete} onOpenChange={(open) => !open && setTrackToDelete(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete Track</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to delete{' '}
-              <span className="font-semibold text-foreground">{trackToDelete?.title}</span>? This
-              action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setTrackToDelete(null)}
-              disabled={isDeletingTrack}
-            >
-              Cancel
-            </Button>
-            <Button variant="destructive" onClick={handleDeleteTrack} disabled={isDeletingTrack}>
-              {isDeletingTrack ? 'Deleting...' : 'Delete Track'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={!!trackToDelete}
+        onOpenChange={(open) => !open && setTrackToDelete(null)}
+        title="Delete Track"
+        description={
+          <>
+            Are you sure you want to delete{' '}
+            <span className="font-semibold text-foreground">{trackToDelete?.title}</span>? This
+            action cannot be undone.
+          </>
+        }
+        confirmLabel="Delete Track"
+        pendingLabel="Deleting..."
+        isPending={isDeletingTrack}
+        onConfirm={handleDeleteTrack}
+      />
     </div>
   );
 }

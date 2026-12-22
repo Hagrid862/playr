@@ -117,6 +117,8 @@ describe('BulkTrackList', () => {
       );
 
       await user.click(screen.getByRole('button', { name: 'Clear all' }));
+      expect(mockOnClearAll).not.toHaveBeenCalled();
+      await user.click(screen.getByRole('button', { name: 'Remove all' }));
 
       expect(mockOnClearAll).toHaveBeenCalled();
     });

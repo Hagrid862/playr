@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import type { BulkTrackItem } from '@/lib/types/library';
 import type { ZodGenreInfer } from '@repo/contracts';
 import { BulkTrackCard } from './BulkTrackCard';
+import { ConfirmDialog } from '@/components/app/ConfirmDialog';
 
 interface BulkTrackListProps {
   tracks: BulkTrackItem[];
@@ -23,6 +25,8 @@ export function BulkTrackList({
   isLoadingGenres,
   onRequestCreateGenre,
 }: BulkTrackListProps) {
+  const [isConfirmingClear, setIsConfirmingClear] = useState(false);
+
   if (tracks.length === 0) return null;
 
   return (
@@ -33,7 +37,7 @@ export function BulkTrackList({
         </h3>
         <button
           type="button"
-          onClick={onClearAll}
+          onClick={() => setIsConfirmingClear(true)}
           className="text-xs text-muted-foreground hover:text-foreground transition-colors"
         >
           Clear all
@@ -53,6 +57,17 @@ export function BulkTrackList({
           />
         ))}
       </div>
+      <ConfirmDialog
+        open={isConfirmingClear}
+        onOpenChange={setIsConfirmingClear}
+        title="Remove all tracks?"
+        description="The selected files and the details you entered for them will be discarded."
+        confirmLabel="Remove all"
+        onConfirm={() => {
+          setIsConfirmingClear(false);
+          onClearAll();
+        }}
+      />
     </div>
   );
 }
