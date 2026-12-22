@@ -163,6 +163,11 @@ describe('envSchema', () => {
     expect(result.REFRESH_TOKEN_REUSE_GRACE_SECONDS).toBe(0);
   });
 
+  it.each(['', '  '])('keeps the default grace window for a blank value "%s"', (value) => {
+    const result = validateEnv({ ...validConfig, REFRESH_TOKEN_REUSE_GRACE_SECONDS: value });
+    expect(result.REFRESH_TOKEN_REUSE_GRACE_SECONDS).toBe(10);
+  });
+
   it.each(['-1', '61', '1.5', 'ten'])('rejects a grace window of %s seconds', (value) => {
     const result = envSchema.safeParse({
       ...validConfig,
