@@ -52,6 +52,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/app/ConfirmDialog';
+import { DetailPageSkeleton } from '@/components/app/LoadingSkeletons';
 
 export const Route = createFileRoute('/app/library/albums/$id/')({
   component: RouteComponent,
@@ -120,12 +121,7 @@ function RouteComponent() {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-4">
-        <Spinner className="size-8" />
-        <p className="text-muted-foreground animate-pulse">Loading album details...</p>
-      </div>
-    );
+    return <DetailPageSkeleton label="Loading album details..." />;
   }
 
   if (!album) {

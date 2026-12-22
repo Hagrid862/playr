@@ -1,7 +1,7 @@
-import { Spinner } from '@/components/ui/spinner';
 import { useLibraryGenres } from '@/hooks/api/library-genres/useLibraryGenres';
 import { createFileRoute } from '@tanstack/react-router';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { CardGridSkeleton } from '@/components/app/LoadingSkeletons';
 
 export const Route = createFileRoute('/app/library/genres/')({
   component: RouteComponent,
@@ -17,12 +17,7 @@ function RouteComponent() {
   const genres = genresResponse?.data?.items || [];
 
   if (isLoading) {
-    return (
-      <div className="flex h-[400px] flex-col items-center justify-center gap-4">
-        <Spinner className="size-8 text-primary" />
-        <p className="text-muted-foreground animate-pulse">Fetching your genres...</p>
-      </div>
-    );
+    return <CardGridSkeleton label="Fetching your genres..." />;
   }
 
   if (isError) {

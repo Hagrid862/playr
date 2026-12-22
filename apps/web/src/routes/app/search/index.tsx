@@ -383,9 +383,9 @@ function SearchPage() {
               <div className="grid grid-cols-3 lg:grid-cols-6 gap-2">
                 {[...Array(12)].map((_, i) => (
                   <div key={i} className="flex flex-col gap-3 p-4 bg-surface/50 rounded-2xl">
-                    <Skeleton className="w-full aspect-square rounded-xl bg-muted" />
-                    <Skeleton className="h-4 w-2/3 bg-muted" />
-                    <Skeleton className="h-3 w-1/3 bg-muted" />
+                    <Skeleton className="w-full aspect-square rounded-xl" />
+                    <Skeleton className="h-4 w-2/3" />
+                    <Skeleton className="h-3 w-1/3" />
                   </div>
                 ))}
               </div>
@@ -393,10 +393,10 @@ function SearchPage() {
               <div className="flex flex-col gap-4">
                 {[...Array(6)].map((_, i) => (
                   <div key={i} className="flex items-center gap-4 p-4 bg-surface/50 rounded-xl">
-                    <Skeleton className="h-16 w-16 rounded-lg bg-muted shrink-0" />
+                    <Skeleton className="h-16 w-16 rounded-lg shrink-0" />
                     <div className="flex-1 space-y-2">
-                      <Skeleton className="h-5 w-1/4 bg-muted" />
-                      <Skeleton className="h-4 w-1/6 bg-muted" />
+                      <Skeleton className="h-5 w-1/4" />
+                      <Skeleton className="h-4 w-1/6" />
                     </div>
                   </div>
                 ))}

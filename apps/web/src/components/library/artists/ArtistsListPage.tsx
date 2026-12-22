@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import type { ZodArtist } from '@repo/contracts';
 import { UserIcon } from '@phosphor-icons/react';
 import { useMemo } from 'react';
+import { CardGridSkeleton } from '@/components/app/LoadingSkeletons';
 
 const LIST_PAGE_SIZE = 50;
 
@@ -30,12 +31,7 @@ export function ArtistsListPage() {
   });
 
   if (artistsQuery.isPending) {
-    return (
-      <div className="flex h-[400px] flex-col items-center justify-center gap-4">
-        <Spinner className="size-8 text-primary" />
-        <p className="text-muted-foreground animate-pulse">Fetching your artists...</p>
-      </div>
-    );
+    return <CardGridSkeleton label="Fetching your artists..." shape="circle" />;
   }
 
   if (artistsQuery.isError) {

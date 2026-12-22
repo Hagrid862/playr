@@ -1,8 +1,8 @@
 import { PlaylistLibraryCard } from '@/components/playlists/PlaylistLibraryCard';
-import { Spinner } from '@/components/ui/spinner';
 import { useLibraryPlaylists } from '@/hooks/api/library-playlists/useLibraryPlaylists';
 import { PlaylistIcon } from '@phosphor-icons/react';
 import { createFileRoute } from '@tanstack/react-router';
+import { CardGridSkeleton } from '@/components/app/LoadingSkeletons';
 
 export const Route = createFileRoute('/app/playlists/')({
   component: RouteComponent,
@@ -15,10 +15,7 @@ function RouteComponent() {
   if (isLoading) {
     return (
       <div className="flex flex-col gap-8">
-        <div className="flex h-[400px] flex-col items-center justify-center gap-4">
-          <Spinner className="size-8 text-primary" />
-          <p className="text-muted-foreground animate-pulse">Loading playlists…</p>
-        </div>
+        <CardGridSkeleton label="Loading playlists…" />
       </div>
     );
   }

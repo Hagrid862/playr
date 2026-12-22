@@ -37,7 +37,8 @@ import { useLibraryArtist } from '@/hooks/api/library-artists/useLibraryArtist';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { MediaCard } from '@/components/library/MediaCard';
-import { Spinner } from '@/components/ui/spinner';
+import { DetailPageSkeleton } from '@/components/app/LoadingSkeletons';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export const Route = createFileRoute('/app/library/artists/$id/')({
   component: RouteComponent,
@@ -96,12 +97,7 @@ function RouteComponent() {
   };
 
   if (isArtistLoading) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-4">
-        <Spinner className="size-8" />
-        <p className="text-muted-foreground animate-pulse">Loading artist details...</p>
-      </div>
-    );
+    return <DetailPageSkeleton label="Loading artist details..." />;
   }
 
   if (!artist) {
@@ -244,9 +240,9 @@ function RouteComponent() {
             <div className="grid grid-cols-2 gap-3 md:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
               {[...Array(4)].map((_, i) => (
                 <div key={i} className="flex flex-col gap-3">
-                  <div className="aspect-square w-full rounded-xl bg-muted animate-pulse" />
-                  <div className="h-4 w-3/4 rounded bg-muted animate-pulse" />
-                  <div className="h-3 w-1/2 rounded bg-muted animate-pulse" />
+                  <Skeleton className="aspect-square w-full rounded-xl" />
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-3 w-1/2" />
                 </div>
               ))}
             </div>
@@ -300,9 +296,9 @@ function RouteComponent() {
               <div className="grid grid-cols-2 gap-3 md:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                 {[...Array(4)].map((_, i) => (
                   <div key={i} className="flex flex-col gap-3">
-                    <div className="aspect-square w-full rounded-xl bg-muted animate-pulse" />
-                    <div className="h-4 w-3/4 rounded bg-muted animate-pulse" />
-                    <div className="h-3 w-1/2 rounded bg-muted animate-pulse" />
+                    <Skeleton className="aspect-square w-full rounded-xl" />
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-3 w-1/2" />
                   </div>
                 ))}
               </div>
@@ -351,9 +347,9 @@ function RouteComponent() {
               <div className="grid grid-cols-2 gap-3 md:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                 {[...Array(4)].map((_, i) => (
                   <div key={i} className="flex flex-col gap-3">
-                    <div className="aspect-square w-full rounded-xl bg-muted animate-pulse" />
-                    <div className="h-4 w-3/4 rounded bg-muted animate-pulse" />
-                    <div className="h-3 w-1/2 rounded bg-muted animate-pulse" />
+                    <Skeleton className="aspect-square w-full rounded-xl" />
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-3 w-1/2" />
                   </div>
                 ))}
               </div>
@@ -402,9 +398,9 @@ function RouteComponent() {
               <div className="grid grid-cols-2 gap-3 md:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                 {[...Array(4)].map((_, i) => (
                   <div key={i} className="flex flex-col gap-3">
-                    <div className="aspect-square w-full rounded-xl bg-muted animate-pulse" />
-                    <div className="h-4 w-3/4 rounded bg-muted animate-pulse" />
-                    <div className="h-3 w-1/2 rounded bg-muted animate-pulse" />
+                    <Skeleton className="aspect-square w-full rounded-xl" />
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-3 w-1/2" />
                   </div>
                 ))}
               </div>

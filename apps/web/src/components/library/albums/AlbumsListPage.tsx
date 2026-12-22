@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { type ZodAlbum, AlbumSystemKind } from '@repo/contracts';
 import { DiscIcon } from '@phosphor-icons/react';
 import { useMemo } from 'react';
+import { CardGridSkeleton } from '@/components/app/LoadingSkeletons';
 
 const LIST_PAGE_SIZE = 50;
 
@@ -41,12 +42,7 @@ export function AlbumsListPage() {
   });
 
   if (albumsQuery.isPending) {
-    return (
-      <div className="flex h-[400px] flex-col items-center justify-center gap-4">
-        <Spinner className="size-8 text-primary" />
-        <p className="text-muted-foreground animate-pulse">Fetching your albums...</p>
-      </div>
-    );
+    return <CardGridSkeleton label="Fetching your albums..." />;
   }
 
   if (albums.length === 0) {

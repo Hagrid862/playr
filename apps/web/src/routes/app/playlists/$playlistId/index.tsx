@@ -23,7 +23,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Separator } from '@/components/ui/separator';
-import { Spinner } from '@/components/ui/spinner';
 import {
   useDeleteLibraryPlaylist,
   useLibraryPlaylistDetail,
@@ -51,6 +50,7 @@ import {
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { DetailPageSkeleton } from '@/components/app/LoadingSkeletons';
 
 export const Route = createFileRoute('/app/playlists/$playlistId/')({
   component: RouteComponent,
@@ -137,12 +137,7 @@ function RouteComponent() {
   };
 
   if (isLoading || !detail) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-4">
-        <Spinner className="size-8" />
-        <p className="text-muted-foreground animate-pulse">Loading playlist…</p>
-      </div>
-    );
+    return <DetailPageSkeleton label="Loading playlist…" />;
   }
 
   const coverUrl =

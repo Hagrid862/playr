@@ -185,7 +185,7 @@ describe('Home', () => {
 
     customRender(<Home />);
     // Should have multiple skeletons for the loading section
-    const skeletons = document.querySelectorAll('.animate-pulse');
+    const skeletons = document.querySelectorAll('[data-slot="skeleton"]');
     expect(skeletons.length).toBeGreaterThan(0);
   });
 

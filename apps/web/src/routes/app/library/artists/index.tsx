@@ -1,9 +1,9 @@
 import { MediaCard } from '@/components/library/MediaCard';
-import { Spinner } from '@/components/ui/spinner';
 import { useLibraryArtists } from '@/hooks/api/library-artists/useLibraryArtists';
 import { useLibraryStore } from '@/stores/library.store';
 import { UserIcon } from '@phosphor-icons/react';
 import { createFileRoute } from '@tanstack/react-router';
+import { CardGridSkeleton } from '@/components/app/LoadingSkeletons';
 
 export const Route = createFileRoute('/app/library/artists/')({
   component: RouteComponent,
@@ -19,12 +19,7 @@ function RouteComponent() {
 
   const renderContent = () => {
     if (isInitialLoading) {
-      return (
-        <div className="flex h-[400px] flex-col items-center justify-center gap-4">
-          <Spinner className="size-8 text-primary" />
-          <p className="text-muted-foreground animate-pulse">Fetching your artists...</p>
-        </div>
-      );
+      return <CardGridSkeleton label="Fetching your artists..." shape="circle" />;
     }
 
     if (artists.length === 0) {
