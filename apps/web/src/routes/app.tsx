@@ -7,6 +7,7 @@ import { useCallback, useState } from 'react';
 import { PageHeader } from '@/components/app/PageHeader.tsx';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import { cn } from '@/lib/utils';
+import { useClosePlayerOnNavigation } from '@/hooks/use-close-player-on-navigation';
 
 import { useAuthStore } from '@/stores/auth.store';
 import { useLibrary } from '@/hooks/api/library/useLibrary';
@@ -21,6 +22,7 @@ function AppLayout() {
   useLibrary(isAuthenticated);
   const [mobileSearchExpanded, setMobileSearchExpanded] = useState(false);
   const { isPlayerExpanded } = usePlayerStore();
+  useClosePlayerOnNavigation();
 
   const handleMobileSearchToggle = useCallback(() => {
     setMobileSearchExpanded((prev) => !prev);
@@ -42,7 +44,7 @@ function AppLayout() {
           <MobileSearchOverlay isOpen={mobileSearchExpanded} onClose={handleMobileSearchClose} />
           {/* Full-page Player overlay — slides up from bottom, header stays visible */}
           <PlayerFullPage />
-          <div className="overflow-y-auto h-full">
+          <div className="overflow-y-auto h-full" inert={isPlayerExpanded}>
             <div
               className={cn(
                 'min-h-full',

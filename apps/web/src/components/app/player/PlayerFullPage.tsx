@@ -56,6 +56,28 @@ export function PlayerFullPage() {
   const latestSeekTimeRef = useRef<number | null>(null);
   const [isDraggingSlider, setIsDraggingSlider] = useState(false);
 
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Move focus into the player and give it back to whatever opened it
+  useEffect(() => {
+    if (!isPlayerExpanded) return;
+    const opener = document.activeElement;
+    closeButtonRef.current?.focus();
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, [isPlayerExpanded]);
+
+  // Escape closes the player, unless something on top of it (queue, menu) took the key
+  useEffect(() => {
+    if (!isPlayerExpanded) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) setPlayerExpanded(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isPlayerExpanded, setPlayerExpanded]);
+
   const trackTitle = currentTrack?.title || 'No track selected';
   const trackArtist = currentTrack?.artists?.join(', ') || UNKNOWN_ARTIST_LABEL;
   const coverUrl = currentTrack?.albumArt;
@@ -92,7 +114,9 @@ export function PlayerFullPage() {
     <AnimatePresence>
       {isPlayerExpanded && (
         <motion.div
-          className="absolute inset-0 z-[60] bg-background flex flex-col overflow-hidden"
+          role="dialog"
+          aria-label="Full player"
+          className="absolute inset-0 z-[60] bg-background overflow-hidden"
           initial={{ y: '100%', borderTopLeftRadius: '1rem', borderTopRightRadius: '1rem' }}
           animate={{
             y: 0,
@@ -106,239 +130,242 @@ export function PlayerFullPage() {
             ease: [0.32, 0.72, 0, 1],
           }}
         >
-          {/* Header: Close button */}
-          <div className="flex items-center justify-between px-4 pt-4 pb-2 shrink-0">
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label="Close player"
-              className="text-foreground/60 hover:text-foreground h-10 w-10 rounded-full"
-              onClick={() => setPlayerExpanded(false)}
-            >
-              <CaretDownIcon size={24} weight="bold" />
-            </Button>
-            <span className="text-foreground/40 text-xs font-medium">Now Playing</span>
-            <div className="w-10" />
-          </div>
-
-          {/* Album Art */}
-          <div className="flex items-center justify-center px-10 pb-4 min-h-0 mt-6 shrink-0">
-            <div className="w-full max-w-[clamp(280px,88vw,340px)] aspect-square bg-surface rounded-xl flex items-center justify-center overflow-hidden shadow-2xl shadow-black/60 border border-foreground/5">
-              {coverUrl ? (
-                <img src={coverUrl} alt="" className="size-full object-cover" />
-              ) : (
-                <MusicNotesIcon size={84} className="text-muted-foreground/50" />
-              )}
-            </div>
-          </div>
-
-          {/* Track Info & Progress */}
-          <div className="flex flex-col gap-8 px-8 mt-8 pb-4 shrink-0">
-            {/* Title & Artist */}
-            <div className="flex items-center justify-between gap-4">
-              <div className="min-w-0 flex-1">
-                <h1 className="text-foreground font-bold leading-tight truncate text-[clamp(1.25rem,4vw,1.5rem)]">
-                  {trackTitle}
-                </h1>
-                <p className="text-foreground/40 font-medium truncate mt-1.5 text-[clamp(0.875rem,2.5vw,1rem)]">
-                  {trackArtist}
-                </p>
-              </div>
+          <div className="relative mx-auto flex h-full w-full max-w-lg flex-col overflow-y-auto">
+            {/* Header: Close button */}
+            <div className="flex items-center justify-between px-4 pt-4 pb-2 shrink-0">
               <Button
                 size="icon"
                 variant="ghost"
-                aria-label="Favorite"
-                aria-pressed={isFavorited}
-                disabled={!currentTrack || playbackVersion === 0}
-                className={cn(
-                  'shrink-0 rounded-full h-[clamp(2.5rem,5vw,3rem)] w-[clamp(2.5rem,5vw,3rem)]',
-                  isFavorited
-                    ? 'text-emerald-700 dark:text-emerald-400 hover:text-emerald-300'
-                    : 'text-foreground/40 hover:text-foreground',
-                )}
-                onClick={handleFavorite}
+                ref={closeButtonRef}
+                aria-label="Close player"
+                className="text-foreground/70 hover:text-foreground h-10 w-10 rounded-full"
+                onClick={() => setPlayerExpanded(false)}
               >
-                <StarIcon
-                  className="w-[clamp(22px,5vw,28px)] h-[clamp(22px,5vw,28px)]"
-                  weight={isFavorited ? 'fill' : 'regular'}
+                <CaretDownIcon size={24} weight="bold" />
+              </Button>
+              <span className="text-foreground/70 text-xs font-medium">Now Playing</span>
+              <div className="w-10" />
+            </div>
+
+            {/* Album Art */}
+            <div className="flex items-center justify-center px-8 mt-2 shrink-0">
+              <div className="w-[min(100%,340px,38dvh)] aspect-square bg-surface rounded-xl flex items-center justify-center overflow-hidden shadow-2xl shadow-black/60 border border-foreground/5">
+                {coverUrl ? (
+                  <img src={coverUrl} alt="" className="size-full object-cover" />
+                ) : (
+                  <MusicNotesIcon size={84} className="text-muted-foreground/50" />
+                )}
+              </div>
+            </div>
+
+            {/* Track Info & Progress */}
+            <div className="flex flex-col gap-5 px-8 mt-6 shrink-0">
+              {/* Title & Artist */}
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0 flex-1">
+                  <h1 className="text-foreground font-bold leading-tight truncate text-[clamp(1.25rem,4vw,1.5rem)]">
+                    {trackTitle}
+                  </h1>
+                  <p className="text-foreground/70 font-medium truncate mt-1.5 text-[clamp(0.875rem,2.5vw,1rem)]">
+                    {trackArtist}
+                  </p>
+                </div>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label="Favorite"
+                  aria-pressed={isFavorited}
+                  disabled={!currentTrack || playbackVersion === 0}
+                  className={cn(
+                    'shrink-0 rounded-full h-[clamp(2.5rem,5vw,3rem)] w-[clamp(2.5rem,5vw,3rem)]',
+                    isFavorited
+                      ? 'text-emerald-700 dark:text-emerald-400 hover:text-emerald-300'
+                      : 'text-foreground/70 hover:text-foreground',
+                  )}
+                  onClick={handleFavorite}
+                >
+                  <StarIcon
+                    className="w-[clamp(22px,5vw,28px)] h-[clamp(22px,5vw,28px)]"
+                    weight={isFavorited ? 'fill' : 'regular'}
+                  />
+                </Button>
+              </div>
+
+              {/* Progress Slider */}
+              <div className="flex flex-col gap-2.5">
+                <Slider
+                  data-testid="progress-slider"
+                  value={currentTime}
+                  max={duration || 100}
+                  showThumb={isDraggingSlider}
+                  aria-label="Seek"
+                  aria-valuetext={`${formatDuration(currentTime)} of ${formatDuration(duration)}`}
+                  keyboardStep={SEEK_KEY_STEP}
+                  onKeyboardCommit={commitSeek}
+                  onPointerDown={() => setIsDraggingSlider(true)}
+                  onPointerUp={() => {
+                    setIsDraggingSlider(false);
+                    const committedTime = latestSeekTimeRef.current ?? currentTime;
+                    commitSeek(committedTime);
+                    latestSeekTimeRef.current = null;
+                  }}
+                  onChange={(newTime) => {
+                    latestSeekTimeRef.current = newTime;
+                    setCurrentTime(newTime);
+                  }}
+                  className="w-full"
                 />
+                <div className="flex items-center justify-between text-foreground/70 tabular-nums font-medium text-[clamp(0.75rem,2vw,0.875rem)]">
+                  <span>{formatDuration(currentTime)}</span>
+                  <span>{formatTimeLeft(currentTime, duration)}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Transport Controls */}
+            <div className="flex items-center justify-center gap-[clamp(1rem,4vw,2rem)] px-6 py-4 shrink-0">
+              <Button
+                size="icon"
+                aria-label="Toggle Shuffle"
+                aria-pressed={isShuffled}
+                className={cn(
+                  'rounded-full bg-transparent active:scale-95 transition-transform h-[clamp(2.5rem,5vw,3rem)] w-[clamp(2.5rem,5vw,3rem)]',
+                  isShuffled
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-foreground/70 hover:text-foreground',
+                )}
+                onClick={toggleShuffle}
+              >
+                <ShuffleIcon className="w-[clamp(20px,5vw,24px)] h-[clamp(20px,5vw,24px)]" />
+              </Button>
+
+              <Button
+                size="icon"
+                aria-label="Previous Track"
+                className="rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground active:scale-95 transition-all h-[clamp(3rem,7vw,3.5rem)] w-[clamp(3rem,7vw,3.5rem)]"
+                onClick={previousTrack}
+              >
+                <SkipBackIcon
+                  className="w-[clamp(24px,6vw,30px)] h-[clamp(24px,6vw,30px)]"
+                  weight="fill"
+                />
+              </Button>
+
+              <Button
+                size="icon"
+                aria-label={isPlaying ? 'Pause' : 'Play'}
+                className="rounded-full bg-foreground text-background hover:bg-foreground/90 active:scale-95 transition-all shadow-xl shadow-black/40 h-[clamp(4rem,10vw,5rem)] w-[clamp(4rem,10vw,5rem)]"
+                onClick={togglePlay}
+              >
+                {isPlaying ? (
+                  <PauseIcon
+                    className="w-[clamp(30px,8vw,38px)] h-[clamp(30px,8vw,38px)]"
+                    weight="fill"
+                  />
+                ) : (
+                  <PlayIcon
+                    className="w-[clamp(30px,8vw,38px)] h-[clamp(30px,8vw,38px)] ml-[clamp(0.25rem,0.3vw,0.375rem)]"
+                    weight="fill"
+                  />
+                )}
+              </Button>
+
+              <Button
+                size="icon"
+                aria-label="Next Track"
+                className="rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground active:scale-95 transition-all h-[clamp(3rem,7vw,3.5rem)] w-[clamp(3rem,7vw,3.5rem)]"
+                onClick={nextTrack}
+              >
+                <SkipForwardIcon
+                  className="w-[clamp(24px,6vw,30px)] h-[clamp(24px,6vw,30px)]"
+                  weight="fill"
+                />
+              </Button>
+
+              <Button
+                size="icon"
+                aria-label={repeatMode === 'one' ? 'Repeat Once' : 'Toggle Repeat'}
+                aria-pressed={isRepeatEnabled}
+                className={cn(
+                  'rounded-full bg-transparent active:scale-95 transition-transform h-[clamp(2.5rem,5vw,3rem)] w-[clamp(2.5rem,5vw,3rem)]',
+                  isRepeatEnabled
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-foreground/70 hover:text-foreground',
+                )}
+                onClick={toggleRepeatMode}
+              >
+                {repeatMode === 'one' ? (
+                  <RepeatOnceIcon className="w-[clamp(20px,5vw,24px)] h-[clamp(20px,5vw,24px)]" />
+                ) : (
+                  <RepeatIcon className="w-[clamp(20px,5vw,24px)] h-[clamp(20px,5vw,24px)]" />
+                )}
               </Button>
             </div>
 
-            {/* Progress Slider */}
-            <div className="flex flex-col gap-2.5">
-              <Slider
-                data-testid="progress-slider"
-                value={currentTime}
-                max={duration || 100}
-                showThumb={isDraggingSlider}
-                aria-label="Seek"
-                aria-valuetext={`${formatDuration(currentTime)} of ${formatDuration(duration)}`}
-                keyboardStep={SEEK_KEY_STEP}
-                onKeyboardCommit={commitSeek}
-                onPointerDown={() => setIsDraggingSlider(true)}
-                onPointerUp={() => {
-                  setIsDraggingSlider(false);
-                  const committedTime = latestSeekTimeRef.current ?? currentTime;
-                  commitSeek(committedTime);
-                  latestSeekTimeRef.current = null;
-                }}
-                onChange={(newTime) => {
-                  latestSeekTimeRef.current = newTime;
-                  setCurrentTime(newTime);
-                }}
-                className="w-full"
-              />
-              <div className="flex items-center justify-between text-foreground/40 tabular-nums font-medium text-[clamp(0.75rem,2vw,0.875rem)]">
-                <span>{formatDuration(currentTime)}</span>
-                <span>{formatTimeLeft(currentTime, duration)}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Transport Controls */}
-          <div className="flex items-center justify-center gap-[clamp(1rem,4vw,2rem)] px-6 pt-6 pb-6 shrink-0">
-            <Button
-              size="icon"
-              aria-label="Toggle Shuffle"
-              aria-pressed={isShuffled}
-              className={cn(
-                'rounded-full bg-transparent active:scale-95 transition-transform h-[clamp(2.5rem,5vw,3rem)] w-[clamp(2.5rem,5vw,3rem)]',
-                isShuffled
-                  ? 'text-emerald-700 dark:text-emerald-400'
-                  : 'text-foreground/40 hover:text-foreground',
+            {/* Lyrics & Queue Buttons */}
+            <div className="flex items-center justify-center gap-3 px-6 shrink-0">
+              {featureFlags.lyrics && (
+                <Button
+                  variant="ghost"
+                  aria-label="Lyrics"
+                  className={cn(
+                    'flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium border border-foreground/10 bg-foreground/5 backdrop-blur-sm transition-all active:scale-95',
+                    isQueueOpen && sidebarView === 'lyrics'
+                      ? 'text-foreground bg-foreground/15 border-foreground/20'
+                      : 'text-foreground/60 hover:text-foreground hover:bg-foreground/10',
+                  )}
+                  onClick={() => {
+                    if (isQueueOpen && sidebarView === 'lyrics') {
+                      setQueueOpen(false);
+                    } else {
+                      setSidebarView('lyrics');
+                      setQueueOpen(true);
+                    }
+                  }}
+                >
+                  <QuotesIcon size={18} />
+                  Lyrics
+                </Button>
               )}
-              onClick={toggleShuffle}
-            >
-              <ShuffleIcon className="w-[clamp(20px,5vw,24px)] h-[clamp(20px,5vw,24px)]" />
-            </Button>
-
-            <Button
-              size="icon"
-              aria-label="Previous Track"
-              className="rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground active:scale-95 transition-all h-[clamp(3rem,7vw,3.5rem)] w-[clamp(3rem,7vw,3.5rem)]"
-              onClick={previousTrack}
-            >
-              <SkipBackIcon
-                className="w-[clamp(24px,6vw,30px)] h-[clamp(24px,6vw,30px)]"
-                weight="fill"
-              />
-            </Button>
-
-            <Button
-              size="icon"
-              aria-label={isPlaying ? 'Pause' : 'Play'}
-              className="rounded-full bg-foreground text-background hover:bg-foreground/90 active:scale-95 transition-all shadow-xl shadow-black/40 h-[clamp(4rem,10vw,5rem)] w-[clamp(4rem,10vw,5rem)]"
-              onClick={togglePlay}
-            >
-              {isPlaying ? (
-                <PauseIcon
-                  className="w-[clamp(30px,8vw,38px)] h-[clamp(30px,8vw,38px)]"
-                  weight="fill"
-                />
-              ) : (
-                <PlayIcon
-                  className="w-[clamp(30px,8vw,38px)] h-[clamp(30px,8vw,38px)] ml-[clamp(0.25rem,0.3vw,0.375rem)]"
-                  weight="fill"
-                />
-              )}
-            </Button>
-
-            <Button
-              size="icon"
-              aria-label="Next Track"
-              className="rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground active:scale-95 transition-all h-[clamp(3rem,7vw,3.5rem)] w-[clamp(3rem,7vw,3.5rem)]"
-              onClick={nextTrack}
-            >
-              <SkipForwardIcon
-                className="w-[clamp(24px,6vw,30px)] h-[clamp(24px,6vw,30px)]"
-                weight="fill"
-              />
-            </Button>
-
-            <Button
-              size="icon"
-              aria-label={repeatMode === 'one' ? 'Repeat Once' : 'Toggle Repeat'}
-              aria-pressed={isRepeatEnabled}
-              className={cn(
-                'rounded-full bg-transparent active:scale-95 transition-transform h-[clamp(2.5rem,5vw,3rem)] w-[clamp(2.5rem,5vw,3rem)]',
-                isRepeatEnabled
-                  ? 'text-emerald-700 dark:text-emerald-400'
-                  : 'text-foreground/40 hover:text-foreground',
-              )}
-              onClick={toggleRepeatMode}
-            >
-              {repeatMode === 'one' ? (
-                <RepeatOnceIcon className="w-[clamp(20px,5vw,24px)] h-[clamp(20px,5vw,24px)]" />
-              ) : (
-                <RepeatIcon className="w-[clamp(20px,5vw,24px)] h-[clamp(20px,5vw,24px)]" />
-              )}
-            </Button>
-          </div>
-
-          {/* Lyrics & Queue Buttons */}
-          <div className="flex items-center justify-center gap-3 px-6 pt-4 shrink-0">
-            {featureFlags.lyrics && (
               <Button
                 variant="ghost"
-                aria-label="Lyrics"
+                aria-label="Queue"
                 className={cn(
                   'flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium border border-foreground/10 bg-foreground/5 backdrop-blur-sm transition-all active:scale-95',
-                  isQueueOpen && sidebarView === 'lyrics'
+                  isQueueOpen && sidebarView === 'queue'
                     ? 'text-foreground bg-foreground/15 border-foreground/20'
                     : 'text-foreground/60 hover:text-foreground hover:bg-foreground/10',
                 )}
                 onClick={() => {
-                  if (isQueueOpen && sidebarView === 'lyrics') {
+                  if (isQueueOpen && sidebarView === 'queue') {
                     setQueueOpen(false);
                   } else {
-                    setSidebarView('lyrics');
+                    setSidebarView('queue');
                     setQueueOpen(true);
                   }
                 }}
               >
-                <QuotesIcon size={18} />
-                Lyrics
+                <QueueIcon size={18} />
+                Queue
               </Button>
-            )}
-            <Button
-              variant="ghost"
-              aria-label="Queue"
-              className={cn(
-                'flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium border border-foreground/10 bg-foreground/5 backdrop-blur-sm transition-all active:scale-95',
-                isQueueOpen && sidebarView === 'queue'
-                  ? 'text-foreground bg-foreground/15 border-foreground/20'
-                  : 'text-foreground/60 hover:text-foreground hover:bg-foreground/10',
-              )}
-              onClick={() => {
-                if (isQueueOpen && sidebarView === 'queue') {
-                  setQueueOpen(false);
-                } else {
-                  setSidebarView('queue');
-                  setQueueOpen(true);
-                }
-              }}
-            >
-              <QueueIcon size={18} />
-              Queue
-            </Button>
-          </div>
+            </div>
 
-          {/* Elastyczny spacer wypychający głośność na dół */}
-          <div className="flex-1 min-h-0" />
+            {/* Spacer keeping the volume at the bottom on tall screens */}
+            <div className="flex-1 min-h-0" />
 
-          {/* Volume Control - Przywrócony na stałe na dole */}
-          <div className="flex items-center gap-[clamp(0.75rem,2vw,1rem)] px-8 pb-10 pt-4 shrink-0 bg-background">
-            <SpeakerHighIcon className="text-foreground/40 shrink-0 w-[clamp(18px,4vw,22px)] h-[clamp(18px,4vw,22px)]" />
-            <Slider
-              value={volume * 100}
-              min={0}
-              max={100}
-              aria-label="Volume"
-              keyboardStep={5}
-              onChange={(val) => setVolume(val / 100)}
-              className="flex-1"
-            />
+            {/* Volume */}
+            <div className="flex items-center gap-[clamp(0.75rem,2vw,1rem)] px-8 pb-6 pt-4 shrink-0">
+              <SpeakerHighIcon className="text-foreground/70 shrink-0 w-[clamp(18px,4vw,22px)] h-[clamp(18px,4vw,22px)]" />
+              <Slider
+                value={volume * 100}
+                min={0}
+                max={100}
+                aria-label="Volume"
+                keyboardStep={5}
+                onChange={(val) => setVolume(val / 100)}
+                className="flex-1"
+              />
+            </div>
           </div>
         </motion.div>
       )}

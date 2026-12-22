@@ -117,6 +117,24 @@ describe('PlayerFullPage', () => {
     });
   });
 
+  describe('dialog behaviour', () => {
+    it('is a named dialog that takes focus', () => {
+      customRender(<PlayerFullPage />);
+      expect(screen.getByRole('dialog', { name: 'Full player' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Close player' })).toHaveFocus();
+    });
+
+    it('closes on Escape', () => {
+      const setPlayerExpanded = vi.fn();
+      vi.mocked(usePlayerStore).mockReturnValue(buildState({ setPlayerExpanded }));
+
+      customRender(<PlayerFullPage />);
+      fireEvent.keyDown(window, { key: 'Escape' });
+
+      expect(setPlayerExpanded).toHaveBeenCalledWith(false);
+    });
+  });
+
   describe('rendering', () => {
     it('renders header with Now Playing label and close button', () => {
       customRender(<PlayerFullPage />);
