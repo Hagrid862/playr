@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { usePlayerStore } from '@/stores/player-store/player.store';
+import { shouldClaimActiveDevice } from '@/stores/player-store/player-store.utils';
 import { MusicNotesIcon, PauseIcon, PlayIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 
@@ -11,12 +12,17 @@ import { useState } from 'react';
  * otherwise "Pause" could appear and stop music playing on another device. Music already playing
  * never qualifies. Starting or pausing music from Home therefore never inserts the card and shifts
  * the grid under the pointer, and the card stays (keeping focus) after Resume is pressed.
+ *
+ * The card goes away for good once another device plays, so it never offers to stop that music.
  */
-export function HomeContinueListening() {
+export function HomeContinueListening({ onLeave }: { onLeave: () => void }) {
   const currentTrack = usePlayerStore((state) => state.currentTrack);
   const isPlaying = usePlayerStore((state) => state.isPlaying);
   const togglePlay = usePlayerStore((state) => state.togglePlay);
   const playbackVersion = usePlayerStore((state) => state.playbackVersion);
+  const activeDeviceId = usePlayerStore((state) => state.activeDeviceId);
+  const localDeviceId = usePlayerStore((state) => state.localPlaybackDeviceId);
+  const isOtherDevice = !shouldClaimActiveDevice(activeDeviceId, localDeviceId);
   const [offered, setOffered] = useState<boolean | null>(null);
 
   if (!currentTrack) {
@@ -24,6 +30,8 @@ export function HomeContinueListening() {
   } else if (offered === null) {
     if (isPlaying) setOffered(false);
     else if (playbackVersion > 0) setOffered(true);
+  } else if (offered && isPlaying && isOtherDevice) {
+    setOffered(false);
   }
 
   if (!offered || !currentTrack) return null;
@@ -49,12 +57,17 @@ export function HomeContinueListening() {
         </div>
         <Button
           size="lg"
-          className="min-h-11"
-          onClick={togglePlay}
+          className="min-h-11 min-w-11"
+          onClick={() => {
+            // Resuming on another device removes the card, so move focus out of it first.
+            if (isOtherDevice) onLeave();
+            togglePlay();
+          }}
           aria-label={`${action} ${currentTrack.title}`}
         >
           {isPlaying ? <PauseIcon weight="fill" /> : <PlayIcon weight="fill" />}
-          {action}
+          {/* Icon only on phones, so the title keeps the width. */}
+          <span className="hidden sm:inline">{action}</span>
         </Button>
       </div>
     </section>

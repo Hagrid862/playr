@@ -14,6 +14,7 @@ import { HomeCreateLibrary } from '@/components/app/home/HomeCreateLibrary';
 import { HomeFirstImport } from '@/components/app/home/HomeFirstImport';
 import { HomeLoadError } from '@/components/app/home/HomeLoadError';
 import { HomeSection } from '@/components/app/home/HomeSection';
+import { useHomeList } from '@/components/app/home/useHomeList';
 import { MediaCard } from '@/components/library/MediaCard';
 import { DiscIcon, UsersThreeIcon, PlaylistIcon, MusicNotesIcon } from '@phosphor-icons/react';
 import { useAuthStore } from '@/stores/auth.store';
@@ -83,7 +84,7 @@ function HomeContent({ focusHeading }: { focusHeading: () => void }) {
       return <CardGridSkeleton label="Loading your library…" count={6} />;
     }
     if (!library.data && error instanceof ApiError && error.status === 404) {
-      return <HomeCreateLibrary />;
+      return <HomeCreateLibrary onCreate={focusHeading} />;
     }
     return (
       <HomeLibrary
@@ -97,7 +98,7 @@ function HomeContent({ focusHeading }: { focusHeading: () => void }) {
 
   return (
     <>
-      <HomeContinueListening />
+      <HomeContinueListening onLeave={focusHeading} />
       {renderLibrary()}
     </>
   );
@@ -128,20 +129,19 @@ function HomeLibrary({
   const playTrack = usePlayerStore((state) => state.playTrack);
   const playZodTrack = (track: ZodTrack) => playTrack(zodTrackToPlaybackTrack(track));
 
-  const queries = [playlistsQuery, albumsQuery, tracksQuery, artistsQuery];
-  // A failed background refetch keeps showing what was already loaded. A paused query (offline)
-  // with nothing loaded counts as failed, otherwise its section would silently disappear.
-  const hasFailed = (query: (typeof queries)[number]) =>
-    !query.data && (query.isError || query.isPaused);
-  const isWaiting = (query: (typeof queries)[number]) => query.isPending && !hasFailed(query);
+  const playlistList = useHomeList(playlistsQuery);
+  const albumList = useHomeList(albumsQuery);
+  const trackList = useHomeList(tracksQuery);
+  const artistList = useHomeList(artistsQuery);
+  const lists = [playlistList, albumList, trackList, artistList];
 
-  if (queries.every(hasFailed)) {
+  if (lists.every((list) => list.hasFailed)) {
     return (
       <HomeLoadError
         onRetry={() => {
           focusHeading();
           onRetryLibrary();
-          queries.forEach((query) => void query.refetch());
+          lists.forEach((list) => list.retry());
         }}
       />
     );
@@ -176,15 +176,19 @@ function HomeLibrary({
     <>
       <RecentlyPlayedRefresh enabled={hasUser} />
       {showFirstImport && <HomeFirstImport />}
+      {/* Otherwise only the greeting would show until a slow refetch answers. */}
+      {hasNoSongs && !showFirstImport && (
+        <CardGridSkeleton label="Loading your library…" count={6} />
+      )}
 
       <HomeSection
         title={hasPins ? 'Pinned Playlists' : 'Your Playlists'}
         noun="playlists"
         viewAllTo="/app/playlists"
-        isLoading={isWaiting(playlistsQuery)}
-        isError={hasFailed(playlistsQuery)}
+        isLoading={playlistList.isLoading}
+        isError={playlistList.hasFailed}
         isEmpty={playlists.length === 0 || (hasNoSongs && onlyEmptyFavorites)}
-        onRetry={() => void playlistsQuery.refetch()}
+        onRetry={playlistList.retry}
       >
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {playlists.map((playlist, i) => {
@@ -226,10 +230,10 @@ function HomeLibrary({
         title="Your Albums"
         noun="albums"
         viewAllTo="/app/library/albums"
-        isLoading={isWaiting(albumsQuery)}
-        isError={hasFailed(albumsQuery)}
+        isLoading={albumList.isLoading}
+        isError={albumList.hasFailed}
         isEmpty={albums.length === 0}
-        onRetry={() => void albumsQuery.refetch()}
+        onRetry={albumList.retry}
       >
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {albums.map((item, i) => {
@@ -279,10 +283,10 @@ function HomeLibrary({
         title="Recently Added Songs"
         noun="songs"
         viewAllTo="/app/library/songs"
-        isLoading={isWaiting(tracksQuery)}
-        isError={hasFailed(tracksQuery)}
+        isLoading={trackList.isLoading}
+        isError={trackList.hasFailed}
         isEmpty={tracks.length === 0}
-        onRetry={() => void tracksQuery.refetch()}
+        onRetry={trackList.retry}
       >
         <TrackGrid tracks={tracks} onPlay={playZodTrack} />
       </HomeSection>
@@ -291,10 +295,10 @@ function HomeLibrary({
         title="Your Artists"
         noun="artists"
         viewAllTo="/app/library/artists"
-        isLoading={isWaiting(artistsQuery)}
-        isError={hasFailed(artistsQuery)}
+        isLoading={artistList.isLoading}
+        isError={artistList.hasFailed}
         isEmpty={artists.length === 0}
-        onRetry={() => void artistsQuery.refetch()}
+        onRetry={artistList.retry}
       >
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {artists.map((item, i) => (

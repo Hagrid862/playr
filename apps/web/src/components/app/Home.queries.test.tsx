@@ -153,6 +153,51 @@ describe('Home with real queries', () => {
     listRequests.forEach((request) => expect(request).not.toHaveBeenCalled());
   });
 
+  it('keeps a failed list, its button and focus across a window refocus', async () => {
+    vi.mocked(getLibraryTracks).mockRejectedValueOnce(new ApiError(500, 'Server Error', null));
+    vi.mocked(getLibraryTracks).mockReturnValue(new Promise(() => {}));
+    customRender(<Home />, { queryClient: createClient() });
+
+    const button = await screen.findByRole('button', { name: 'Try again to load songs' });
+    button.focus();
+
+    await refocus();
+
+    expect(getLibraryTracks).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', { name: 'Try again to load songs' })).toBe(button);
+    expect(button).toHaveFocus();
+    expect(screen.getByText("Couldn't load your songs.")).toBeInTheDocument();
+    expect(screen.queryByText('Loading songs…')).not.toBeInTheDocument();
+
+    fireEvent.click(button);
+
+    expect(screen.getByText('Loading songs…')).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load your songs.")).not.toBeInTheDocument();
+  });
+
+  it('keeps the page error and focus across a window refocus when every list failed', async () => {
+    listRequests.forEach((request: () => Promise<unknown>) => {
+      vi.mocked(request).mockRejectedValueOnce(new ApiError(500, 'Server Error', null));
+      vi.mocked(request).mockReturnValue(new Promise(() => {}));
+    });
+    customRender(<Home />, { queryClient: createClient() });
+
+    const button = await screen.findByRole('button', { name: 'Try again' });
+    button.focus();
+
+    await refocus();
+
+    listRequests.forEach((request) => expect(request).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('button', { name: 'Try again' })).toBe(button);
+    expect(button).toHaveFocus();
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load your library");
+
+    fireEvent.click(button);
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText('Loading songs…')).toBeInTheDocument();
+  });
+
   it('keeps the lists mounted while a failed library request is refetched', async () => {
     vi.mocked(getLibrary).mockRejectedValueOnce(new ApiError(500, 'Server Error', null));
     vi.mocked(getLibrary).mockReturnValue(new Promise(() => {}));

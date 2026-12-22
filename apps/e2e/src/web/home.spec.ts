@@ -33,6 +33,44 @@ async function expectAudioPlaying(page: Page) {
     .toBe(true);
 }
 
+/**
+ * The guest overlay must cover the bars at the bottom (player, and navigation on phones), and its
+ * links must scroll clear of them. A tap alone does not prove it: the modal sets
+ * `pointer-events: none` on the body, so taps pass through anything painted over the links.
+ */
+async function expectGuestLinksClearOfBottomBars(page: Page) {
+  const overlay = page.getByRole("dialog", { name: "Your music, your way" });
+  const playerBar = page.getByTestId("player-bar");
+  await expect(playerBar).toBeVisible();
+
+  for (const name of ["Get Started", "Sign In"]) {
+    const link = overlay.getByRole("link", { name });
+    // Polled: the links slide in.
+    await expect
+      .poll(async () => {
+        await overlay.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+        const linkBox = await link.boundingBox();
+        const barBox = await playerBar.boundingBox();
+        if (!linkBox || !barBox) return false;
+        return linkBox.y + linkBox.height <= barBox.y;
+      })
+      .toBe(true);
+  }
+
+  const isBarCovered = await playerBar.evaluate((el) => {
+    const previous = document.body.style.pointerEvents;
+    document.body.style.pointerEvents = "auto";
+    const box = el.getBoundingClientRect();
+    const top = document.elementFromPoint(
+      box.x + box.width / 2,
+      box.y + box.height / 2,
+    );
+    document.body.style.pointerEvents = previous;
+    return !!top?.closest('[role="dialog"]');
+  });
+  expect(isBarCovered).toBe(true);
+}
+
 function songCard(page: Page, trackName: string): Locator {
   return page
     .locator("section")
@@ -126,6 +164,14 @@ test.describe("Home: from guest screen to first listen", () => {
     const page = await context.newPage();
 
     await page.goto("/app");
+    for (const viewport of [
+      { width: 390, height: 664 },
+      { width: 375, height: 667 },
+      { width: 667, height: 375 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await expectGuestLinksClearOfBottomBars(page);
+    }
     await page.getByRole("link", { name: "Sign In" }).tap();
     await expect(page).toHaveURL(/\/auth\/login/);
     await page.setViewportSize({ width: 390, height: 664 });

@@ -174,6 +174,8 @@ describe('Home', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create Library' }));
 
     expect(createLibrary).toHaveBeenCalledWith({});
+    // The pressed button gets disabled and replaced; focus must not end up on the body.
+    expect(screen.getByRole('heading', { name: /Good .*, Test/ })).toHaveFocus();
     expect(screen.queryByText('Import your first music')).not.toBeInTheDocument();
     expect(useLibraryTracks).not.toHaveBeenCalled();
   });
@@ -217,6 +219,7 @@ describe('Home', () => {
     mockList(useLibraryPlaylists, [favorites]);
     customRender(<Home />);
 
+    expect(screen.getByText('Loading your library…')).toBeInTheDocument();
     expect(screen.queryByText('Import your first music')).not.toBeInTheDocument();
     expect(screen.queryByText('Favorite songs')).not.toBeInTheDocument();
   });
@@ -470,6 +473,46 @@ describe('Home', () => {
       rerender(<Home />);
 
       expect(screen.getByRole('button', { name: 'Pause Paused song' })).toBeInTheDocument();
+    });
+
+    it('goes away once another device plays, and stays away', () => {
+      player.currentTrack = currentTrack;
+      player.localPlaybackDeviceId = 'here';
+      const { rerender } = customRender(<Home />);
+      expect(screen.getByRole('button', { name: 'Resume Paused song' })).toBeInTheDocument();
+
+      player.activeDeviceId = 'elsewhere';
+      player.isPlaying = true;
+      rerender(<Home />);
+      expect(screen.queryByText('Continue listening')).not.toBeInTheDocument();
+
+      player.isPlaying = false;
+      rerender(<Home />);
+      expect(screen.queryByText('Continue listening')).not.toBeInTheDocument();
+    });
+
+    it('stays when this device is the one playing', () => {
+      player.currentTrack = currentTrack;
+      player.localPlaybackDeviceId = 'here';
+      const { rerender } = customRender(<Home />);
+
+      player.activeDeviceId = 'here';
+      player.isPlaying = true;
+      rerender(<Home />);
+
+      expect(screen.getByRole('button', { name: 'Pause Paused song' })).toBeInTheDocument();
+    });
+
+    it('moves focus out of the card when resuming on another device', () => {
+      player.currentTrack = currentTrack;
+      player.localPlaybackDeviceId = 'here';
+      player.activeDeviceId = 'elsewhere';
+      customRender(<Home />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Resume Paused song' }));
+
+      expect(togglePlay).toHaveBeenCalled();
+      expect(screen.getByRole('heading', { name: /Good .*, Test/ })).toHaveFocus();
     });
 
     it('waits for the server state, so it never offers to pause another device', () => {

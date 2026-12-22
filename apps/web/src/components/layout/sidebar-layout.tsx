@@ -58,6 +58,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
             <PlayerFullPage />
             {/* Player Bar — floating rounded on mobile/medium, inline on large desktop */}
             <div
+              data-testid="player-bar"
               className={cn(
                 'flex items-center justify-center',
                 isMobile &&

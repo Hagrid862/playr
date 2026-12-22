@@ -5,7 +5,7 @@ import { BooksIcon } from '@phosphor-icons/react';
 import { HomeStatePanel } from './HomeStatePanel';
 
 /** First step for an account that has no library yet. */
-export function HomeCreateLibrary() {
+export function HomeCreateLibrary({ onCreate }: { onCreate: () => void }) {
   const { mutate: createLibrary, isPending, isSuccess, isError } = useCreateLibrary();
   // Stays busy until the refetched library replaces this panel.
   const isCreating = isPending || isSuccess;
@@ -19,7 +19,11 @@ export function HomeCreateLibrary() {
       <Button
         size="lg"
         className="min-h-11"
-        onClick={() => createLibrary({})}
+        onClick={() => {
+          // The button is disabled and then replaced; move focus somewhere that stays.
+          onCreate();
+          createLibrary({});
+        }}
         disabled={isCreating}
       >
         {isCreating ? (
