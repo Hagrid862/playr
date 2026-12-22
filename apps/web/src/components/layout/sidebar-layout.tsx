@@ -4,6 +4,7 @@ import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { useIsMounted } from '@/hooks/use-is-mounted';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { LARGE_SCREEN_QUERY, PHONE_QUERY } from '@/lib/breakpoints';
 import { cn } from '@/lib/utils';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import { Lyrics } from '../app/Lyrics';
@@ -14,9 +15,6 @@ import { Queue } from '../app/Queue';
 // Mobile (≤640px): sidebar hidden, bottom nav visible, fixed player bar
 // Medium (641-1199px): sidebar locked collapsed (icon-only), floating player bar
 // Large (>=1200px): sidebar expandable/collapsible, full desktop player
-const MOBILE_BREAKPOINT = '(max-width: 640px)';
-const LARGE_BREAKPOINT = '(min-width: 1200px)';
-
 function QueueLyricsView() {
   const { sidebarView } = usePlayerStore();
 
@@ -27,8 +25,8 @@ function QueueLyricsView() {
 export function SidebarLayout({ children }: { children: React.ReactNode }) {
   const { isQueueOpen, setQueueOpen, isPlayerExpanded } = usePlayerStore();
   const isDesktop = useMediaQuery('(min-width: 1500px)');
-  const isMobile = useMediaQuery(MOBILE_BREAKPOINT);
-  const isLarge = useMediaQuery(LARGE_BREAKPOINT);
+  const isMobile = useMediaQuery(PHONE_QUERY);
+  const isLarge = useMediaQuery(LARGE_SCREEN_QUERY);
   const mounted = useIsMounted();
 
   // On large screens, sidebar state is uncontrolled (user can toggle).
@@ -61,20 +59,15 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
               className={cn(
                 'flex items-center justify-center',
                 isMobile &&
-                  'fixed bottom-16 left-3 right-3 h-16 bg-surface/95 backdrop-blur-md rounded-lg border border-foreground/10 shadow-xl shadow-black/30 cursor-pointer active:scale-[0.98] z-[99999]',
-                isMobile && isPlayerExpanded && 'opacity-0 pointer-events-none z-[-1]',
+                  'fixed bottom-16 left-3 right-3 h-16 bg-surface/95 backdrop-blur-md rounded-lg border border-foreground/10 shadow-xl shadow-black/30 z-[99999]',
+                isMobile && isPlayerExpanded && 'invisible',
                 !isMobile &&
                   !isLarge &&
                   'absolute bottom-2 left-3 right-3 h-16 bg-surface/95 backdrop-blur-md rounded-lg border border-foreground/10 shadow-xl shadow-black/30 z-[99999]',
-                !isMobile && !isLarge && isPlayerExpanded && 'opacity-0 pointer-events-none z-[-1]',
+                !isMobile && !isLarge && isPlayerExpanded && 'invisible',
                 isLarge &&
                   'absolute bottom-2 left-0 right-0 h-16 py-1 px-2 max-w-[calc(100vw-2rem)] min-[800px]:max-w-250 mx-auto',
               )}
-              onClick={() => {
-                if (isMobile) {
-                  usePlayerStore.setState({ isPlayerExpanded: true });
-                }
-              }}
             >
               <AppPlayer />
             </div>

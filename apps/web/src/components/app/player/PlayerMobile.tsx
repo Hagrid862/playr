@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
+import { SEEK_KEY_STEP, useCommitSeek } from '@/hooks/use-commit-seek';
 import { emitFavoriteStateSync } from '@/lib/playback/sync/playback-sync';
 import { cn } from '@/lib/utils';
 import { usePlayerStore } from '@/stores/player-store/player.store';
@@ -14,6 +15,7 @@ import {
   SkipForwardIcon,
   StarIcon,
 } from '@phosphor-icons/react';
+import { useRef } from 'react';
 import { toast } from 'sonner';
 
 interface PlayerMobileProps {
@@ -39,12 +41,17 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
     toggleRepeatMode,
     isShuffled,
     toggleShuffle,
+    setPlayerExpanded,
   } = usePlayerStore();
+  const commitSeek = useCommitSeek();
+  const latestSeekTimeRef = useRef<number | null>(null);
 
   const trackTitle = currentTrack?.title || 'No track selected';
   const coverUrl = currentTrack?.albumArt;
   const isFavorited = playbackFavorited === 'favorited';
   const isRepeatEnabled = repeatMode !== 'off';
+  const artists = currentTrack?.artists?.join(', ');
+  const progress = duration > 0 ? Math.min((currentTime / duration) * 100, 100) : 0;
 
   const handleFavorite = async () => {
     if (!currentTrack || playbackVersion === 0) return;
@@ -63,36 +70,40 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
   return (
     <div className="w-full h-full flex flex-col justify-center gap-1 px-3">
       <div className="flex items-center gap-2">
-        {/* Track Cover */}
-        <div className="h-9 w-9 shrink-0 bg-muted rounded-md flex items-center justify-center overflow-hidden border border-foreground/10 shadow-md">
-          {coverUrl ? (
-            <img src={coverUrl} alt="" className="size-full object-cover" role="presentation" />
-          ) : (
-            <MusicNotesIcon size={16} className="text-muted-foreground/85" />
-          )}
-        </div>
-
-        {/* Track Info */}
-        <div className="flex-1 min-w-0">
-          <div className="text-foreground font-semibold text-[13px] leading-tight truncate">
-            {trackTitle}
-          </div>
-          <div className="text-foreground/50 text-[11px] tabular-nums font-medium leading-tight truncate">
-            {compact ? (
-              <>
-                {currentTrack?.artists?.join(', ')}
-                <span className="mx-1 text-foreground/30">•</span>
-                {formatTime(currentTime)} <span className="text-foreground/30">/</span>{' '}
-                {formatTimeLeft(currentTime, duration)}
-              </>
+        {/* Cover and title open the full player */}
+        <button
+          type="button"
+          aria-label={currentTrack ? `Open player: ${trackTitle}` : 'Open player'}
+          disabled={!currentTrack}
+          className="flex h-11 flex-1 min-w-0 items-center gap-2 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          onClick={(e) => {
+            e.stopPropagation();
+            setPlayerExpanded(true);
+          }}
+        >
+          <span className="h-9 w-9 shrink-0 bg-muted rounded-md flex items-center justify-center overflow-hidden border border-foreground/10 shadow-md">
+            {coverUrl ? (
+              <img src={coverUrl} alt="" className="size-full object-cover" role="presentation" />
             ) : (
-              <>
-                {formatTime(currentTime)} <span className="text-foreground/30">/</span>{' '}
-                {formatTimeLeft(currentTime, duration)}
-              </>
+              <MusicNotesIcon size={16} className="text-muted-foreground" />
             )}
-          </div>
-        </div>
+          </span>
+
+          <span className="flex-1 min-w-0">
+            <span className="block text-foreground font-semibold text-[13px] leading-tight truncate">
+              {trackTitle}
+            </span>
+            <span className="block text-muted-foreground text-xs tabular-nums leading-tight truncate">
+              {compact && artists && (
+                <>
+                  {artists}
+                  <span className="mx-1">•</span>
+                </>
+              )}
+              {formatTime(currentTime)} / {formatTimeLeft(currentTime, duration)}
+            </span>
+          </span>
+        </button>
 
         {/* Transport Controls — shown only when not compact (medium screens) */}
         {!compact && (
@@ -100,11 +111,12 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
             <Button
               size="icon"
               aria-label="Toggle Shuffle"
+              aria-pressed={isShuffled}
               className={cn(
                 'active:scale-95 shrink-0 h-7 w-7 rounded-full bg-transparent',
                 isShuffled
                   ? 'text-emerald-700 dark:text-emerald-400'
-                  : 'text-foreground/40 hover:text-foreground',
+                  : 'text-muted-foreground hover:text-foreground',
               )}
               onClick={(e) => {
                 e.stopPropagation();
@@ -116,11 +128,12 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
             <Button
               size="icon"
               aria-label={repeatMode === 'one' ? 'Repeat Once' : 'Toggle Repeat'}
+              aria-pressed={isRepeatEnabled}
               className={cn(
                 'active:scale-95 shrink-0 h-7 w-7 rounded-full bg-transparent',
                 isRepeatEnabled
                   ? 'text-emerald-700 dark:text-emerald-400'
-                  : 'text-foreground/40 hover:text-foreground',
+                  : 'text-muted-foreground hover:text-foreground',
               )}
               onClick={(e) => {
                 e.stopPropagation();
@@ -137,12 +150,13 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
           size="icon"
           variant="ghost"
           aria-label="Favorite"
+          aria-pressed={isFavorited}
           disabled={!currentTrack || playbackVersion === 0}
           className={cn(
             'active:scale-95 shrink-0 h-8 w-8 rounded-full',
             isFavorited
               ? 'text-emerald-700 dark:text-emerald-400 hover:text-emerald-300'
-              : 'text-foreground/40 hover:text-foreground',
+              : 'text-muted-foreground hover:text-foreground',
           )}
           onClick={(e) => {
             e.stopPropagation();
@@ -200,14 +214,28 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
         )}
       </div>
 
-      {/* Progress Slider (Hidden on mobile) */}
-      {!compact && (
+      {compact ? (
+        <div aria-hidden className="h-0.5 rounded-full bg-foreground/10 overflow-hidden">
+          <div className="h-full bg-primary" style={{ width: `${progress}%` }} />
+        </div>
+      ) : (
         <Slider
           value={currentTime}
           max={duration || 100}
           step={1}
           showThumb={false}
-          onChange={(newTime) => setCurrentTime(newTime)}
+          aria-label="Seek"
+          aria-valuetext={`${formatTime(currentTime)} of ${formatTime(duration)}`}
+          keyboardStep={SEEK_KEY_STEP}
+          onKeyboardCommit={commitSeek}
+          onChange={(newTime) => {
+            latestSeekTimeRef.current = newTime;
+            setCurrentTime(newTime);
+          }}
+          onPointerUp={() => {
+            if (latestSeekTimeRef.current !== null) commitSeek(latestSeekTimeRef.current);
+            latestSeekTimeRef.current = null;
+          }}
           className="w-full"
         />
       )}

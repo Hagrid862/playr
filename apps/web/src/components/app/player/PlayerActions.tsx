@@ -141,6 +141,7 @@ export function PlayerActions() {
         size="icon"
         variant="ghost"
         aria-label="Favorite"
+        aria-pressed={playbackFavorited === 'favorited'}
         disabled={!currentTrack || playbackVersion === 0}
         className={cn(
           'active:scale-95 h-9 w-9',
@@ -269,6 +270,8 @@ export function PlayerActions() {
             value={volume * 100}
             min={0}
             max={100}
+            aria-label="Volume level"
+            keyboardStep={5}
             onChange={(val) => setVolume(val / 100)}
             className="h-4"
           />

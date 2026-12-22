@@ -314,6 +314,25 @@ describe('PlayerMobile', () => {
     });
   });
 
+  describe('opening the full player', () => {
+    it('opens it from the cover and title control', () => {
+      const setPlayerExpanded = vi.fn();
+      vi.mocked(usePlayerStore).mockReturnValue(
+        buildState({ currentTrack: playbackTrackFixture('1'), setPlayerExpanded }),
+      );
+
+      customRender(<PlayerMobile formatTime={formatTime} formatTimeLeft={formatTimeLeft} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Open player: Test Song' }));
+
+      expect(setPlayerExpanded).toHaveBeenCalledWith(true);
+    });
+
+    it('is disabled when nothing is selected', () => {
+      customRender(<PlayerMobile formatTime={formatTime} formatTimeLeft={formatTimeLeft} />);
+      expect(screen.getByRole('button', { name: 'Open player' })).toBeDisabled();
+    });
+  });
+
   describe('favorite button', () => {
     it('is disabled when no current track', () => {
       vi.mocked(usePlayerStore).mockReturnValue(

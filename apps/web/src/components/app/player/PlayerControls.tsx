@@ -33,8 +33,11 @@ export function PlayerControls() {
       <Button
         size="icon"
         aria-label="Toggle Shuffle"
+        aria-pressed={isShuffled}
         className={`bg-transparent hover:bg-foreground/2 active:bg-foreground/5 rounded-full h-8 w-8 active:scale-95 transition-all ${
-          isShuffled ? 'text-emerald-500' : 'text-foreground/40 hover:text-foreground'
+          isShuffled
+            ? 'text-emerald-700 dark:text-emerald-400'
+            : 'text-foreground/40 hover:text-foreground'
         }`}
         onClick={toggleShuffle}
       >
@@ -71,8 +74,11 @@ export function PlayerControls() {
       <Button
         size="icon"
         aria-label={`Repeat ${repeatMode === 'one' ? 'Once' : 'Toggle'}`}
+        aria-pressed={isRepeatEnabled}
         className={`bg-transparent hover:bg-foreground/2 active:bg-foreground/5 rounded-full h-8 w-8 active:scale-95 transition-all ${
-          isRepeatEnabled ? 'text-emerald-500' : 'text-foreground/40 hover:text-foreground'
+          isRepeatEnabled
+            ? 'text-emerald-700 dark:text-emerald-400'
+            : 'text-foreground/40 hover:text-foreground'
         }`}
         onClick={toggleRepeatMode}
       >

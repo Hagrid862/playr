@@ -56,7 +56,7 @@ describe('PlayerControls', () => {
       vi.mocked(usePlayerStore).mockReturnValue(buildState({ isShuffled: true }));
       customRender(<PlayerControls />);
       const shuffleButton = screen.getByRole('button', { name: /toggle shuffle/i });
-      expect(shuffleButton).toHaveClass('text-emerald-500');
+      expect(shuffleButton).toHaveClass('text-emerald-700');
     });
   });
 

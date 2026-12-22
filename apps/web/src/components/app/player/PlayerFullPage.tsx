@@ -1,12 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';
-import {
-  emitFavoriteStateSync,
-  firePlaybackCommand,
-  isPlaybackSyncConnected,
-  emitCurrentTimeSync,
-} from '@/lib/playback/sync/playback-sync';
+import { SEEK_KEY_STEP, useCommitSeek } from '@/hooks/use-commit-seek';
+import { emitFavoriteStateSync } from '@/lib/playback/sync/playback-sync';
 import { cn } from '@/lib/utils';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import {
@@ -56,6 +52,7 @@ export function PlayerFullPage() {
     setSidebarView,
   } = usePlayerStore();
 
+  const commitSeek = useCommitSeek();
   const latestSeekTimeRef = useRef<number | null>(null);
   const [isDraggingSlider, setIsDraggingSlider] = useState(false);
 
@@ -78,14 +75,6 @@ export function PlayerFullPage() {
       toast.error('Could not update favorite');
     }
   }, [currentTrack, playbackFavorited, playbackVersion]);
-
-  const handleSeekCommit = useCallback(
-    (time: number) => {
-      if (!isPlaybackSyncConnected() || !currentTrack || playbackVersion === 0) return;
-      firePlaybackCommand(emitCurrentTimeSync(time), 'emitCurrentTimeSync');
-    },
-    [currentTrack, playbackVersion],
-  );
 
   // Lock body scroll when expanded
   useEffect(() => {
@@ -159,6 +148,7 @@ export function PlayerFullPage() {
                 size="icon"
                 variant="ghost"
                 aria-label="Favorite"
+                aria-pressed={isFavorited}
                 disabled={!currentTrack || playbackVersion === 0}
                 className={cn(
                   'shrink-0 rounded-full h-[clamp(2.5rem,5vw,3rem)] w-[clamp(2.5rem,5vw,3rem)]',
@@ -182,11 +172,15 @@ export function PlayerFullPage() {
                 value={currentTime}
                 max={duration || 100}
                 showThumb={isDraggingSlider}
+                aria-label="Seek"
+                aria-valuetext={`${formatDuration(currentTime)} of ${formatDuration(duration)}`}
+                keyboardStep={SEEK_KEY_STEP}
+                onKeyboardCommit={commitSeek}
                 onPointerDown={() => setIsDraggingSlider(true)}
                 onPointerUp={() => {
                   setIsDraggingSlider(false);
                   const committedTime = latestSeekTimeRef.current ?? currentTime;
-                  handleSeekCommit(committedTime);
+                  commitSeek(committedTime);
                   latestSeekTimeRef.current = null;
                 }}
                 onChange={(newTime) => {
@@ -207,6 +201,7 @@ export function PlayerFullPage() {
             <Button
               size="icon"
               aria-label="Toggle Shuffle"
+              aria-pressed={isShuffled}
               className={cn(
                 'rounded-full bg-transparent active:scale-95 transition-transform h-[clamp(2.5rem,5vw,3rem)] w-[clamp(2.5rem,5vw,3rem)]',
                 isShuffled
@@ -264,6 +259,7 @@ export function PlayerFullPage() {
             <Button
               size="icon"
               aria-label={repeatMode === 'one' ? 'Repeat Once' : 'Toggle Repeat'}
+              aria-pressed={isRepeatEnabled}
               className={cn(
                 'rounded-full bg-transparent active:scale-95 transition-transform h-[clamp(2.5rem,5vw,3rem)] w-[clamp(2.5rem,5vw,3rem)]',
                 isRepeatEnabled
@@ -338,6 +334,8 @@ export function PlayerFullPage() {
               value={volume * 100}
               min={0}
               max={100}
+              aria-label="Volume"
+              keyboardStep={5}
               onChange={(val) => setVolume(val / 100)}
               className="flex-1"
             />
