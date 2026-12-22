@@ -10,6 +10,7 @@ import { customRender } from '@repo/testing/web';
 import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Home } from './Home';
+import { buildHistoryPage, buildHistoryTrack } from './test-utils/listen-history-fixtures';
 import { PlaylistSystemRole } from '@repo/db';
 
 vi.mock('@/hooks/api/library-albums/useLibraryAlbums');
@@ -39,35 +40,15 @@ describe('Home', () => {
   const mockPlayTrack = vi.fn();
   const mockUser = { firstName: 'Test' };
 
-  const buildTrack = (id: string, title = `Song ${id}`) => ({
-    id,
-    title,
-    trackId: id,
-    albumId: `album-${id}`,
-    artists: [{ id: `artist-${id}`, name: `Artist ${id}` }],
-    album: { id: `album-${id}`, name: `Album ${id}`, cover: { url: `${id}.jpg` } },
-    duration: 180,
-  });
+  const historyQueryResult = (overrides: Partial<ReturnType<typeof useListenHistoryInfinite>>) =>
+    ({ isLoading: false, ...overrides }) as unknown as ReturnType<typeof useListenHistoryInfinite>;
 
   const mockHistory = (trackIds: string[]) =>
-    vi.mocked(useListenHistoryInfinite).mockReturnValue({
-      data: {
-        pages: [
-          {
-            data: {
-              items: trackIds.map((trackId, index) => ({
-                id: `listen-${index}`,
-                listenedAt: '2026-01-01T00:00:00.000Z',
-                durationMs: 1000,
-                completed: false,
-                track: buildTrack(trackId),
-              })),
-            },
-          },
-        ],
-      },
-      isLoading: false,
-    } as any);
+    vi.mocked(useListenHistoryInfinite).mockReturnValue(
+      historyQueryResult({
+        data: { pages: [buildHistoryPage(trackIds)], pageParams: [1] },
+      }),
+    );
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -97,10 +78,7 @@ describe('Home', () => {
       data: { data: { items: [] } },
       isLoading: false,
     } as any);
-    vi.mocked(useListenHistoryInfinite).mockReturnValue({
-      data: undefined,
-      isLoading: false,
-    } as any);
+    vi.mocked(useListenHistoryInfinite).mockReturnValue(historyQueryResult({ data: undefined }));
   });
 
   it('renders greeting with user name', async () => {
@@ -236,10 +214,9 @@ describe('Home', () => {
     });
 
     it('is hidden when history has no items', () => {
-      vi.mocked(useListenHistoryInfinite).mockReturnValue({
-        data: { pages: [{ data: { items: [] } }] },
-        isLoading: false,
-      } as any);
+      vi.mocked(useListenHistoryInfinite).mockReturnValue(
+        historyQueryResult({ data: { pages: [buildHistoryPage([])], pageParams: [1] } }),
+      );
 
       customRender(<Home />);
       expect(screen.queryByRole('heading', { name: 'Recently Played' })).not.toBeInTheDocument();
@@ -276,14 +253,11 @@ describe('Home', () => {
     });
 
     it('keeps the other sections when history fails to load', async () => {
-      vi.mocked(useListenHistoryInfinite).mockReturnValue({
-        data: undefined,
-        isLoading: false,
-        isError: true,
-        error: new Error('boom'),
-      } as any);
+      vi.mocked(useListenHistoryInfinite).mockReturnValue(
+        historyQueryResult({ data: undefined, isError: true, error: new Error('boom') }),
+      );
       vi.mocked(useLibraryTracks).mockReturnValue({
-        data: { data: { items: [buildTrack('added')] } },
+        data: { data: { items: [buildHistoryTrack('added')] } },
         isLoading: false,
       } as any);
       vi.mocked(useLibraryPlaylists).mockReturnValue({

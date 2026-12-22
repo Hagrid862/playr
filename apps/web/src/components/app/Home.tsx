@@ -2,13 +2,16 @@ import { useLibraryAlbums } from '@/hooks/api/library-albums/useLibraryAlbums';
 import { useLibraryArtists } from '@/hooks/api/library-artists/useLibraryArtists';
 import { useLibraryPlaylists } from '@/hooks/api/library-playlists/useLibraryPlaylists';
 import { useLibraryTracks } from '@/hooks/api/library-tracks/useLibraryTracks';
-import { useListenHistoryInfinite } from '@/hooks/api/library/useListenHistoryInfinite';
+import {
+  RECENTLY_PLAYED_PAGE_LIMIT,
+  useRecentlyPlayedTracks,
+} from '@/hooks/api/library/useRecentlyPlayedTracks';
 import { useListenHistorySync } from '@/hooks/api/library/useListenHistorySync';
 import { MediaCard } from '@/components/library/MediaCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DiscIcon, UsersThreeIcon, PlaylistIcon, MusicNotesIcon } from '@phosphor-icons/react';
 import { useAuthStore } from '@/stores/auth.store';
-import React, { ReactNode } from 'react';
+import { ReactNode } from 'react';
 import { PlaylistSystemRole } from '@repo/db';
 import { FavoritesPlaylistCover } from '@/components/playlists/FavoritesPlaylistCover';
 import { usePlayerStore } from '@/stores/player-store/player.store';
@@ -16,23 +19,6 @@ import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { cn } from '@/lib/utils';
 import type { ZodTrack } from '@repo/contracts';
-
-const HOME_SECTION_LIMIT = 12;
-// Listen history has one row per listen, so fetch more rows than we show to still
-// end up with 12 unique tracks when a few songs are replayed often.
-const RECENTLY_PLAYED_FETCH_LIMIT = 50;
-
-function uniqueRecentTracks(items: ReadonlyArray<{ track: ZodTrack }>, max: number): ZodTrack[] {
-  const seen = new Set<string>();
-  const tracks: ZodTrack[] = [];
-  for (const { track } of items) {
-    if (!track || seen.has(track.id)) continue;
-    seen.add(track.id);
-    tracks.push(track);
-    if (tracks.length === max) break;
-  }
-  return tracks;
-}
 
 export function Home() {
   const user = useAuthStore((state) => state.user);
@@ -47,8 +33,7 @@ export function Home() {
     sortOrder: 'desc',
   });
   const historyEnabled = isAuthenticated && Boolean(user);
-  const { data: historyData, isLoading: historyLoading } = useListenHistoryInfinite({
-    limit: RECENTLY_PLAYED_FETCH_LIMIT,
+  const { tracks: recentlyPlayed, isLoading: historyLoading } = useRecentlyPlayedTracks({
     enabled: historyEnabled,
   });
 
@@ -66,10 +51,6 @@ export function Home() {
   const artists = artistsData?.data?.items?.slice(0, 12) ?? [];
   const albums = albumsData?.data?.items?.slice(0, 12) ?? [];
   const tracks = tracksData?.data?.items?.slice(0, 12) ?? [];
-  const recentlyPlayed = React.useMemo(
-    () => uniqueRecentTracks(historyData?.pages[0]?.data?.items ?? [], HOME_SECTION_LIMIT),
-    [historyData],
-  );
 
   return (
     <div className="flex flex-col gap-8 pb-8">
@@ -203,7 +184,7 @@ export function Home() {
  * useListenHistorySync subscribes to the whole player store; this keeps those re-renders off Home.
  */
 function RecentlyPlayedRefresh({ enabled }: { enabled: boolean }) {
-  useListenHistorySync({ enabled, limit: RECENTLY_PLAYED_FETCH_LIMIT });
+  useListenHistorySync({ enabled, limit: RECENTLY_PLAYED_PAGE_LIMIT });
   return null;
 }
 
