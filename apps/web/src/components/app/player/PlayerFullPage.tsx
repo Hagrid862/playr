@@ -20,7 +20,8 @@ import {
   SpeakerHighIcon,
   StarIcon,
 } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { PlayerBackdrop } from './PlayerBackdrop';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { featureFlags } from '@/lib/feature-flags';
@@ -56,6 +57,7 @@ export function PlayerFullPage() {
   const latestSeekTimeRef = useRef<number | null>(null);
   const [isDraggingSlider, setIsDraggingSlider] = useState(false);
 
+  const reducedMotion = useReducedMotion() ?? false;
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   // Move focus into the player and give it back to whatever opened it
@@ -116,7 +118,7 @@ export function PlayerFullPage() {
         <motion.div
           role="dialog"
           aria-label="Full player"
-          className="absolute inset-0 z-[60] bg-background overflow-hidden"
+          className="absolute inset-y-0 -inset-x-4 z-[60] bg-background overflow-hidden"
           initial={{ y: '100%', borderTopLeftRadius: '1rem', borderTopRightRadius: '1rem' }}
           animate={{
             y: 0,
@@ -126,10 +128,12 @@ export function PlayerFullPage() {
           exit={{ y: '100%', borderTopLeftRadius: '1rem', borderTopRightRadius: '1rem' }}
           transition={{
             type: 'tween',
-            duration: 0.35,
+            duration: reducedMotion ? 0 : 0.35,
             ease: [0.32, 0.72, 0, 1],
           }}
         >
+          <PlayerBackdrop coverUrl={coverUrl} reducedMotion={reducedMotion} />
+
           <div className="relative mx-auto flex h-full w-full max-w-lg flex-col overflow-y-auto">
             {/* Header: Close button */}
             <div className="flex items-center justify-between px-4 pt-4 pb-2 shrink-0">
@@ -149,7 +153,7 @@ export function PlayerFullPage() {
 
             {/* Album Art */}
             <div className="flex items-center justify-center px-8 mt-2 shrink-0">
-              <div className="w-[min(100%,340px,38dvh)] aspect-square bg-surface rounded-xl flex items-center justify-center overflow-hidden shadow-2xl shadow-black/60 border border-foreground/5">
+              <div className="w-[min(100%,340px,34dvh)] aspect-square bg-surface rounded-xl flex items-center justify-center overflow-hidden shadow-2xl shadow-black/60 border border-foreground/5">
                 {coverUrl ? (
                   <img src={coverUrl} alt="" className="size-full object-cover" />
                 ) : (

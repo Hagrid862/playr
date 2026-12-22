@@ -45,6 +45,7 @@ vi.mock('sonner', () => ({
 }));
 
 vi.mock('framer-motion', () => ({
+  useReducedMotion: () => false,
   AnimatePresence: ({ children }: PropsWithChildren) => <>{children}</>,
   motion: {
     div: ({ children, ...props }: PropsWithChildren<Record<string, unknown>>) => (
@@ -190,6 +191,20 @@ describe('PlayerFullPage', () => {
       customRender(<PlayerFullPage />);
       const img = screen.getByRole('presentation');
       expect(img).toHaveAttribute('src', 'http://example.com/cover-art.jpg');
+    });
+
+    it('puts the blurred cover behind the player', () => {
+      vi.mocked(usePlayerStore).mockReturnValue(
+        buildState({
+          currentTrack: playbackTrackFixture('1', { albumArt: 'http://example.com/cover.jpg' }),
+        }),
+      );
+
+      customRender(<PlayerFullPage />);
+      expect(screen.getByTestId('player-backdrop').querySelector('img')).toHaveAttribute(
+        'src',
+        'http://example.com/cover.jpg',
+      );
     });
 
     it('renders MusicNotes placeholder when no cover', () => {
