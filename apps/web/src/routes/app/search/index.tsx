@@ -116,9 +116,7 @@ function SearchPage() {
             <div className="flex-1 flex flex-col items-center justify-center gap-6">
               <div className="w-full max-w-md">
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-                    Recent Searches
-                  </h2>
+                  <h2 className="heading-group text-muted-foreground">Recent Searches</h2>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -194,7 +192,7 @@ function SearchPage() {
                 <div className="flex-1 overflow-y-auto p-6 space-y-8 touch-pan-y">
                   <div className={cn('space-y-8', !isPlayerExpanded ? 'pb-48' : 'pb-8')}>
                     <div className="space-y-4">
-                      <h4 className="text-sm font-medium text-muted-foreground">Categories</h4>
+                      <h4 className="heading-group text-muted-foreground">Categories</h4>
                       <SearchCategoryFilters
                         selectedCategories={(search.filters?.categories as SearchCategory[]) ?? []}
                         onToggle={toggleCategory}
@@ -203,15 +201,13 @@ function SearchPage() {
                     </div>
 
                     <div className="pt-6 border-t border-foreground/5 space-y-4">
-                      <h4 className="text-sm font-medium text-muted-foreground">
-                        Additional Filters
-                      </h4>
+                      <h4 className="heading-group text-muted-foreground">Additional Filters</h4>
                       <SearchFilters search={search} navigate={navigate} />
                     </div>
 
                     {/* Mobile-only: Sort  controls */}
                     <div className="md:hidden pt-6 border-t border-foreground/5 space-y-4">
-                      <h4 className="text-sm font-medium text-muted-foreground">Sort </h4>
+                      <h4 className="heading-group text-muted-foreground">Sort </h4>
 
                       {/* Sort controls */}
                       <div className="flex items-center gap-2">
@@ -314,7 +310,7 @@ function SearchPage() {
 
               <div className="h-4 w-px bg-foreground/10 mx-1 hidden sm:block" />
 
-              <span className="text-[10px] font-bold uppercase text-muted-foreground whitespace-nowrap hidden md:inline">
+              <span className="text-xs font-medium text-muted-foreground whitespace-nowrap hidden md:inline">
                 Sort
               </span>
               <Select
@@ -382,7 +378,7 @@ function SearchPage() {
             viewType === 'grid' ? (
               <div className="grid grid-cols-3 lg:grid-cols-6 gap-2">
                 {[...Array(12)].map((_, i) => (
-                  <div key={i} className="flex flex-col gap-3 p-4 bg-surface/50 rounded-2xl">
+                  <div key={i} className="flex flex-col gap-3 p-4 bg-surface/50 rounded-xl">
                     <Skeleton className="w-full aspect-square rounded-xl" />
                     <Skeleton className="h-4 w-2/3" />
                     <Skeleton className="h-3 w-1/3" />
@@ -403,7 +399,7 @@ function SearchPage() {
               </div>
             )
           ) : error ? (
-            <div className="p-8 text-center border border-foreground/5 rounded-2xl bg-surface/20">
+            <div className="p-8 text-center border border-foreground/5 rounded-xl bg-surface/20">
               <p className="text-destructive font-medium">Failed to load search results</p>
               <p className="text-sm text-muted-foreground mt-1">{error.message}</p>
             </div>

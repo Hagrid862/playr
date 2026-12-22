@@ -164,3 +164,20 @@ code {
     @apply bg-background text-foreground;
   }
 }
+
+/*
+ * Type scale: one class per heading level, so pages do not invent their own.
+ * Radius scale: rounded-md small chips and thumbnails, rounded-lg controls and cover art,
+ * rounded-xl cards, panels and dialogs, rounded-full avatars and pills.
+ */
+@utility heading-page {
+  @apply text-2xl font-bold tracking-tight sm:text-3xl;
+}
+
+@utility heading-section {
+  @apply text-xl font-semibold tracking-tight;
+}
+
+@utility heading-group {
+  @apply text-sm font-semibold;
+}

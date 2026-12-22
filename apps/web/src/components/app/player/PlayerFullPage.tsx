@@ -128,15 +128,13 @@ export function PlayerFullPage() {
             >
               <CaretDownIcon size={24} weight="bold" />
             </Button>
-            <span className="text-foreground/40 text-xs font-medium tracking-wide uppercase">
-              Now Playing
-            </span>
+            <span className="text-foreground/40 text-xs font-medium">Now Playing</span>
             <div className="w-10" />
           </div>
 
           {/* Album Art */}
           <div className="flex items-center justify-center px-10 pb-4 min-h-0 mt-6 shrink-0">
-            <div className="w-full max-w-[clamp(280px,88vw,340px)] aspect-square bg-surface rounded-2xl flex items-center justify-center overflow-hidden shadow-2xl shadow-black/60 border border-foreground/5">
+            <div className="w-full max-w-[clamp(280px,88vw,340px)] aspect-square bg-surface rounded-xl flex items-center justify-center overflow-hidden shadow-2xl shadow-black/60 border border-foreground/5">
               {coverUrl ? (
                 <img src={coverUrl} alt="" className="size-full object-cover" />
               ) : (

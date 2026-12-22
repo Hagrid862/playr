@@ -22,8 +22,8 @@ function RouteComponent() {
 
   if (isError) {
     return (
-      <div className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl p-12 text-center backdrop-blur-sm">
-        <h3 className="mb-2 text-xl font-semibold text-destructive">Failed to load genres</h3>
+      <div className="flex min-h-[400px] flex-col items-center justify-center rounded-xl p-12 text-center backdrop-blur-sm">
+        <h3 className="heading-section mb-2 text-destructive">Failed to load genres</h3>
         <p className="text-muted-foreground">{error?.message || 'An unexpected error occurred.'}</p>
       </div>
     );
@@ -31,11 +31,11 @@ function RouteComponent() {
 
   if (genres.length === 0) {
     return (
-      <div className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl p-12 text-center backdrop-blur-sm">
+      <div className="flex min-h-[400px] flex-col items-center justify-center rounded-xl p-12 text-center backdrop-blur-sm">
         <div className="mb-6 rounded-full bg-muted/50 p-6 ring-1 ring-foreground/5">
           <MagnifyingGlassIcon className="size-12 text-muted-foreground" weight="duotone" />
         </div>
-        <h3 className="mb-2 text-xl font-semibold text-foreground">No genres found</h3>
+        <h3 className="heading-section mb-2 text-foreground">No genres found</h3>
         <p className="mb-8 max-w-sm text-muted-foreground leading-relaxed">
           Your library is empty. Add your first genre to get started.
         </p>

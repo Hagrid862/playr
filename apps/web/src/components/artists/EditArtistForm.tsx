@@ -188,7 +188,7 @@ export function EditArtistForm({
       {isDragging && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
           <div className="rounded-xl border-2 border-dashed border-primary bg-primary/10 p-12 text-center shadow-lg">
-            <h2 className="text-2xl font-bold text-primary">Drop image to update Avatar</h2>
+            <h2 className="heading-page text-primary">Drop image to update Avatar</h2>
             <p className="mt-2 text-muted-foreground">Release to set the profile picture</p>
           </div>
         </div>
@@ -274,9 +274,7 @@ export function EditArtistForm({
                 <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity bg-black/40">
                   <div className="flex flex-col items-center gap-2">
                     <CameraIcon size={24} className="text-on-media" />
-                    <span className="text-[10px] font-bold text-on-media uppercase tracking-widest">
-                      Change Banner
-                    </span>
+                    <span className="text-xs font-medium text-on-media">Change Banner</span>
                   </div>
                 </div>
               </div>

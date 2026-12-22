@@ -44,7 +44,7 @@ export function PlayerTrackInfo({
     >
       {/* Floating Rounded Square Artwork */}
       <div className="p-1.5 shrink-0 max-w-14">
-        <div className="h-full aspect-square bg-muted rounded flex items-center justify-center overflow-hidden shadow-inner">
+        <div className="h-full aspect-square bg-muted rounded-md flex items-center justify-center overflow-hidden shadow-inner">
           {coverUrl ? (
             <img src={coverUrl} alt="" className="size-full object-cover" />
           ) : (
@@ -88,7 +88,7 @@ export function PlayerTrackInfo({
                     <Button
                       type="button"
                       size="xs"
-                      className="shrink-0 rounded border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold leading-none tracking-wide text-emerald-700 dark:text-emerald-400 cursor-default"
+                      className="shrink-0 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold leading-none tracking-wide text-emerald-700 dark:text-emerald-400 cursor-default"
                       aria-label="MP3 stream"
                     >
                       MP3

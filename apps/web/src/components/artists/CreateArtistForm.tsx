@@ -169,7 +169,7 @@ export function CreateArtistForm({
       {isDragging && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
           <div className="rounded-xl border-2 border-dashed border-primary bg-primary/10 p-12 text-center shadow-lg">
-            <h2 className="text-2xl font-bold text-primary">Drop avatar image here</h2>
+            <h2 className="heading-page text-primary">Drop avatar image here</h2>
             <p className="mt-2 text-muted-foreground">Release to set the profile picture</p>
           </div>
         </div>
@@ -238,13 +238,11 @@ export function CreateArtistForm({
                 weight="duotone"
               />
             )}
-            <div className="absolute inset-0 bg-background/60 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 flex items-center justify-center transition-opacity text-[10px] text-foreground font-medium uppercase tracking-wider">
+            <div className="absolute inset-0 bg-background/60 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 flex items-center justify-center transition-opacity text-xs text-foreground font-medium">
               {previewUrl ? 'Change Photo' : 'Upload Photo'}
             </div>
           </div>
-          <span className="text-xs text-muted-foreground font-medium uppercase tracking-widest">
-            Avatar
-          </span>
+          <span className="text-xs text-muted-foreground font-medium">Avatar</span>
         </div>
 
         <div className="flex-1 flex flex-col gap-4">

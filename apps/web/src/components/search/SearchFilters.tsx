@@ -40,7 +40,7 @@ export function SearchFilters({
       {/* General Filter */}
       {isSectionVisible('general') && (
         <div className="flex flex-col gap-3" data-testid="filter-section-general">
-          <span className="text-xs font-semibold uppercase text-muted-foreground">General</span>
+          <span className="text-xs font-semibold text-muted-foreground">General</span>
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
               <Checkbox
@@ -117,9 +117,7 @@ export function SearchFilters({
       {isSectionVisible('track') &&
         (!search.filters?.categories || search.filters.categories.includes('track')) && (
           <div className="flex flex-col gap-3" data-testid="filter-section-track">
-            <span className="text-xs font-semibold uppercase text-muted-foreground">
-              Track Filters
-            </span>
+            <span className="text-xs font-semibold text-muted-foreground">Track Filters</span>
             <div className="space-y-2">
               <div className="text-xs text-muted-foreground flex justify-between">
                 <span>Duration (s)</span>
@@ -161,9 +159,7 @@ export function SearchFilters({
       {isSectionVisible('album') &&
         (!search.filters?.categories || search.filters.categories.includes('album')) && (
           <div className="flex flex-col gap-3" data-testid="filter-section-album">
-            <span className="text-xs font-semibold uppercase text-muted-foreground">
-              Album Type
-            </span>
+            <span className="text-xs font-semibold text-muted-foreground">Album Type</span>
             <Select
               data-testid="filter-select-album-type"
               value={search.filters?.album?.type || 'none'}

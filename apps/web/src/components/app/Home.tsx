@@ -56,7 +56,7 @@ export function Home() {
     <div className="flex flex-col gap-8 pb-8">
       <RecentlyPlayedRefresh enabled={historyEnabled} />
       <header className="px-4 py-6">
-        <h1 className="text-3xl font-bold text-foreground">
+        <h1 className="heading-page text-foreground">
           {getGreeting()}, {user?.firstName ?? 'Guest'}
         </h1>
       </header>
@@ -264,7 +264,7 @@ function HomeSection({
   return (
     <section className="px-4">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold text-foreground/90">{title}</h2>
+        <h2 className="heading-section text-foreground">{title}</h2>
       </div>
       {isLoading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">

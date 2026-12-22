@@ -284,15 +284,13 @@ export function SearchResults({
     <div className="flex flex-col gap-6" data-testid="search-results">
       {topResult && (
         <div className="flex flex-col gap-2" data-testid="search-results-best-match">
-          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-            Best Match
-          </h3>
+          <h3 className="heading-group text-muted-foreground">Best Match</h3>
           <div
             data-testid="search-result-best-match-card"
             {...clickableProps(() => handleItemClick(topResult))}
             className={cn(
               clickableFocusClass,
-              'p-6 bg-foreground/5 border border-foreground/10 rounded-2xl flex items-center gap-6 transition-all transform shadow-lg hover:bg-foreground/10 hover:scale-[1.01] active:scale-[1.00] cursor-pointer',
+              'p-6 bg-foreground/5 border border-foreground/10 rounded-xl flex items-center gap-6 transition-all transform shadow-lg hover:bg-foreground/10 hover:scale-[1.01] active:scale-[1.00] cursor-pointer',
             )}
           >
             <div
@@ -330,7 +328,7 @@ export function SearchResults({
             <div className="min-w-0 flex-1">
               <div className="text-3xl font-bold truncate">{topResult.name}</div>
               <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground truncate">
-                <span className="inline-block px-2 py-0.5 bg-foreground/10 rounded text-xs uppercase font-medium tracking-wider text-foreground shrink-0">
+                <span className="inline-block px-2 py-0.5 bg-foreground/10 rounded-md text-xs font-medium text-foreground shrink-0">
                   {topResult.type === 'album'
                     ? topResult.albumType?.toLowerCase() || 'album'
                     : topResult.type}
@@ -372,11 +370,7 @@ export function SearchResults({
 
       {remainingResults.length > 0 && (
         <div className="flex flex-col gap-2" data-testid="search-results-remaining">
-          {topResult && (
-            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-              More Results
-            </h3>
-          )}
+          {topResult && <h3 className="heading-group text-muted-foreground mb-2">More Results</h3>}
 
           {/* Desktop/Tablet View */}
           <div

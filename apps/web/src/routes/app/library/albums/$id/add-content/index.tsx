@@ -208,9 +208,7 @@ function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Album
-                </p>
+                <p className="text-xs font-medium text-muted-foreground">Album</p>
                 <p className="truncate text-base font-semibold leading-tight sm:text-lg">
                   {album.name}
                 </p>
@@ -227,7 +225,7 @@ function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
             {/* Row 2+: song upload (full width) */}
             <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-6 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
               <div className="space-y-2">
-                <h3 className="text-sm font-medium">Audio files</h3>
+                <h3 className="heading-group">Audio files</h3>
                 <AlbumAudioDropCard
                   fileInputRef={fileInputRef}
                   onAddFiles={addFiles}

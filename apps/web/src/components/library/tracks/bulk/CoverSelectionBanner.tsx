@@ -29,11 +29,9 @@ function ProminentCoverPicker({
   const noneEmbeddedSelected = selectedCoverTrackId === null;
 
   return (
-    <div className="rounded-2xl border border-border/60 bg-muted/15 p-4 sm:p-5">
+    <div className="rounded-xl border border-border/60 bg-muted/15 p-4 sm:p-5">
       <div className="mb-4 space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          From your files
-        </p>
+        <p className="text-xs font-semibold text-muted-foreground">From your files</p>
         <p className="text-[11px] leading-snug text-muted-foreground/90">
           {albumHasCover
             ? 'Your custom image stays until you tap an embedded image below (that replaces it), or keep this tile selected.'
@@ -63,7 +61,7 @@ function ProminentCoverPicker({
               className="size-7 shrink-0 text-muted-foreground sm:size-8"
               weight="duotone"
             />
-            <span className="line-clamp-2 w-full px-0.5 text-center text-[9px] font-semibold uppercase leading-tight tracking-wide text-muted-foreground">
+            <span className="line-clamp-2 w-full px-0.5 text-center text-xs font-semibold leading-tight text-muted-foreground">
               {albumHasCover ? 'Custom image' : 'Skip embedded'}
             </span>
           </button>
@@ -92,7 +90,7 @@ function ProminentCoverPicker({
                   >
                     <img src={group.previewUrl} alt="" className="size-full object-cover" />
                     {count > 1 && (
-                      <span className="absolute bottom-1 right-1 rounded bg-black/65 px-1 py-px text-[9px] font-medium tabular-nums text-on-media">
+                      <span className="absolute bottom-1 right-1 rounded-md bg-black/65 px-1 py-px text-[9px] font-medium tabular-nums text-on-media">
                         {count}×
                       </span>
                     )}
@@ -182,7 +180,7 @@ export function CoverSelectionBanner({
                 : 'border-muted-foreground/25 hover:border-muted-foreground/50',
             )}
           >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded bg-muted/50">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted/50">
               <ImageBrokenIcon className="size-6 text-muted-foreground" weight="duotone" />
             </span>
             <span className="min-w-0 flex-1">
@@ -219,7 +217,7 @@ export function CoverSelectionBanner({
                     <img
                       src={group.previewUrl}
                       alt=""
-                      className="size-10 shrink-0 rounded object-cover"
+                      className="size-10 shrink-0 rounded-md object-cover"
                     />
                     <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
                   </button>
@@ -237,7 +235,11 @@ export function CoverSelectionBanner({
                       : 'border-muted-foreground/25 hover:border-muted-foreground/50',
                   )}
                 >
-                  <img src={previewUrl} alt="" className="size-10 shrink-0 rounded object-cover" />
+                  <img
+                    src={previewUrl}
+                    alt=""
+                    className="size-10 shrink-0 rounded-md object-cover"
+                  />
                   <span className="max-w-32 truncate font-medium" title={trackName}>
                     {trackName}
                   </span>

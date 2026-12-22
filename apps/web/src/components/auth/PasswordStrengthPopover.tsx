@@ -107,9 +107,7 @@ export function PasswordStrengthPopover({
           </div>
 
           <div className="space-y-1.5">
-            <span className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
-              Requirements
-            </span>
+            <span className="text-xs text-muted-foreground font-medium">Requirements</span>
             {requirements.map((req) => (
               <div key={req.key} className="flex items-center gap-2 text-sm">
                 {req.met ? (

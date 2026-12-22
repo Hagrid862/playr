@@ -113,7 +113,7 @@ function RouteComponent() {
       {/* Banner Area */}
       <div className="relative w-full px-2 mt-4">
         {/* Banner with glass effect or premium stone look */}
-        <div className="h-40 sm:h-48 md:h-64 w-full bg-surface/40 rounded-2xl shadow-sm border border-border/50 overflow-hidden relative group">
+        <div className="h-40 sm:h-48 md:h-64 w-full bg-surface/40 rounded-xl shadow-sm border border-border/50 overflow-hidden relative group">
           {artist.banner?.url || artist.bannerId ? (
             <img
               src={artist.banner?.url || `/api/images/${artist.bannerId}`}
@@ -144,12 +144,10 @@ function RouteComponent() {
           </div>
 
           <div className="flex-1 pb-4 text-center md:text-left">
-            <p className="text-xs font-bold uppercase tracking-widest text-primary mb-1">
+            <p className="text-xs font-medium text-primary mb-1">
               {artist.isCommunity ? 'Community Artist' : 'Private Artist'}
             </p>
-            <h2 className="text-xl md:text-2xl font-bold text-foreground opacity-90">
-              {artist.name}
-            </h2>
+            <h2 className="heading-section text-foreground">{artist.name}</h2>
           </div>
         </div>
       </div>
@@ -225,7 +223,7 @@ function RouteComponent() {
         {/* Albums Section */}
         <div className="flex flex-col gap-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg md:text-xl font-bold text-foreground/90">Albums</h3>
+            <h3 className="heading-section text-foreground">Albums</h3>
             {albums.length > 5 && (
               <Button
                 variant="link"
@@ -266,7 +264,7 @@ function RouteComponent() {
               })}
             </div>
           ) : (
-            <div className="py-8 md:py-12 flex flex-col items-center justify-center border border-dashed border-border/40 rounded-2xl bg-surface/10">
+            <div className="py-8 md:py-12 flex flex-col items-center justify-center border border-dashed border-border/40 rounded-xl bg-surface/10">
               <p className="text-muted-foreground text-sm font-medium">No albums yet</p>
               <Button variant="link" asChild className="mt-2 h-auto p-0 text-primary">
                 <Link to="/app/library/artists/$id/add-content" params={{ id }}>
@@ -281,7 +279,7 @@ function RouteComponent() {
         {(isEpsLoading || eps.length > 0) && (
           <div className="flex flex-col gap-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg md:text-xl font-bold text-foreground/90">EPs</h3>
+              <h3 className="heading-section text-foreground">EPs</h3>
               {eps.length > 5 && (
                 <Button
                   variant="link"
@@ -332,7 +330,7 @@ function RouteComponent() {
         {(isSinglesLoading || singles.length > 0) && (
           <div className="flex flex-col gap-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg md:text-xl font-bold text-foreground/90">Singles</h3>
+              <h3 className="heading-section text-foreground">Singles</h3>
               {singles.length > 5 && (
                 <Button
                   variant="link"
@@ -383,7 +381,7 @@ function RouteComponent() {
         {(isCompilationsLoading || compilations.length > 0) && (
           <div className="flex flex-col gap-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg md:text-xl font-bold text-foreground/90">Compilations</h3>
+              <h3 className="heading-section text-foreground">Compilations</h3>
               {compilations.length > 5 && (
                 <Button
                   variant="link"

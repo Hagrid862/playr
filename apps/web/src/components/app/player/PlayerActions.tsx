@@ -241,7 +241,7 @@ export function PlayerActions() {
                     key={device.id}
                     type="button"
                     className={cn(
-                      'w-full flex items-center justify-between rounded px-2 py-1.5 text-sm transition-colors',
+                      'w-full flex items-center justify-between rounded-md px-2 py-1.5 text-sm transition-colors',
                       device.id === activeDeviceId
                         ? 'bg-foreground/10 text-foreground'
                         : 'text-foreground/70 hover:text-foreground hover:bg-foreground/5',

@@ -29,11 +29,11 @@ export function EditAlbumHero({
               src={currentCoverUrl}
               alt=""
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 size-40 scale-100 translate-y-4 rounded-2xl object-cover opacity-35 blur-lg saturate-150"
+              className="pointer-events-none absolute inset-0 size-40 scale-100 translate-y-4 rounded-xl object-cover opacity-35 blur-lg saturate-150"
             />
           )}
           <div
-            className="group relative flex size-40 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-foreground/12 bg-surface shadow-xl transition-all hover:border-primary/50 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="group relative flex size-40 cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-foreground/12 bg-surface shadow-xl transition-all hover:border-primary/50 outline-none focus-visible:ring-2 focus-visible:ring-ring"
             {...clickableProps(onCoverClick)}
             aria-label={currentCoverUrl ? 'Change cover' : 'Upload cover'}
           >
@@ -41,7 +41,7 @@ export function EditAlbumHero({
               <img
                 src={currentCoverUrl}
                 alt={albumName}
-                className="size-full rounded-[13px] object-cover transition-opacity group-hover:opacity-60"
+                className="size-full rounded-[10px] object-cover transition-opacity group-hover:opacity-60"
               />
             ) : (
               <MusicNotesIcon
@@ -50,10 +50,10 @@ export function EditAlbumHero({
                 weight="duotone"
               />
             )}
-            <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[13px] bg-black/60 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+            <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[10px] bg-black/60 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
               <div className="flex flex-col items-center gap-1.5">
                 <CameraIcon size={22} className="text-on-media" />
-                <span className="text-[9px] font-bold uppercase tracking-widest text-on-media">
+                <span className="text-xs font-medium text-on-media">
                   {currentCoverUrl ? 'Change cover' : 'Upload cover'}
                 </span>
               </div>
@@ -73,9 +73,7 @@ export function EditAlbumHero({
             Remove
           </Button>
         ) : (
-          <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest">
-            Artwork
-          </span>
+          <span className="text-xs text-muted-foreground font-medium">Artwork</span>
         )}
       </div>
 

@@ -47,11 +47,11 @@ export function AlbumsListPage() {
 
   if (albums.length === 0) {
     return (
-      <div className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl p-12 text-center backdrop-blur-sm">
+      <div className="flex min-h-[400px] flex-col items-center justify-center rounded-xl p-12 text-center backdrop-blur-sm">
         <div className="mb-6 rounded-full bg-muted/50 p-6 ring-1 ring-foreground/5">
           <DiscIcon className="size-12 text-muted-foreground" weight="duotone" />
         </div>
-        <h3 className="mb-2 text-xl font-semibold text-foreground">No albums found</h3>
+        <h3 className="heading-section mb-2 text-foreground">No albums found</h3>
         <p className="mb-8 max-w-sm text-muted-foreground leading-relaxed">
           Your library is empty. Add your first album to get started.
         </p>

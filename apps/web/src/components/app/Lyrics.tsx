@@ -8,7 +8,7 @@ export function Lyrics() {
   return (
     <div className="flex flex-col h-full bg-surface border-l border-foreground/5 w-full">
       <div className="flex items-center justify-between px-4 py-3 border-b border-foreground/5 shrink-0 h-16">
-        <h2 className="text-lg font-semibold text-foreground">Lyrics</h2>
+        <h2 className="heading-section text-foreground">Lyrics</h2>
         <Button
           aria-label="Close lyrics"
           variant="ghost"
@@ -23,7 +23,7 @@ export function Lyrics() {
       <div className="flex-1 overflow-y-auto p-4 flex items-center justify-center">
         {currentTrack ? (
           <div className="text-center space-y-4">
-            <h3 className="text-xl font-bold text-foreground">{currentTrack.title}</h3>
+            <h3 className="heading-section text-foreground">{currentTrack.title}</h3>
             <p className="text-foreground/50">Lyrics not available yet.</p>
           </div>
         ) : (

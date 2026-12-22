@@ -88,7 +88,7 @@ export function PlaylistLibraryCard({ playlist }: { playlist: LibraryPlaylistLis
               params={{ playlistId: playlist.id }}
               className="block cursor-pointer"
             >
-              <div className="aspect-square w-full overflow-hidden rounded bg-muted">
+              <div className="aspect-square w-full overflow-hidden rounded-md bg-muted">
                 {isFavorites ? (
                   <FavoritesPlaylistCover />
                 ) : coverUrl ? (

@@ -54,7 +54,7 @@ export function PlaylistEditHero() {
               src={displayUrl}
               alt=""
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 size-48 scale-100 translate-y-4 rounded-2xl object-cover opacity-35 blur-lg saturate-150"
+              className="pointer-events-none absolute inset-0 size-48 scale-100 translate-y-4 rounded-xl object-cover opacity-35 blur-lg saturate-150"
             />
           ) : null}
           <div className="relative shrink-0 pb-8">
@@ -63,14 +63,14 @@ export function PlaylistEditHero() {
                 src={displayUrl}
                 alt=""
                 aria-hidden
-                className="pointer-events-none absolute inset-0 size-48 translate-y-3 scale-100 rounded-2xl object-cover opacity-35 blur-2xl saturate-150"
+                className="pointer-events-none absolute inset-0 size-48 translate-y-3 scale-100 rounded-xl object-cover opacity-35 blur-2xl saturate-150"
               />
             ) : null}
             <button
               type="button"
               onClick={() => coverInputRef.current?.click()}
               className={cn(
-                'group relative z-[1] flex size-48 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 shadow-xl transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                'group relative z-[1] flex size-48 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 shadow-xl transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                 showImage
                   ? 'border-foreground/14 bg-surface hover:border-primary/45'
                   : removalPending
@@ -87,14 +87,12 @@ export function PlaylistEditHero() {
                   />
                   <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-black/60 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-visible:opacity-100">
                     <CameraIcon size={26} weight="duotone" className="text-on-media" />
-                    <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-on-media">
-                      Change
-                    </span>
+                    <span className="text-xs font-medium text-on-media">Change</span>
                   </div>
                 </>
               ) : removalPending ? (
                 <div className="relative z-[1] flex max-w-[11rem] flex-col items-center gap-2 px-3 text-center">
-                  <span className="text-[10px] font-semibold uppercase tracking-wide text-amber-100/90">
+                  <span className="text-xs font-semibold text-amber-100/90">
                     Removed when you save
                   </span>
                   <span className="text-[11px] leading-snug text-muted-foreground">
@@ -108,7 +106,7 @@ export function PlaylistEditHero() {
                     weight="duotone"
                     className="opacity-45 group-hover:opacity-75"
                   />
-                  <span className="text-[9px] font-bold uppercase tracking-[0.2em]">Add image</span>
+                  <span className="text-xs font-medium">Add image</span>
                 </div>
               )}
             </button>
@@ -154,7 +152,7 @@ export function PlaylistEditHero() {
 
         <div className="w-full min-w-0 flex-1 pb-0 md:pb-2">
           <div className="flex flex-wrap items-center gap-x-2 text-xs font-semibold">
-            <span className="text-primary tracking-widest uppercase">Playlist</span>
+            <span className="text-primary">Playlist</span>
             <span className="text-muted-foreground/85" aria-hidden="true">
               -
             </span>

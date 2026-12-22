@@ -255,7 +255,7 @@ export function AppSidebar() {
                       activeProps={{ className: 'bg-accent text-primary' }}
                       className="text-foreground hover:text-primary"
                     >
-                      <span className="flex size-4 shrink-0 items-center justify-center overflow-hidden rounded bg-muted">
+                      <span className="flex size-4 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
                         {pin.playlist.systemRole === PlaylistSystemRole.favorites ? (
                           <StarIcon className="text-muted-foreground" />
                         ) : pin.playlist.cover?.url ? (

@@ -78,11 +78,11 @@ export function AddToPlaylistSubmenu({ trackId }: { trackId: string }) {
               onClick={() => void handleAdd(p.id)}
             >
               {p.systemRole === PlaylistSystemRole.favorites ? (
-                <span className="flex size-6 shrink-0 overflow-hidden rounded">
+                <span className="flex size-6 shrink-0 overflow-hidden rounded-md">
                   <FavoritesPlaylistCover />
                 </span>
               ) : p.cover?.url ? (
-                <img src={p.cover.url} alt="" className="size-6 shrink-0 rounded object-cover" />
+                <img src={p.cover.url} alt="" className="size-6 shrink-0 rounded-md object-cover" />
               ) : (
                 <PlaylistIcon className="size-6 shrink-0 text-muted-foreground" />
               )}

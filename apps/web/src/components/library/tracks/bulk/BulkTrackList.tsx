@@ -32,7 +32,7 @@ export function BulkTrackList({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium">
+        <h3 className="heading-group">
           {tracks.length} track{tracks.length !== 1 ? 's' : ''} ready
         </h3>
         <button

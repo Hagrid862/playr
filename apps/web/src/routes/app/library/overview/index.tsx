@@ -34,9 +34,7 @@ function RouteComponent() {
         return (
           <div className="flex flex-col items-center justify-center text-center gap-6">
             <div className="space-y-2">
-              <h2 className="text-3xl font-bold tracking-tight">
-                You don&apos;t have a library yet.
-              </h2>
+              <h2 className="heading-page">You don&apos;t have a library yet.</h2>
               <p className="text-muted-foreground text-lg">
                 Create one for free and start organizing your music.
               </p>
@@ -63,7 +61,7 @@ function RouteComponent() {
 
       return (
         <div className="p-8 text-center text-destructive">
-          <h2 className="text-xl font-bold mb-2">Error</h2>
+          <h2 className="heading-section mb-2">Error</h2>
           <p>{error.message}</p>
         </div>
       );
@@ -73,7 +71,7 @@ function RouteComponent() {
       return (
         <div className="p-8 text-center max-w-md mx-auto space-y-6">
           <div className="space-y-2">
-            <h2 className="text-3xl font-bold tracking-tight text-primary">Your Library</h2>
+            <h2 className="heading-page text-primary">Your Library</h2>
             <p className="text-muted-foreground text-lg">Welcome back.</p>
           </div>
           <div className="p-4 bg-muted/50 rounded-xl border border-border/50">

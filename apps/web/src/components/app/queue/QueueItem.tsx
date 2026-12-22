@@ -25,7 +25,7 @@ export function QueueItemOverlay({ track }: { track: QueueItem }) {
         className="group flex items-center gap-2 p-2 rounded-md opacity-50 bg-muted/80 transition-colors cursor-grabbing"
         style={{ transform: 'scale(0.85)', transformOrigin: 'center center' }}
       >
-        <div className="relative h-10 w-10 shrink-0 rounded overflow-hidden bg-muted">
+        <div className="relative h-10 w-10 shrink-0 rounded-md overflow-hidden bg-muted">
           {track.track?.albumArt ? (
             <img
               src={track.track?.albumArt}
@@ -92,7 +92,7 @@ export function QueueItem({ track, onPlay, onRemove, isDragActive = false }: Que
         <DotsSixVerticalIcon size={20} />
       </div>
 
-      <div className="relative h-10 w-10 shrink-0 rounded overflow-hidden bg-muted">
+      <div className="relative h-10 w-10 shrink-0 rounded-md overflow-hidden bg-muted">
         {track.track?.albumArt ? (
           <img
             src={track.track?.albumArt}

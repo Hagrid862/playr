@@ -87,7 +87,7 @@ export function PlaylistEditTrackList() {
 
   if (orderedTrackRows.length === 0) {
     return (
-      <div className="py-12 flex flex-col items-center justify-center border border-dashed border-border/40 rounded-2xl bg-surface/10 mx-6">
+      <div className="py-12 flex flex-col items-center justify-center border border-dashed border-border/40 rounded-xl bg-surface/10 mx-6">
         <p className="text-muted-foreground text-sm font-medium">No tracks in this playlist yet.</p>
       </div>
     );
@@ -96,10 +96,10 @@ export function PlaylistEditTrackList() {
   return (
     <div className="flex flex-col gap-6 px-0 md:px-2">
       <div className="flex items-center justify-between px-6 md:px-8">
-        <h3 className="text-xl font-bold text-foreground/90">Tracks</h3>
+        <h3 className="heading-section text-foreground">Tracks</h3>
       </div>
       <div className="px-6 md:px-8">
-        <div className="grid grid-cols-[2.5rem_3rem_1fr_auto] gap-2 md:gap-4 px-2 md:px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground border-b border-foreground/5 mb-2">
+        <div className="grid grid-cols-[2.5rem_3rem_1fr_auto] gap-2 md:gap-4 px-2 md:px-4 py-2 text-xs font-medium text-muted-foreground border-b border-foreground/5 mb-2">
           <div />
           <div className="text-center">#</div>
           <div>Title</div>

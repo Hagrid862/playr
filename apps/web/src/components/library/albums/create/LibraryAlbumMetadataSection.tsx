@@ -194,7 +194,7 @@ export function LibraryAlbumMetadataSection({
       </Dialog>
 
       <div className="flex shrink-0 flex-col gap-6">
-        <h3 className="text-sm font-medium">Album details</h3>
+        <h3 className="heading-group">Album details</h3>
 
         <div className="flex flex-col gap-8 overflow-visible md:flex-row md:gap-10">
           <div className="flex shrink-0 flex-col items-center gap-3 overflow-visible">
@@ -211,13 +211,13 @@ export function LibraryAlbumMetadataSection({
                   src={coverPreviewUrl}
                   alt=""
                   aria-hidden="true"
-                  className="absolute inset-0 size-40 rounded-2xl object-cover blur-lg opacity-35 scale-100 translate-y-4 saturate-150 pointer-events-none"
+                  className="absolute inset-0 size-40 rounded-xl object-cover blur-lg opacity-35 scale-100 translate-y-4 saturate-150 pointer-events-none"
                 />
               )}
               <div
                 role="button"
                 tabIndex={0}
-                className="group relative flex size-40 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-foreground/12 bg-surface shadow-xl transition-all hover:border-primary/50 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="group relative flex size-40 cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-foreground/12 bg-surface shadow-xl transition-all hover:border-primary/50 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label={coverPreviewUrl ? 'Change cover' : 'Upload cover'}
                 onClick={() => coverInputRef.current?.click()}
                 onKeyDown={(e) => {
@@ -233,7 +233,7 @@ export function LibraryAlbumMetadataSection({
                   <img
                     src={coverPreviewUrl}
                     alt={formData.name || 'Cover preview'}
-                    className="size-full rounded-[13px] object-cover transition-opacity group-hover:opacity-60"
+                    className="size-full rounded-[10px] object-cover transition-opacity group-hover:opacity-60"
                   />
                 ) : (
                   <MusicNotesIcon
@@ -242,10 +242,10 @@ export function LibraryAlbumMetadataSection({
                     weight="duotone"
                   />
                 )}
-                <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[13px] bg-background/60 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[10px] bg-background/60 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                   <div className="flex flex-col items-center gap-1.5">
                     <CameraIcon size={22} className="text-foreground" />
-                    <span className="text-[9px] font-bold uppercase tracking-widest text-foreground">
+                    <span className="text-xs font-medium text-foreground">
                       {coverPreviewUrl ? 'Change cover' : 'Upload cover'}
                     </span>
                   </div>
@@ -266,9 +266,7 @@ export function LibraryAlbumMetadataSection({
                 Remove
               </Button>
             ) : (
-              <span className="text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
-                Artwork
-              </span>
+              <span className="text-xs font-medium text-muted-foreground">Artwork</span>
             )}
           </div>
 

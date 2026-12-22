@@ -10,7 +10,7 @@ export function QueueHeader({ onShowHistory, onToggleQueue }: QueueHeaderProps) 
   return (
     <div className="flex items-center justify-between px-4 py-3 border-b border-foreground/5 shrink-0 h-16">
       <div className="flex items-center gap-2">
-        <h2 className="text-lg font-semibold text-foreground">Queue</h2>
+        <h2 className="heading-section text-foreground">Queue</h2>
       </div>
       <div className="flex items-center gap-1">
         <Button

@@ -106,7 +106,7 @@ export function SongCard({
                 src={resolvedArtworkUrl}
                 alt=""
                 aria-hidden
-                className="size-10 shrink-0 rounded object-cover bg-muted ring-1 ring-foreground/10"
+                className="size-10 shrink-0 rounded-md object-cover bg-muted ring-1 ring-foreground/10"
               />
             ) : null}
             <div className="min-w-0 flex-1">

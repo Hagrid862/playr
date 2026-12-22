@@ -58,7 +58,7 @@ function HistoryListRow({
       tabIndex={0}
       aria-label={`Play ${item.track?.title || 'unknown track'} by ${item.track?.artists?.map((a) => (typeof a === 'string' ? a : a.name)).join(', ') || UNKNOWN_ARTIST_LABEL}`}
     >
-      <div className="relative h-10 w-10 shrink-0 rounded overflow-hidden bg-muted">
+      <div className="relative h-10 w-10 shrink-0 rounded-md overflow-hidden bg-muted">
         {item.track?.album?.cover?.url ? (
           <img
             src={item.track.album.cover.url}
@@ -179,7 +179,7 @@ export function History({ isVisible, onBack }: HistoryProps) {
           >
             <ArrowLeftIcon size={20} />
           </Button>
-          <h2 className="text-lg font-semibold text-foreground">History</h2>
+          <h2 className="heading-section text-foreground">History</h2>
         </div>
         <div className="flex items-center gap-1.5">
           {historyItems.length > 0 && (
@@ -200,7 +200,7 @@ export function History({ isVisible, onBack }: HistoryProps) {
                 className="w-80 bg-surface border border-foreground/10 text-foreground p-4 shadow-xl rounded-xl flex flex-col gap-3 z-[100]"
               >
                 <div className="space-y-1">
-                  <h4 className="font-semibold text-sm text-foreground/90">Clear History?</h4>
+                  <h4 className="heading-group text-foreground">Clear History?</h4>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     This will permanently clear your listening history. This action is irreversible.
                   </p>

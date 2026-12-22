@@ -274,7 +274,7 @@ function LibrarySongsDesktopInitialLoadShell({
                       className="absolute inset-0 scale-150 rounded-full bg-primary/10 blur-2xl motion-safe:animate-pulse"
                       aria-hidden
                     />
-                    <div className="relative flex size-16 items-center justify-center rounded-2xl border border-primary/25 bg-linear-to-b from-card to-muted/40 shadow-md ring-1 ring-foreground/5">
+                    <div className="relative flex size-16 items-center justify-center rounded-xl border border-primary/25 bg-linear-to-b from-card to-muted/40 shadow-md ring-1 ring-foreground/5">
                       <DiscIcon className="size-9 text-primary/75" weight="duotone" />
                     </div>
                   </div>
@@ -521,7 +521,7 @@ function LibrarySongsVirtualList({
                       }}
                     >
                       <TableCell className="px-3 py-2 align-middle">
-                        <div className="relative mx-auto size-10 shrink-0 overflow-hidden rounded ring-1 ring-foreground/10">
+                        <div className="relative mx-auto size-10 shrink-0 overflow-hidden rounded-md ring-1 ring-foreground/10">
                           {coverUrl ? (
                             <img src={coverUrl} alt="" className="size-full object-cover" />
                           ) : (
@@ -718,8 +718,8 @@ function LibrarySongsPage() {
       return (
         <>
           <div className={paddedShellClass}>
-            <div className="flex min-h-[min(360px,52dvh)] flex-1 flex-col items-center justify-center gap-5 rounded-2xl border border-border/30 bg-linear-to-b from-card/90 via-card/50 to-muted/15 px-6 py-16 shadow-sm ring-1 ring-foreground/4 dark:ring-foreground/6">
-              <div className="flex size-18 items-center justify-center rounded-2xl border border-border/35 bg-background/70 shadow-inner">
+            <div className="flex min-h-[min(360px,52dvh)] flex-1 flex-col items-center justify-center gap-5 rounded-xl border border-border/30 bg-linear-to-b from-card/90 via-card/50 to-muted/15 px-6 py-16 shadow-sm ring-1 ring-foreground/4 dark:ring-foreground/6">
+              <div className="flex size-18 items-center justify-center rounded-xl border border-border/35 bg-background/70 shadow-inner">
                 <DiscIcon className="size-10 text-muted-foreground/85" weight="duotone" />
               </div>
               <Spinner className="size-8 text-primary" aria-label="Loading songs" />
@@ -751,7 +751,7 @@ function LibrarySongsPage() {
   if (tracks.length === 0) {
     return (
       <div className={paddedShellClass}>
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/40 bg-surface/10 py-16">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/40 bg-surface/10 py-16">
           <p className="text-sm font-medium text-muted-foreground">No songs in your library.</p>
         </div>
       </div>
