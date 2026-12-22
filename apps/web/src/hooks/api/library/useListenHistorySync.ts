@@ -5,9 +5,11 @@ import { mergeListenHistoryFirstPage } from './mergeListenHistoryFirstPage';
 
 /**
  * The API records a listen after the playback state is saved and nothing tells the client when
- * that write lands. So after a player action we re-fetch page 1, waiting these delays (ms) before
- * the first and each following attempt, and stop as soon as a new newest listen shows up. Plain pause/seek has no new listen
- * and simply runs through all attempts, so this stays bounded and is never an endless poll.
+ * that write lands. So after the player bumps the refresh token we re-fetch page 1, waiting these
+ * delays (ms) before the first and each following attempt, until a new newest listen of the
+ * current track shows up. The token is bumped when a track starts (play, next, previous), on a
+ * restart through "previous" and on resume within the first 5 seconds; other pauses, resumes and
+ * seeks make no requests. Attempts are bounded, so this is never an endless poll.
  */
 export const REFRESH_ATTEMPT_DELAYS_MS = [400, 1500, 4000] as const;
 
@@ -44,6 +46,10 @@ export function useListenHistorySync({ enabled, limit = 20 }: Params) {
     const scheduleAttempt = (index: number) => {
       timer = setTimeout(() => {
         void mergeListenHistoryFirstPage(queryClient, limit)
+          .then(({ changed, headTrackId }) => {
+            // After a quick "next, next" the newest listen can still be the skipped track's.
+            return changed && headTrackId === usePlayerStore.getState().currentTrack?.trackId;
+          })
           .catch(() => {
             // Non-critical: keep showing cached history
             return false;

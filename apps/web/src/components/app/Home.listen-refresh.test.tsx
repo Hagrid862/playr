@@ -6,11 +6,12 @@ import { useLibraryPlaylists } from '@/hooks/api/library-playlists/useLibraryPla
 import { useLibraryTracks } from '@/hooks/api/library-tracks/useLibraryTracks';
 import { bumpListenHistoryRefresh } from '@/lib/playback/listen-history-refresh';
 import { useAuthStore } from '@/stores/auth.store';
+import { usePlayerStore } from '@/stores/player-store/player.store';
 import { customRender } from '@repo/testing/web';
 import { act, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Home } from './Home';
-import { buildHistoryPage } from './test-utils/listen-history-fixtures';
+import { buildCurrentTrack, buildHistoryPage } from './test-utils/listen-history-fixtures';
 
 vi.mock('@/hooks/api/library/requests/getListenHistory');
 vi.mock('@/hooks/api/library-albums/useLibraryAlbums');
@@ -59,7 +60,10 @@ describe('Home Recently Played refresh', () => {
     expect(screen.queryByText('Song b')).not.toBeInTheDocument();
 
     // Home stays mounted; only the player reports that a track started.
-    act(() => bumpListenHistoryRefresh());
+    act(() => {
+      usePlayerStore.setState({ currentTrack: buildCurrentTrack('b') });
+      bumpListenHistoryRefresh();
+    });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(REFRESH_ATTEMPT_DELAYS_MS[0]);
     });

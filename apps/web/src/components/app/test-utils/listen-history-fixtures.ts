@@ -1,4 +1,5 @@
-import type { GetListenHistoryResponse, ZodTrack } from '@repo/contracts';
+import type { GetListenHistoryResponse, PlaybackTrack, ZodTrack } from '@repo/contracts';
+import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { albumBuilder, artistBuilder, trackBuilder } from '@repo/testing/builders';
 
 export function buildHistoryTrack(id: string, title = `Song ${id}`): ZodTrack {
@@ -9,6 +10,11 @@ export function buildHistoryTrack(id: string, title = `Song ${id}`): ZodTrack {
     album,
     artists: [artist],
   };
+}
+
+/** The player's current track for the history track `id`. */
+export function buildCurrentTrack(id: string): PlaybackTrack {
+  return zodTrackToPlaybackTrack(buildHistoryTrack(id));
 }
 
 type HistoryPageOptions = {

@@ -50,14 +50,19 @@ describe('Home', () => {
       }),
     );
 
+  const mockAuth = (user: { firstName: string } | null, isAuthenticated: boolean) => {
+    const state = { user, isAuthenticated } as unknown as ReturnType<typeof useAuthStore.getState>;
+    vi.mocked(useAuthStore).mockImplementation(((selector?: (s: typeof state) => unknown) =>
+      selector ? selector(state) : state) as typeof useAuthStore);
+  };
+
+  const libraryQueryResult = <T extends (...args: never[]) => unknown>(items: unknown[]) =>
+    ({ data: { data: { items } }, isLoading: false }) as unknown as ReturnType<T>;
+
   beforeEach(() => {
     vi.clearAllMocks();
 
-    vi.mocked(useAuthStore).mockImplementation((selector: any) =>
-      selector
-        ? selector({ user: mockUser, isAuthenticated: true })
-        : { user: mockUser, isAuthenticated: true },
-    );
+    mockAuth(mockUser, true);
     vi.mocked(usePlayerStore).mockImplementation((selector: any) =>
       selector ? selector({ playTrack: mockPlayTrack }) : { playTrack: mockPlayTrack },
     );
@@ -223,11 +228,7 @@ describe('Home', () => {
     });
 
     it('does not load history without a signed-in account', () => {
-      vi.mocked(useAuthStore).mockImplementation((selector: any) =>
-        selector
-          ? selector({ user: null, isAuthenticated: false })
-          : { user: null, isAuthenticated: false },
-      );
+      mockAuth(null, false);
 
       customRender(<Home />);
       expect(useListenHistoryInfinite).toHaveBeenCalledWith(
@@ -256,18 +257,14 @@ describe('Home', () => {
       vi.mocked(useListenHistoryInfinite).mockReturnValue(
         historyQueryResult({ data: undefined, isError: true, error: new Error('boom') }),
       );
-      vi.mocked(useLibraryTracks).mockReturnValue({
-        data: { data: { items: [buildHistoryTrack('added')] } },
-        isLoading: false,
-      } as any);
-      vi.mocked(useLibraryPlaylists).mockReturnValue({
-        data: {
-          data: {
-            items: [{ id: 'p1', name: 'My Playlist', trackCount: 1, systemRole: null }],
-          },
-        },
-        isLoading: false,
-      } as any);
+      vi.mocked(useLibraryTracks).mockReturnValue(
+        libraryQueryResult<typeof useLibraryTracks>([buildHistoryTrack('added')]),
+      );
+      vi.mocked(useLibraryPlaylists).mockReturnValue(
+        libraryQueryResult<typeof useLibraryPlaylists>([
+          { id: 'p1', name: 'My Playlist', trackCount: 1, systemRole: null },
+        ]),
+      );
 
       customRender(<Home />);
       expect(await screen.findByText('Recently Added Songs')).toBeInTheDocument();

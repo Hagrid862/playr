@@ -28,7 +28,7 @@ export function uniqueRecentTracks(
  * RECENTLY_PLAYED_TRACK_LIMIT unique tracks are known, up to RECENTLY_PLAYED_MAX_PAGES pages.
  */
 export function useRecentlyPlayedTracks({ enabled }: { enabled: boolean }) {
-  const { data, isLoading, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
+  const { data, isLoading, hasNextPage, isFetching, isFetchNextPageError, fetchNextPage } =
     useListenHistoryInfinite({ limit: RECENTLY_PLAYED_PAGE_LIMIT, enabled });
 
   const pageCount = data?.pages.length ?? 0;
@@ -42,16 +42,17 @@ export function useRecentlyPlayedTracks({ enabled }: { enabled: boolean }) {
   );
 
   const needsMoreTracks = tracks.length < RECENTLY_PLAYED_TRACK_LIMIT;
+  // Wait for any fetch, not only a next-page one: fetchNextPage() cancels an in-flight refetch.
   useEffect(() => {
     if (!enabled || pageCount === 0 || pageCount >= RECENTLY_PLAYED_MAX_PAGES) return;
-    if (!needsMoreTracks || !hasNextPage || isFetchingNextPage || isFetchNextPageError) return;
+    if (!needsMoreTracks || !hasNextPage || isFetching || isFetchNextPageError) return;
     void fetchNextPage();
   }, [
     enabled,
     pageCount,
     needsMoreTracks,
     hasNextPage,
-    isFetchingNextPage,
+    isFetching,
     isFetchNextPageError,
     fetchNextPage,
   ]);

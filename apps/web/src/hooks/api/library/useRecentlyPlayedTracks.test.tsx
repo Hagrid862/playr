@@ -1,9 +1,11 @@
 import type { GetListenHistoryResponse } from '@repo/contracts';
+import { QueryClient, type InfiniteData } from '@tanstack/react-query';
 import { customRenderHook } from '@repo/testing/web';
 import { waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildHistoryPage } from '@/components/app/test-utils/listen-history-fixtures';
 import { getListenHistory } from './requests/getListenHistory';
+import { listenHistoryInfiniteQueryKey } from './useListenHistoryInfinite';
 import {
   RECENTLY_PLAYED_MAX_PAGES,
   RECENTLY_PLAYED_PAGE_LIMIT,
@@ -69,6 +71,27 @@ describe('useRecentlyPlayedTracks', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(getListenHistory).toHaveBeenCalledTimes(RECENTLY_PLAYED_MAX_PAGES);
     expect(result.current.tracks.map((t) => t.id)).toEqual(['a', 'b']);
+  });
+
+  it('does not cancel a refetch of the cached pages to load the next one', async () => {
+    // Home is opened again: page 1 is cached and stale, and a new listen "new" happened meanwhile.
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    queryClient.setQueryData<InfiniteData<GetListenHistoryResponse>>(
+      listenHistoryInfiniteQueryKey(RECENTLY_PLAYED_PAGE_LIMIT),
+      {
+        pages: [buildHistoryPage(['a', 'b'], { limit: RECENTLY_PLAYED_PAGE_LIMIT, total: 60 })],
+        pageParams: [1],
+      },
+    );
+    serveHistory([['new', 'a', 'b'], ['c']], 60);
+
+    const { result } = customRenderHook(() => useRecentlyPlayedTracks({ enabled: true }), {
+      queryClient,
+    });
+
+    await waitFor(() =>
+      expect(result.current.tracks.map((t) => t.id)).toEqual(['new', 'a', 'b', 'c']),
+    );
   });
 
   it('does not request history while disabled', async () => {
