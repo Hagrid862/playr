@@ -39,7 +39,7 @@ export function CreateAlbumDetails({
             />
           )}
           <div
-            className="group relative flex size-40 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-stone-700/60 bg-stone-900 shadow-xl transition-all hover:border-primary/50"
+            className="group relative flex size-40 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-foreground/12 bg-surface shadow-xl transition-all hover:border-primary/50"
             onClick={onCoverClick}
           >
             {previewUrl ? (
@@ -55,10 +55,10 @@ export function CreateAlbumDetails({
                 weight="duotone"
               />
             )}
-            <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[13px] bg-stone-950/60 opacity-0 transition-opacity group-hover:opacity-100">
+            <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[13px] bg-background/60 opacity-0 transition-opacity group-hover:opacity-100">
               <div className="flex flex-col items-center gap-1.5">
-                <CameraIcon size={22} className="text-white" />
-                <span className="text-[9px] font-bold text-white uppercase tracking-widest">
+                <CameraIcon size={22} className="text-foreground" />
+                <span className="text-[9px] font-bold text-foreground uppercase tracking-widest">
                   {previewUrl ? 'Change Cover' : 'Upload Cover'}
                 </span>
               </div>

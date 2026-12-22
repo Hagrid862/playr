@@ -57,7 +57,7 @@ export function PlayerActions() {
 
   return (
     <div
-      className="flex h-14 items-center gap-0.5 px-2 py-2.5 bg-stone-900 border border-white/8 shadow-lg min-w-auto"
+      className="flex h-14 items-center gap-0.5 px-2 py-2.5 bg-surface border border-foreground/8 shadow-lg min-w-auto"
       style={{ borderRadius: '0.5rem 2rem 2rem 0.5rem' }}
     >
       <DropdownMenu>
@@ -66,7 +66,7 @@ export function PlayerActions() {
             size="icon"
             variant="ghost"
             aria-label="More Player Actions"
-            className="text-white/40 hover:text-white active:scale-95 h-9 w-9"
+            className="text-foreground/40 hover:text-foreground active:scale-95 h-9 w-9"
           >
             <DotsThreeIcon size={20} weight="bold" />
           </Button>
@@ -74,15 +74,15 @@ export function PlayerActions() {
         <DropdownMenuContent
           align="start"
           side="top"
-          className="w-48 bg-stone-900 border-white/10 text-white"
+          className="w-48 bg-surface border-foreground/10 text-foreground"
         >
           <DropdownMenuSub>
-            <DropdownMenuSubTrigger className="gap-2 focus:bg-white/10 data-[state=open]:bg-white/10">
+            <DropdownMenuSubTrigger className="gap-2 focus:bg-foreground/10 data-[state=open]:bg-foreground/10">
               <SpeakerHighIcon size={16} />
               <span>Audio Quality</span>
             </DropdownMenuSubTrigger>
             <DropdownMenuPortal>
-              <DropdownMenuSubContent className="w-48 bg-stone-900 border-white/10 text-white">
+              <DropdownMenuSubContent className="w-48 bg-surface border-foreground/10 text-foreground">
                 <DropdownMenuCheckboxItem
                   checked={quality === 'auto'}
                   onCheckedChange={() => setQuality('auto')}
@@ -146,7 +146,7 @@ export function PlayerActions() {
           'active:scale-95 h-9 w-9',
           playbackFavorited === 'favorited'
             ? 'text-emerald-400 hover:text-emerald-300'
-            : 'text-white/40 hover:text-white',
+            : 'text-foreground/40 hover:text-foreground',
         )}
         onClick={async () => {
           if (!currentTrack || playbackVersion === 0) return;
@@ -170,8 +170,8 @@ export function PlayerActions() {
           variant="ghost"
           aria-label="Lyrics"
           className={cn(
-            'text-white/40 hover:text-white active:scale-95 h-9 w-9',
-            isQueueOpen && sidebarView === 'lyrics' && 'text-white bg-white/10',
+            'text-foreground/40 hover:text-foreground active:scale-95 h-9 w-9',
+            isQueueOpen && sidebarView === 'lyrics' && 'text-foreground bg-foreground/10',
           )}
           onClick={() => {
             if (isQueueOpen && sidebarView === 'lyrics') {
@@ -190,8 +190,8 @@ export function PlayerActions() {
         variant="ghost"
         aria-label="Queue"
         className={cn(
-          'text-white/40 hover:text-white active:scale-95 h-9 w-9',
-          isQueueOpen && sidebarView === 'queue' && 'text-white bg-white/10',
+          'text-foreground/40 hover:text-foreground active:scale-95 h-9 w-9',
+          isQueueOpen && sidebarView === 'queue' && 'text-foreground bg-foreground/10',
         )}
         onClick={() => {
           if (isQueueOpen && sidebarView === 'queue') {
@@ -219,7 +219,7 @@ export function PlayerActions() {
             size="icon"
             variant="ghost"
             aria-label="Volume"
-            className="text-white/40 hover:text-white active:scale-95 h-9 w-9 ml-1"
+            className="text-foreground/40 hover:text-foreground active:scale-95 h-9 w-9 ml-1"
           >
             <SpeakerHighIcon size={20} />
           </Button>
@@ -227,14 +227,14 @@ export function PlayerActions() {
         <PopoverContent
           side="top"
           align="end"
-          className="w-72 bg-stone-900/95 backdrop-blur-xl border-white/10 p-3 mb-2 shadow-[0_10px_40px_rgba(0,0,0,0.5)]"
+          className="w-72 bg-surface/95 backdrop-blur-xl border-foreground/10 p-3 mb-2 shadow-[0_10px_40px_rgba(0,0,0,0.5)]"
           sideOffset={16}
         >
           <div className="mb-2">
-            <div className="text-xs font-medium text-white/70 mb-2">Play on</div>
+            <div className="text-xs font-medium text-foreground/70 mb-2">Play on</div>
             <div className="space-y-1">
               {playbackDevices.length === 0 ? (
-                <div className="text-xs text-white/40 px-2 py-1">No devices connected</div>
+                <div className="text-xs text-foreground/40 px-2 py-1">No devices connected</div>
               ) : (
                 playbackDevices.map((device) => (
                   <button
@@ -243,8 +243,8 @@ export function PlayerActions() {
                     className={cn(
                       'w-full flex items-center justify-between rounded px-2 py-1.5 text-sm transition-colors',
                       device.id === activeDeviceId
-                        ? 'bg-white/10 text-white'
-                        : 'text-white/70 hover:text-white hover:bg-white/5',
+                        ? 'bg-foreground/10 text-foreground'
+                        : 'text-foreground/70 hover:text-foreground hover:bg-foreground/5',
                     )}
                     onClick={() => {
                       if (device.id === activeDeviceId) return;
@@ -263,8 +263,8 @@ export function PlayerActions() {
               )}
             </div>
           </div>
-          <div className="h-px bg-white/10 my-2" />
-          <div className="text-xs font-medium text-white/70 mb-2">Volume</div>
+          <div className="h-px bg-foreground/10 my-2" />
+          <div className="text-xs font-medium text-foreground/70 mb-2">Volume</div>
           <Slider
             value={volume * 100}
             min={0}

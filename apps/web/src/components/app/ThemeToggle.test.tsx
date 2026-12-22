@@ -1,65 +1,85 @@
 import { customRender } from '@repo/testing/web';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useTheme } from 'next-themes';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeToggle } from './ThemeToggle';
-import { useTheme } from 'next-themes';
 
 vi.mock('next-themes', () => ({
   useTheme: vi.fn(),
 }));
 
-vi.mock('@phosphor-icons/react', () => ({
-  SunIcon: () => <div data-testid="sun-icon" />,
-  MoonIcon: () => <div data-testid="moon-icon" />,
-}));
+function mockTheme(theme: string | undefined) {
+  vi.mocked(useTheme).mockReturnValue({
+    theme,
+    setTheme: mockSetTheme,
+    themes: ['light', 'dark', 'system'],
+  } as ReturnType<typeof useTheme>);
+}
 
-// Mock the UI components to avoid portal issues
-vi.mock('@/components/ui/dropdown-menu', () => ({
-  DropdownMenu: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  DropdownMenuContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  DropdownMenuItem: ({ children, onClick }: { children: React.ReactNode; onClick: () => void }) => (
-    <button onClick={onClick}>{children}</button>
-  ),
-}));
+const mockSetTheme = vi.fn();
 
 describe('ThemeToggle', () => {
-  const mockSetTheme = vi.fn();
-  const user = userEvent.setup();
-
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(useTheme).mockReturnValue({
-      setTheme: mockSetTheme,
-      theme: 'system',
-      resolvedTheme: 'light',
-    } as any);
+    mockTheme('system');
   });
 
-  it('renders trigger button', () => {
+  it('renders an accessible trigger button', () => {
     customRender(<ThemeToggle />);
-    expect(screen.getByRole('button', { name: /Toggle theme/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Theme' })).toBeInTheDocument();
   });
 
-  it('does not offer the unimplemented light theme', () => {
+  it('offers light, dark and system themes', async () => {
+    const user = userEvent.setup();
     customRender(<ThemeToggle />);
-    expect(screen.queryByText('Light')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Theme' }));
+
+    expect(await screen.findByRole('menuitemradio', { name: 'Light' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitemradio', { name: 'Dark' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitemradio', { name: 'System' })).toBeInTheDocument();
   });
 
-  it('calls setTheme when items are clicked', async () => {
+  it('marks the current theme as checked', async () => {
+    mockTheme('dark');
+    const user = userEvent.setup();
     customRender(<ThemeToggle />);
 
-    // Check menu items exist
-    expect(screen.getByText('Dark')).toBeInTheDocument();
-    expect(screen.getByText('System')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Theme' }));
 
-    // Click 'Dark'
-    await user.click(screen.getByText('Dark'));
-    expect(mockSetTheme).toHaveBeenCalledWith('dark');
+    expect(await screen.findByRole('menuitemradio', { name: 'Dark' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(screen.getByRole('menuitemradio', { name: 'Light' })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+  });
 
-    // Click 'System'
-    await user.click(screen.getByText('System'));
-    expect(mockSetTheme).toHaveBeenCalledWith('system');
+  it.each(['light', 'dark', 'system'])('sets the %s theme', async (value) => {
+    mockTheme(value === 'system' ? 'dark' : 'system');
+    const user = userEvent.setup();
+    customRender(<ThemeToggle />);
+
+    await user.click(screen.getByRole('button', { name: 'Theme' }));
+    const label = value[0].toUpperCase() + value.slice(1);
+    await user.click(await screen.findByRole('menuitemradio', { name: label }));
+
+    expect(mockSetTheme).toHaveBeenCalledWith(value);
+  });
+
+  it('treats a missing theme as system', async () => {
+    mockTheme(undefined);
+    const user = userEvent.setup();
+    customRender(<ThemeToggle />);
+
+    await user.click(screen.getByRole('button', { name: 'Theme' }));
+
+    expect(await screen.findByRole('menuitemradio', { name: 'System' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
   });
 });

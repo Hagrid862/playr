@@ -117,7 +117,7 @@ function RouteComponent() {
       {/* Banner Area */}
       <div className="relative w-full px-2 mt-4">
         {/* Banner with glass effect or premium stone look */}
-        <div className="h-40 sm:h-48 md:h-64 w-full bg-stone-900/40 rounded-2xl shadow-sm border border-border/50 overflow-hidden relative group">
+        <div className="h-40 sm:h-48 md:h-64 w-full bg-surface/40 rounded-2xl shadow-sm border border-border/50 overflow-hidden relative group">
           {artist.banner?.url || artist.bannerId ? (
             <img
               src={artist.banner?.url || `/api/images/${artist.bannerId}`}
@@ -125,7 +125,7 @@ function RouteComponent() {
               className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-500"
             />
           ) : (
-            <div className="size-full bg-linear-to-b from-stone-950 to-neutral-900 flex items-center justify-center">
+            <div className="size-full bg-linear-to-b from-background to-surface flex items-center justify-center">
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(120,119,198,0.15),transparent_70%)]" />
             </div>
           )}
@@ -135,7 +135,7 @@ function RouteComponent() {
         {/* Avatar & Quick Info */}
         <div className="px-4 sm:px-6 -mt-16 sm:-mt-20 md:-mt-24 flex flex-col md:flex-row items-center md:items-end gap-4 md:gap-6 relative z-10">
           {/* Avatar */}
-          <div className="size-32 sm:size-40 md:size-52 p-0 rounded-full shadow-2xl shadow-black shrink-0 overflow-hidden bg-stone-800 flex items-center justify-center border border-border">
+          <div className="size-32 sm:size-40 md:size-52 p-0 rounded-full shadow-2xl shadow-black shrink-0 overflow-hidden bg-muted flex items-center justify-center border border-border">
             {artist.avatar?.url || artist.avatarId ? (
               <img
                 src={artist.avatar?.url || `/api/images/${artist.avatarId}`}
@@ -143,7 +143,7 @@ function RouteComponent() {
                 className="size-full object-cover"
               />
             ) : (
-              <UserIcon className="size-1/2 text-stone-400" weight="duotone" />
+              <UserIcon className="size-1/2 text-muted-foreground" weight="duotone" />
             )}
           </div>
 
@@ -151,7 +151,9 @@ function RouteComponent() {
             <p className="text-xs font-bold uppercase tracking-widest text-primary mb-1">
               {artist.isCommunity ? 'Community Artist' : 'Private Artist'}
             </p>
-            <h2 className="text-xl md:text-2xl font-bold text-white opacity-90">{artist.name}</h2>
+            <h2 className="text-xl md:text-2xl font-bold text-foreground opacity-90">
+              {artist.name}
+            </h2>
           </div>
         </div>
       </div>
@@ -169,7 +171,7 @@ function RouteComponent() {
           <Button
             variant="outline"
             size="lg"
-            className="h-10 md:h-12 rounded-lg gap-2 px-4 md:px-8 text-sm md:text-base font-bold border-border bg-stone-900/20 backdrop-blur-md hover:bg-stone-800/40 active:scale-98 transition-all"
+            className="h-10 md:h-12 rounded-lg gap-2 px-4 md:px-8 text-sm md:text-base font-bold border-border bg-surface/20 backdrop-blur-md hover:bg-muted/40 active:scale-98 transition-all"
           >
             <ShuffleIcon weight="bold" size={20} /> Shuffle
           </Button>
@@ -227,7 +229,7 @@ function RouteComponent() {
         {/* Albums Section */}
         <div className="flex flex-col gap-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg md:text-xl font-bold text-white/90">Albums</h3>
+            <h3 className="text-lg md:text-xl font-bold text-foreground/90">Albums</h3>
             {albums.length > 5 && (
               <Button
                 variant="link"
@@ -242,9 +244,9 @@ function RouteComponent() {
             <div className="grid grid-cols-2 gap-3 md:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
               {[...Array(4)].map((_, i) => (
                 <div key={i} className="flex flex-col gap-3">
-                  <div className="aspect-square w-full rounded-xl bg-stone-800 animate-pulse" />
-                  <div className="h-4 w-3/4 rounded bg-stone-800 animate-pulse" />
-                  <div className="h-3 w-1/2 rounded bg-stone-800 animate-pulse" />
+                  <div className="aspect-square w-full rounded-xl bg-muted animate-pulse" />
+                  <div className="h-4 w-3/4 rounded bg-muted animate-pulse" />
+                  <div className="h-3 w-1/2 rounded bg-muted animate-pulse" />
                 </div>
               ))}
             </div>
@@ -261,14 +263,14 @@ function RouteComponent() {
                     coverUrl={album.cover?.url ?? undefined}
                     link={`/app/library/albums/${album.id}`}
                     placeholderIcon={
-                      <DiscIcon className="size-1/2 text-stone-400" weight="duotone" />
+                      <DiscIcon className="size-1/2 text-muted-foreground" weight="duotone" />
                     }
                   />
                 );
               })}
             </div>
           ) : (
-            <div className="py-8 md:py-12 flex flex-col items-center justify-center border border-dashed border-border/40 rounded-2xl bg-stone-900/10">
+            <div className="py-8 md:py-12 flex flex-col items-center justify-center border border-dashed border-border/40 rounded-2xl bg-surface/10">
               <p className="text-muted-foreground text-sm font-medium">No albums yet</p>
               <Button variant="link" asChild className="mt-2 h-auto p-0 text-primary">
                 <Link to="/app/library/artists/$id/add-content" params={{ id }}>
@@ -283,7 +285,7 @@ function RouteComponent() {
         {(isEpsLoading || eps.length > 0) && (
           <div className="flex flex-col gap-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg md:text-xl font-bold text-white/90">EPs</h3>
+              <h3 className="text-lg md:text-xl font-bold text-foreground/90">EPs</h3>
               {eps.length > 5 && (
                 <Button
                   variant="link"
@@ -298,9 +300,9 @@ function RouteComponent() {
               <div className="grid grid-cols-2 gap-3 md:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                 {[...Array(4)].map((_, i) => (
                   <div key={i} className="flex flex-col gap-3">
-                    <div className="aspect-square w-full rounded-xl bg-stone-800 animate-pulse" />
-                    <div className="h-4 w-3/4 rounded bg-stone-800 animate-pulse" />
-                    <div className="h-3 w-1/2 rounded bg-stone-800 animate-pulse" />
+                    <div className="aspect-square w-full rounded-xl bg-muted animate-pulse" />
+                    <div className="h-4 w-3/4 rounded bg-muted animate-pulse" />
+                    <div className="h-3 w-1/2 rounded bg-muted animate-pulse" />
                   </div>
                 ))}
               </div>
@@ -317,7 +319,10 @@ function RouteComponent() {
                       coverUrl={album.cover?.url ?? undefined}
                       link={`/app/library/albums/${album.id}`}
                       placeholderIcon={
-                        <MusicNotesIcon className="size-1/2 text-stone-400" weight="duotone" />
+                        <MusicNotesIcon
+                          className="size-1/2 text-muted-foreground"
+                          weight="duotone"
+                        />
                       }
                     />
                   );
@@ -331,7 +336,7 @@ function RouteComponent() {
         {(isSinglesLoading || singles.length > 0) && (
           <div className="flex flex-col gap-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg md:text-xl font-bold text-white/90">Singles</h3>
+              <h3 className="text-lg md:text-xl font-bold text-foreground/90">Singles</h3>
               {singles.length > 5 && (
                 <Button
                   variant="link"
@@ -346,9 +351,9 @@ function RouteComponent() {
               <div className="grid grid-cols-2 gap-3 md:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                 {[...Array(4)].map((_, i) => (
                   <div key={i} className="flex flex-col gap-3">
-                    <div className="aspect-square w-full rounded-xl bg-stone-800 animate-pulse" />
-                    <div className="h-4 w-3/4 rounded bg-stone-800 animate-pulse" />
-                    <div className="h-3 w-1/2 rounded bg-stone-800 animate-pulse" />
+                    <div className="aspect-square w-full rounded-xl bg-muted animate-pulse" />
+                    <div className="h-4 w-3/4 rounded bg-muted animate-pulse" />
+                    <div className="h-3 w-1/2 rounded bg-muted animate-pulse" />
                   </div>
                 ))}
               </div>
@@ -365,7 +370,10 @@ function RouteComponent() {
                       coverUrl={album.cover?.url ?? undefined}
                       link={`/app/library/albums/${album.id}`}
                       placeholderIcon={
-                        <MusicNoteIcon className="size-1/2 text-stone-400" weight="duotone" />
+                        <MusicNoteIcon
+                          className="size-1/2 text-muted-foreground"
+                          weight="duotone"
+                        />
                       }
                     />
                   );
@@ -379,7 +387,7 @@ function RouteComponent() {
         {(isCompilationsLoading || compilations.length > 0) && (
           <div className="flex flex-col gap-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg md:text-xl font-bold text-white/90">Compilations</h3>
+              <h3 className="text-lg md:text-xl font-bold text-foreground/90">Compilations</h3>
               {compilations.length > 5 && (
                 <Button
                   variant="link"
@@ -394,9 +402,9 @@ function RouteComponent() {
               <div className="grid grid-cols-2 gap-3 md:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                 {[...Array(4)].map((_, i) => (
                   <div key={i} className="flex flex-col gap-3">
-                    <div className="aspect-square w-full rounded-xl bg-stone-800 animate-pulse" />
-                    <div className="h-4 w-3/4 rounded bg-stone-800 animate-pulse" />
-                    <div className="h-3 w-1/2 rounded bg-stone-800 animate-pulse" />
+                    <div className="aspect-square w-full rounded-xl bg-muted animate-pulse" />
+                    <div className="h-4 w-3/4 rounded bg-muted animate-pulse" />
+                    <div className="h-3 w-1/2 rounded bg-muted animate-pulse" />
                   </div>
                 ))}
               </div>
@@ -413,7 +421,10 @@ function RouteComponent() {
                       coverUrl={album.cover?.url ?? undefined}
                       link={`/app/library/albums/${album.id}`}
                       placeholderIcon={
-                        <ListBulletsIcon className="size-1/2 text-stone-400" weight="duotone" />
+                        <ListBulletsIcon
+                          className="size-1/2 text-muted-foreground"
+                          weight="duotone"
+                        />
                       }
                     />
                   );

@@ -51,7 +51,7 @@ export function SubHeader({
         <div className="flex items-center gap-3 min-w-0">
           {typeof title === 'string' ? (
             <h2
-              className="text-lg font-semibold text-stone-200 truncate"
+              className="text-lg font-semibold text-foreground/90 truncate"
               data-testid="sub-header-title"
             >
               {title}

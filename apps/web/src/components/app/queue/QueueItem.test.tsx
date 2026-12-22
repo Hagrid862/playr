@@ -141,7 +141,7 @@ describe('QueueItem', () => {
         />,
       );
       const group = container.querySelector('.group');
-      expect(group).not.toHaveClass('hover:bg-white/5');
+      expect(group).not.toHaveClass('hover:bg-foreground/5');
     });
   });
 

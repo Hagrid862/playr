@@ -117,7 +117,7 @@ export function PlayerFullPage() {
     <AnimatePresence>
       {isPlayerExpanded && (
         <motion.div
-          className="absolute inset-0 z-[60] bg-stone-950 flex flex-col overflow-hidden"
+          className="absolute inset-0 z-[60] bg-background flex flex-col overflow-hidden"
           initial={{ y: '100%', borderTopLeftRadius: '1rem', borderTopRightRadius: '1rem' }}
           animate={{
             y: 0,
@@ -137,12 +137,12 @@ export function PlayerFullPage() {
               size="icon"
               variant="ghost"
               aria-label="Close player"
-              className="text-white/60 hover:text-white h-10 w-10 rounded-full"
+              className="text-foreground/60 hover:text-foreground h-10 w-10 rounded-full"
               onClick={() => setPlayerExpanded(false)}
             >
               <CaretDownIcon size={24} weight="bold" />
             </Button>
-            <span className="text-white/40 text-xs font-medium tracking-wide uppercase">
+            <span className="text-foreground/40 text-xs font-medium tracking-wide uppercase">
               Now Playing
             </span>
             <div className="w-10" />
@@ -150,11 +150,11 @@ export function PlayerFullPage() {
 
           {/* Album Art */}
           <div className="flex items-center justify-center px-10 pb-4 min-h-0 mt-6 shrink-0">
-            <div className="w-full max-w-[clamp(280px,88vw,340px)] aspect-square bg-stone-900 rounded-2xl flex items-center justify-center overflow-hidden shadow-2xl shadow-black/60 border border-white/5">
+            <div className="w-full max-w-[clamp(280px,88vw,340px)] aspect-square bg-surface rounded-2xl flex items-center justify-center overflow-hidden shadow-2xl shadow-black/60 border border-foreground/5">
               {coverUrl ? (
                 <img src={coverUrl} alt="" className="size-full object-cover" />
               ) : (
-                <MusicNotesIcon size={84} className="text-stone-700" />
+                <MusicNotesIcon size={84} className="text-muted-foreground/50" />
               )}
             </div>
           </div>
@@ -164,10 +164,10 @@ export function PlayerFullPage() {
             {/* Title & Artist */}
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0 flex-1">
-                <h1 className="text-white font-bold leading-tight truncate text-[clamp(1.25rem,4vw,1.5rem)]">
+                <h1 className="text-foreground font-bold leading-tight truncate text-[clamp(1.25rem,4vw,1.5rem)]">
                   {trackTitle}
                 </h1>
-                <p className="text-white/40 font-medium truncate mt-1.5 text-[clamp(0.875rem,2.5vw,1rem)]">
+                <p className="text-foreground/40 font-medium truncate mt-1.5 text-[clamp(0.875rem,2.5vw,1rem)]">
                   {trackArtist}
                 </p>
               </div>
@@ -180,7 +180,7 @@ export function PlayerFullPage() {
                   'shrink-0 rounded-full h-[clamp(2.5rem,5vw,3rem)] w-[clamp(2.5rem,5vw,3rem)]',
                   isFavorited
                     ? 'text-emerald-400 hover:text-emerald-300'
-                    : 'text-white/40 hover:text-white',
+                    : 'text-foreground/40 hover:text-foreground',
                 )}
                 onClick={handleFavorite}
               >
@@ -211,7 +211,7 @@ export function PlayerFullPage() {
                 }}
                 className="w-full"
               />
-              <div className="flex items-center justify-between text-white/40 tabular-nums font-medium text-[clamp(0.75rem,2vw,0.875rem)]">
+              <div className="flex items-center justify-between text-foreground/40 tabular-nums font-medium text-[clamp(0.75rem,2vw,0.875rem)]">
                 <span>{formatTime(currentTime)}</span>
                 <span>{formatTimeLeft(currentTime, duration)}</span>
               </div>
@@ -225,7 +225,7 @@ export function PlayerFullPage() {
               aria-label="Toggle Shuffle"
               className={cn(
                 'rounded-full bg-transparent active:scale-95 transition-transform h-[clamp(2.5rem,5vw,3rem)] w-[clamp(2.5rem,5vw,3rem)]',
-                isShuffled ? 'text-emerald-400' : 'text-white/40 hover:text-white',
+                isShuffled ? 'text-emerald-400' : 'text-foreground/40 hover:text-foreground',
               )}
               onClick={toggleShuffle}
             >
@@ -235,7 +235,7 @@ export function PlayerFullPage() {
             <Button
               size="icon"
               aria-label="Previous Track"
-              className="rounded-full bg-white/5 hover:bg-white/10 text-white active:scale-95 transition-all h-[clamp(3rem,7vw,3.5rem)] w-[clamp(3rem,7vw,3.5rem)]"
+              className="rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground active:scale-95 transition-all h-[clamp(3rem,7vw,3.5rem)] w-[clamp(3rem,7vw,3.5rem)]"
               onClick={previousTrack}
             >
               <SkipBackIcon
@@ -247,7 +247,7 @@ export function PlayerFullPage() {
             <Button
               size="icon"
               aria-label={isPlaying ? 'Pause' : 'Play'}
-              className="rounded-full bg-white text-black hover:bg-white/90 active:scale-95 transition-all shadow-xl shadow-black/40 h-[clamp(4rem,10vw,5rem)] w-[clamp(4rem,10vw,5rem)]"
+              className="rounded-full bg-foreground text-background hover:bg-foreground/90 active:scale-95 transition-all shadow-xl shadow-black/40 h-[clamp(4rem,10vw,5rem)] w-[clamp(4rem,10vw,5rem)]"
               onClick={togglePlay}
             >
               {isPlaying ? (
@@ -266,7 +266,7 @@ export function PlayerFullPage() {
             <Button
               size="icon"
               aria-label="Next Track"
-              className="rounded-full bg-white/5 hover:bg-white/10 text-white active:scale-95 transition-all h-[clamp(3rem,7vw,3.5rem)] w-[clamp(3rem,7vw,3.5rem)]"
+              className="rounded-full bg-foreground/5 hover:bg-foreground/10 text-foreground active:scale-95 transition-all h-[clamp(3rem,7vw,3.5rem)] w-[clamp(3rem,7vw,3.5rem)]"
               onClick={nextTrack}
             >
               <SkipForwardIcon
@@ -280,7 +280,7 @@ export function PlayerFullPage() {
               aria-label={repeatMode === 'one' ? 'Repeat Once' : 'Toggle Repeat'}
               className={cn(
                 'rounded-full bg-transparent active:scale-95 transition-transform h-[clamp(2.5rem,5vw,3rem)] w-[clamp(2.5rem,5vw,3rem)]',
-                isRepeatEnabled ? 'text-emerald-400' : 'text-white/40 hover:text-white',
+                isRepeatEnabled ? 'text-emerald-400' : 'text-foreground/40 hover:text-foreground',
               )}
               onClick={toggleRepeatMode}
             >
@@ -299,10 +299,10 @@ export function PlayerFullPage() {
                 variant="ghost"
                 aria-label="Lyrics"
                 className={cn(
-                  'flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium border border-white/10 bg-white/5 backdrop-blur-sm transition-all active:scale-95',
+                  'flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium border border-foreground/10 bg-foreground/5 backdrop-blur-sm transition-all active:scale-95',
                   isQueueOpen && sidebarView === 'lyrics'
-                    ? 'text-white bg-white/15 border-white/20'
-                    : 'text-white/60 hover:text-white hover:bg-white/10',
+                    ? 'text-foreground bg-foreground/15 border-foreground/20'
+                    : 'text-foreground/60 hover:text-foreground hover:bg-foreground/10',
                 )}
                 onClick={() => {
                   if (isQueueOpen && sidebarView === 'lyrics') {
@@ -321,10 +321,10 @@ export function PlayerFullPage() {
               variant="ghost"
               aria-label="Queue"
               className={cn(
-                'flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium border border-white/10 bg-white/5 backdrop-blur-sm transition-all active:scale-95',
+                'flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium border border-foreground/10 bg-foreground/5 backdrop-blur-sm transition-all active:scale-95',
                 isQueueOpen && sidebarView === 'queue'
-                  ? 'text-white bg-white/15 border-white/20'
-                  : 'text-white/60 hover:text-white hover:bg-white/10',
+                  ? 'text-foreground bg-foreground/15 border-foreground/20'
+                  : 'text-foreground/60 hover:text-foreground hover:bg-foreground/10',
               )}
               onClick={() => {
                 if (isQueueOpen && sidebarView === 'queue') {
@@ -344,8 +344,8 @@ export function PlayerFullPage() {
           <div className="flex-1 min-h-0" />
 
           {/* Volume Control - Przywrócony na stałe na dole */}
-          <div className="flex items-center gap-[clamp(0.75rem,2vw,1rem)] px-8 pb-10 pt-4 shrink-0 bg-stone-950">
-            <SpeakerHighIcon className="text-white/40 shrink-0 w-[clamp(18px,4vw,22px)] h-[clamp(18px,4vw,22px)]" />
+          <div className="flex items-center gap-[clamp(0.75rem,2vw,1rem)] px-8 pb-10 pt-4 shrink-0 bg-background">
+            <SpeakerHighIcon className="text-foreground/40 shrink-0 w-[clamp(18px,4vw,22px)] h-[clamp(18px,4vw,22px)]" />
             <Slider
               value={volume * 100}
               min={0}

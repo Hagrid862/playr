@@ -117,14 +117,14 @@ export function CompactSearch({
     >
       <div
         className={cn(
-          'flex items-center justify-center bg-stone-900/50 border border-white/10 rounded-lg transition-all duration-300 ease-in-out cursor-pointer select-none box-border',
-          isExpanded ? 'w-64 px-3 h-8 bg-stone-900' : 'w-8 h-8 p-0',
+          'flex items-center justify-center bg-surface/50 border border-foreground/10 rounded-lg transition-all duration-300 ease-in-out cursor-pointer select-none box-border',
+          isExpanded ? 'w-64 px-3 h-8 bg-surface' : 'w-8 h-8 p-0',
           isFocused &&
-            'ring-1 ring-ring border-primary bg-stone-900 ring-offset-background outline-none',
+            'ring-1 ring-ring border-primary bg-surface ring-offset-background outline-none',
         )}
       >
         <MagnifyingGlassIcon
-          className="size-4 shrink-0 text-muted-foreground hover:text-white transition-colors"
+          className="size-4 shrink-0 text-muted-foreground hover:text-foreground transition-colors"
           data-testid="compact-search-icon"
           onClick={() => {
             if (!isExpanded) {
@@ -156,7 +156,7 @@ export function CompactSearch({
       </div>
 
       {showDropdown && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-stone-900 border border-white/10 rounded-xl shadow-2xl z-100 overflow-hidden animate-in fade-in zoom-in-95 duration-200 w-64">
+        <div className="absolute top-full left-0 right-0 mt-2 bg-surface border border-foreground/10 rounded-xl shadow-2xl z-100 overflow-hidden animate-in fade-in zoom-in-95 duration-200 w-64">
           <div className="p-1.5 min-h-10">
             {debouncedQuery.trim().length < 3 ? (
               <div className="p-3 text-center text-xs text-muted-foreground">
@@ -198,11 +198,11 @@ export function CompactSearch({
                         });
                       }
                     }}
-                    className="flex items-center gap-2 w-full p-1.5 hover:bg-white/5 rounded-lg transition-colors text-left group"
+                    className="flex items-center gap-2 w-full p-1.5 hover:bg-foreground/5 rounded-lg transition-colors text-left group"
                   >
                     <div
                       className={cn(
-                        'h-7 w-7 bg-stone-800 overflow-hidden shrink-0 aspect-square',
+                        'h-7 w-7 bg-muted overflow-hidden shrink-0 aspect-square',
                         result.type === 'artist' ? 'rounded-full' : 'rounded-md',
                       )}
                     >
@@ -214,12 +214,12 @@ export function CompactSearch({
                         />
                       ) : (
                         <div className="h-full w-full flex items-center justify-center">
-                          <MagnifyingGlassIcon className="text-stone-600 size-3" />
+                          <MagnifyingGlassIcon className="text-muted-foreground/70 size-3" />
                         </div>
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-xs font-medium truncate group-hover:text-white transition-colors">
+                      <div className="text-xs font-medium truncate group-hover:text-foreground transition-colors">
                         {result.name}
                       </div>
                       <div className="text-[10px] text-muted-foreground capitalize">
@@ -237,13 +237,13 @@ export function CompactSearch({
           </div>
 
           {suggestions && suggestions.results.length > 0 && (
-            <div className="border-t border-white/5 p-1.5 bg-white/5">
+            <div className="border-t border-foreground/5 p-1.5 bg-foreground/5">
               <button
                 onClick={() => {
                   setIsFocused(false);
                   handleSearch();
                 }}
-                className="text-[11px] text-muted-foreground hover:text-white transition-colors w-full text-center py-0.5"
+                className="text-[11px] text-muted-foreground hover:text-foreground transition-colors w-full text-center py-0.5"
               >
                 See all {category !== 'all' ? `${category}s` : 'results'} for "{query}"
               </button>

@@ -18,7 +18,7 @@ export function AlbumFavoriteStarGlyph({
       >
         <StarIcon size={px} weight="fill" className="text-emerald-400" />
         <span
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[82%] w-[2.5px] -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-full bg-stone-950/90 shadow-[0_0_1px_rgba(255,255,255,0.4)]"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[82%] w-[2.5px] -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-full bg-background/90 shadow-[0_0_1px_color-mix(in_oklab,var(--foreground)_40%,transparent)]"
           aria-hidden
         />
       </span>

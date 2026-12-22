@@ -72,10 +72,10 @@ export function PlaylistEditHero() {
               className={cn(
                 'group relative z-[1] flex size-48 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 shadow-xl transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                 showImage
-                  ? 'border-stone-700/70 bg-stone-900 hover:border-primary/45'
+                  ? 'border-foreground/14 bg-surface hover:border-primary/45'
                   : removalPending
-                    ? 'border-amber-500/30 bg-gradient-to-b from-amber-950/25 to-stone-950/60 hover:border-amber-400/45'
-                    : 'border-dashed border-white/20 bg-gradient-to-b from-stone-900/50 to-stone-950/80 hover:border-primary/40 hover:from-stone-900/70',
+                    ? 'border-amber-500/30 bg-gradient-to-b from-amber-950/25 to-background/60 hover:border-amber-400/45'
+                    : 'border-dashed border-foreground/20 bg-gradient-to-b from-surface/50 to-background/80 hover:border-primary/40 hover:from-surface/70',
               )}
             >
               {showImage && displayUrl ? (
@@ -85,9 +85,9 @@ export function PlaylistEditHero() {
                     alt=""
                     className="absolute inset-0 size-full object-cover transition-opacity duration-200 group-hover:opacity-55"
                   />
-                  <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-stone-950/60 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
-                    <CameraIcon size={26} weight="duotone" className="text-white" />
-                    <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-white">
+                  <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-black/60 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
+                    <CameraIcon size={26} weight="duotone" className="text-on-media" />
+                    <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-on-media">
                       Change
                     </span>
                   </div>
@@ -155,7 +155,7 @@ export function PlaylistEditHero() {
         <div className="w-full min-w-0 flex-1 pb-0 md:pb-2">
           <div className="flex flex-wrap items-center gap-x-2 text-xs font-semibold">
             <span className="text-primary tracking-widest uppercase">Playlist</span>
-            <span className="text-stone-500" aria-hidden="true">
+            <span className="text-muted-foreground/85" aria-hidden="true">
               -
             </span>
             <span className="text-muted-foreground">

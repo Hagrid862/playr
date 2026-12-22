@@ -30,10 +30,10 @@ function RouteComponent() {
     if (artists.length === 0) {
       return (
         <div className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl p-12 text-center backdrop-blur-sm">
-          <div className="mb-6 rounded-full bg-stone-800/50 p-6 ring-1 ring-white/5">
+          <div className="mb-6 rounded-full bg-muted/50 p-6 ring-1 ring-foreground/5">
             <UserIcon className="size-12 text-muted-foreground" weight="duotone" />
           </div>
-          <h3 className="mb-2 text-xl font-semibold text-white">No artists found</h3>
+          <h3 className="mb-2 text-xl font-semibold text-foreground">No artists found</h3>
           <p className="mb-8 max-w-sm text-muted-foreground leading-relaxed">
             Your library is empty. Add your first artist to get started.
           </p>
@@ -53,7 +53,9 @@ function RouteComponent() {
             link={`/app/library/artists/${artist.id}`}
             coverStyle="circle"
             subtitleAlign="left"
-            placeholderIcon={<UserIcon className="size-1/2 text-stone-400" weight="duotone" />}
+            placeholderIcon={
+              <UserIcon className="size-1/2 text-muted-foreground" weight="duotone" />
+            }
           />
         ))}
       </div>

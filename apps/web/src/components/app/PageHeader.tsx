@@ -42,7 +42,7 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        'flex flex-col py-2 relative z-10 bg-stone-950',
+        'flex flex-col py-2 relative z-10 bg-background',
         mobileSearchExpanded && 'max-md:hidden',
       )}
     >

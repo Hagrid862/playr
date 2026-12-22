@@ -27,14 +27,14 @@ export function PlayerControls() {
   return (
     <div
       aria-label="Player Controls"
-      className="flex items-center gap-1.5 px-3 py-1.5 bg-stone-900 border border-white/8 shadow-lg h-14"
+      className="flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-foreground/8 shadow-lg h-14"
       style={{ borderRadius: '2rem 0.5rem 0.5rem 2rem' }}
     >
       <Button
         size="icon"
         aria-label="Toggle Shuffle"
-        className={`bg-transparent hover:bg-white/2 active:bg-white/5 rounded-full h-8 w-8 active:scale-95 transition-all ${
-          isShuffled ? 'text-emerald-500' : 'text-white/40 hover:text-white'
+        className={`bg-transparent hover:bg-foreground/2 active:bg-foreground/5 rounded-full h-8 w-8 active:scale-95 transition-all ${
+          isShuffled ? 'text-emerald-500' : 'text-foreground/40 hover:text-foreground'
         }`}
         onClick={toggleShuffle}
       >
@@ -43,7 +43,7 @@ export function PlayerControls() {
       <Button
         size="icon"
         aria-label="Previous Track"
-        className="text-white/60 hover:text-white bg-transparent hover:bg-white/5 active:bg-white/10 rounded-full h-9 w-9 active:scale-95 transition-all"
+        className="text-foreground/60 hover:text-foreground bg-transparent hover:bg-foreground/5 active:bg-foreground/10 rounded-full h-9 w-9 active:scale-95 transition-all"
         onClick={previousTrack}
       >
         <SkipBackIcon size={22} weight="fill" />
@@ -51,7 +51,7 @@ export function PlayerControls() {
       <Button
         size="icon"
         aria-label={isPlaying ? 'Pause' : 'Play'}
-        className="bg-white/15 text-white hover:bg-white/20 active:bg-white/25 rounded-full h-11 w-11 flex items-center justify-center active:scale-95 transition-all"
+        className="bg-foreground/15 text-foreground hover:bg-foreground/20 active:bg-foreground/25 rounded-full h-11 w-11 flex items-center justify-center active:scale-95 transition-all"
         onClick={togglePlay}
       >
         {isPlaying ? (
@@ -63,7 +63,7 @@ export function PlayerControls() {
       <Button
         size="icon"
         aria-label="Next Track"
-        className="text-white/60 hover:text-white bg-transparent hover:bg-white/5 active:bg-white/10 rounded-full h-9 w-9 active:scale-95 transition-all"
+        className="text-foreground/60 hover:text-foreground bg-transparent hover:bg-foreground/5 active:bg-foreground/10 rounded-full h-9 w-9 active:scale-95 transition-all"
         onClick={nextTrack}
       >
         <SkipForwardIcon size={22} weight="fill" />
@@ -71,8 +71,8 @@ export function PlayerControls() {
       <Button
         size="icon"
         aria-label={`Repeat ${repeatMode === 'one' ? 'Once' : 'Toggle'}`}
-        className={`bg-transparent hover:bg-white/2 active:bg-white/5 rounded-full h-8 w-8 active:scale-95 transition-all ${
-          isRepeatEnabled ? 'text-emerald-500' : 'text-white/40 hover:text-white'
+        className={`bg-transparent hover:bg-foreground/2 active:bg-foreground/5 rounded-full h-8 w-8 active:scale-95 transition-all ${
+          isRepeatEnabled ? 'text-emerald-500' : 'text-foreground/40 hover:text-foreground'
         }`}
         onClick={toggleRepeatMode}
       >

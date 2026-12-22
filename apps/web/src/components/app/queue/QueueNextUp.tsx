@@ -82,12 +82,12 @@ export function QueueNextUp({
   const dropLineClassNames = (visible: boolean) =>
     cn(
       'w-full rounded-full transition-all duration-200',
-      visible ? 'h-0.5 bg-white/60 opacity-100' : 'h-0 opacity-0',
+      visible ? 'h-0.5 bg-foreground/60 opacity-100' : 'h-0 opacity-0',
     );
 
   return (
     <div className="space-y-3" aria-label="Next Up" role="region">
-      <h3 className="text-xs font-bold text-white/40 uppercase tracking-wider">Next Up</h3>
+      <h3 className="text-xs font-bold text-foreground/40 uppercase tracking-wider">Next Up</h3>
       <AnimatePresence mode="wait">
         {nextUp.length === 0 ? (
           <motion.div
@@ -100,7 +100,7 @@ export function QueueNextUp({
               transition: { duration: 0.2 },
             }}
             transition={{ duration: 0.3, ease: 'easeInOut' }}
-            className="text-sm text-white/30 italic text-center py-8"
+            className="text-sm text-foreground/30 italic text-center py-8"
           >
             Queue is empty
           </motion.div>

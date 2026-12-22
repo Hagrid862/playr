@@ -35,7 +35,7 @@ export function SearchFilters({
   return (
     <div
       data-testid="search-filters"
-      className="p-6 bg-stone-900/50 border border-white/10 rounded-xl grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 animate-in slide-in-from-top-2 duration-200 w-min-xl"
+      className="p-6 bg-surface/50 border border-foreground/10 rounded-xl grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 animate-in slide-in-from-top-2 duration-200 w-min-xl"
     >
       {/* General Filter */}
       {isSectionVisible('general') && (
@@ -77,7 +77,10 @@ export function SearchFilters({
                   })
                 }
               />
-              <Label htmlFor="verified-only" className="cursor-pointer hover:text-white text-sm">
+              <Label
+                htmlFor="verified-only"
+                className="cursor-pointer hover:text-foreground text-sm"
+              >
                 Verified Only
               </Label>
             </div>
@@ -102,7 +105,7 @@ export function SearchFilters({
                   })
                 }
               />
-              <Label htmlFor="no-explicit" className="cursor-pointer hover:text-white text-sm">
+              <Label htmlFor="no-explicit" className="cursor-pointer hover:text-foreground text-sm">
                 No Explicit Content
               </Label>
             </div>
@@ -180,7 +183,7 @@ export function SearchFilters({
                 })
               }
             >
-              <SelectTrigger className="w-full bg-stone-900 border-white/10">
+              <SelectTrigger className="w-full bg-surface border-foreground/10">
                 <SelectValue placeholder="All types" />
               </SelectTrigger>
               <SelectContent>

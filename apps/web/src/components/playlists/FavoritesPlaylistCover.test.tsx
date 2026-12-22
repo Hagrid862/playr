@@ -16,6 +16,6 @@ describe('FavoritesPlaylistCover', () => {
 
     const starIcon = container.querySelector('svg');
     expect(starIcon).toBeInTheDocument();
-    expect(starIcon).toHaveClass('size-2/5', 'text-white', 'drop-shadow-md');
+    expect(starIcon).toHaveClass('size-2/5', 'text-on-media', 'drop-shadow-md');
   });
 });

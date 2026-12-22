@@ -21,10 +21,10 @@ export function QueueItemOverlay({ track }: { track: QueueItem }) {
   return (
     <div>
       <div
-        className="group flex items-center gap-2 p-2 rounded-md opacity-50 bg-stone-800/80 transition-colors cursor-grabbing"
+        className="group flex items-center gap-2 p-2 rounded-md opacity-50 bg-muted/80 transition-colors cursor-grabbing"
         style={{ transform: 'scale(0.85)', transformOrigin: 'center center' }}
       >
-        <div className="relative h-10 w-10 shrink-0 rounded overflow-hidden bg-stone-800">
+        <div className="relative h-10 w-10 shrink-0 rounded overflow-hidden bg-muted">
           {track.track?.albumArt ? (
             <img
               src={track.track?.albumArt}
@@ -33,13 +33,15 @@ export function QueueItemOverlay({ track }: { track: QueueItem }) {
             />
           ) : (
             <div className="h-full w-full flex items-center justify-center opacity-80">
-              <MusicNotesIcon className="text-white/20" size={16} />
+              <MusicNotesIcon className="text-foreground/20" size={16} />
             </div>
           )}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-medium text-white/60 truncate">{track.track?.title}</div>
-          <div className="text-xs text-white/40 truncate">
+          <div className="text-sm font-medium text-foreground/60 truncate">
+            {track.track?.title}
+          </div>
+          <div className="text-xs text-foreground/40 truncate">
             {track.track?.artists?.join(', ') || UNKNOWN_ARTIST_LABEL}
           </div>
         </div>
@@ -72,7 +74,7 @@ export function QueueItem({ track, onPlay, onRemove, isDragActive = false }: Que
       style={style}
       className={cn(
         'group flex items-center gap-2 p-2 rounded-md transition-colors cursor-pointer',
-        !hoverDisabled && 'hover:bg-white/5',
+        !hoverDisabled && 'hover:bg-foreground/5',
       )}
       onClick={() => onPlay(track)}
     >
@@ -80,15 +82,15 @@ export function QueueItem({ track, onPlay, onRemove, isDragActive = false }: Que
         {...attributes}
         {...listeners}
         className={cn(
-          'text-white/20 cursor-grab active:cursor-grabbing p-1 -ml-1',
-          !hoverDisabled && 'hover:text-white/50',
+          'text-foreground/20 cursor-grab active:cursor-grabbing p-1 -ml-1',
+          !hoverDisabled && 'hover:text-foreground/50',
         )}
         onClick={(e) => e.stopPropagation()}
       >
         <DotsSixVerticalIcon size={20} />
       </div>
 
-      <div className="relative h-10 w-10 shrink-0 rounded overflow-hidden bg-stone-800">
+      <div className="relative h-10 w-10 shrink-0 rounded overflow-hidden bg-muted">
         {track.track?.albumArt ? (
           <img
             src={track.track?.albumArt}
@@ -105,7 +107,7 @@ export function QueueItem({ track, onPlay, onRemove, isDragActive = false }: Que
               !hoverDisabled && 'group-hover:opacity-40',
             )}
           >
-            <MusicNotesIcon className="text-white/20" size={16} />
+            <MusicNotesIcon className="text-foreground/20" size={16} />
           </div>
         )}
         <div
@@ -114,19 +116,19 @@ export function QueueItem({ track, onPlay, onRemove, isDragActive = false }: Que
             !hoverDisabled && 'group-hover:opacity-100',
           )}
         >
-          <PlayIcon weight="fill" className="text-white" size={16} />
+          <PlayIcon weight="fill" className="text-foreground" size={16} />
         </div>
       </div>
       <div className="flex-1 min-w-0">
         <div
           className={cn(
-            'text-sm font-medium text-white/90 truncate',
-            !hoverDisabled && 'group-hover:text-white',
+            'text-sm font-medium text-foreground/90 truncate',
+            !hoverDisabled && 'group-hover:text-foreground',
           )}
         >
           {track.track?.title}
         </div>
-        <div className="text-xs text-white/50 truncate">
+        <div className="text-xs text-foreground/50 truncate">
           {track.track?.artists?.join(', ') || UNKNOWN_ARTIST_LABEL}
         </div>
       </div>
@@ -134,7 +136,7 @@ export function QueueItem({ track, onPlay, onRemove, isDragActive = false }: Que
         variant="ghost"
         size="icon"
         className={cn(
-          'h-8 w-8 text-white/20 transition-all opacity-0',
+          'h-8 w-8 text-foreground/20 transition-all opacity-0',
           !hoverDisabled && 'group-hover:opacity-100 hover:text-red-400 hover:bg-red-400/10',
         )}
         onClick={(e) => onRemove(track.queueId, e)}

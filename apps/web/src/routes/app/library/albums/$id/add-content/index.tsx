@@ -195,12 +195,15 @@ function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
           >
             {/* Row 1: short album glance */}
             <div className="flex w-full min-w-0 flex-row items-center gap-4 rounded-xl border border-border/60 bg-muted/10 px-4 py-3 sm:gap-5 sm:px-5">
-              <div className="relative size-16 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-stone-900 shadow-sm sm:size-20">
+              <div className="relative size-16 shrink-0 overflow-hidden rounded-lg border border-foreground/10 bg-surface shadow-sm sm:size-20">
                 {album.cover?.url ? (
                   <img src={album.cover.url} alt={album.name} className="size-full object-cover" />
                 ) : (
                   <div className="flex size-full items-center justify-center">
-                    <DiscIcon className="size-8 text-stone-400 sm:size-10" weight="duotone" />
+                    <DiscIcon
+                      className="size-8 text-muted-foreground sm:size-10"
+                      weight="duotone"
+                    />
                   </div>
                 )}
               </div>

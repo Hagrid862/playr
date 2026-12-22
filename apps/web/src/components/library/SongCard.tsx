@@ -68,12 +68,12 @@ export function SongCard({
             'group grid grid-cols-[3rem_1fr_auto] gap-4 items-center px-4 py-3 rounded-xl transition-all active:scale-[1]',
             isDisabled
               ? 'opacity-60 cursor-not-allowed'
-              : 'hover:bg-stone-900/40 cursor-pointer hover:scale-101',
-            isActive ? 'bg-white/10' : '',
+              : 'hover:bg-surface/40 cursor-pointer hover:scale-101',
+            isActive ? 'bg-foreground/10' : '',
           )}
           onClick={isDisabled ? undefined : onClick}
         >
-          <div className="text-center text-sm font-bold text-stone-500 group-hover:text-primary transition-colors flex justify-center items-center">
+          <div className="text-center text-sm font-bold text-muted-foreground/85 group-hover:text-primary transition-colors flex justify-center items-center">
             {isProcessing || isFailed ? (
               <TrackAudioStatusIcon
                 isProcessing={isProcessing}
@@ -109,7 +109,7 @@ export function SongCard({
                 src={resolvedArtworkUrl}
                 alt=""
                 aria-hidden
-                className="size-10 shrink-0 rounded object-cover bg-stone-800 ring-1 ring-white/10"
+                className="size-10 shrink-0 rounded object-cover bg-muted ring-1 ring-foreground/10"
               />
             ) : null}
             <div className="min-w-0 flex-1">
@@ -117,24 +117,24 @@ export function SongCard({
                 <div
                   className={cn(
                     'font-bold truncate text-base',
-                    isActive ? 'text-green-500' : 'text-stone-200 group-hover:text-white',
+                    isActive ? 'text-green-500' : 'text-foreground/90 group-hover:text-foreground',
                   )}
                 >
                   {title}
                 </div>
                 {explicit && (
-                  <span className="flex items-center justify-center size-3.5 bg-stone-500 text-[10px] font-bold text-stone-950 rounded-[2px] shrink-0 translate-y-px">
+                  <span className="flex items-center justify-center size-3.5 bg-muted-foreground text-[10px] font-bold text-background rounded-[2px] shrink-0 translate-y-px">
                     E
                   </span>
                 )}
               </div>
-              <div className="text-xs font-medium text-stone-500 group-hover:text-stone-400">
+              <div className="text-xs font-medium text-muted-foreground/85 group-hover:text-muted-foreground">
                 {artists?.length ? artists.map((a) => a.name).join(', ') : UNKNOWN_ARTIST_LABEL}
               </div>
             </div>
           </div>
 
-          <div className="text-sm font-bold text-stone-500 tabular-nums group-hover:text-stone-300">
+          <div className="text-sm font-bold text-muted-foreground/85 tabular-nums group-hover:text-foreground/80">
             {formatDuration(duration)}
           </div>
         </div>

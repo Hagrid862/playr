@@ -191,7 +191,7 @@ function GenreDetail() {
       {/* Songs — same structure as album detail track list */}
       <div className="flex flex-col gap-6 px-0 pb-4 md:px-2 md:pb-6">
         <div className="flex flex-wrap items-center justify-between gap-2 px-2 md:px-0">
-          <h3 className="text-xl font-bold text-white/90">Songs</h3>
+          <h3 className="text-xl font-bold text-foreground/90">Songs</h3>
           {tracksHasMore ? (
             <Button
               variant="outline"
@@ -212,7 +212,7 @@ function GenreDetail() {
             ))}
           </div>
         ) : rawTracks.length === 0 ? (
-          <div className="py-12 flex flex-col items-center justify-center border border-dashed border-border/40 rounded-2xl bg-stone-900/10">
+          <div className="py-12 flex flex-col items-center justify-center border border-dashed border-border/40 rounded-2xl bg-surface/10">
             <p className="text-muted-foreground text-sm font-medium">No songs in this genre.</p>
           </div>
         ) : (
@@ -224,24 +224,24 @@ function GenreDetail() {
                 <div key={group.albumId} className="flex flex-col gap-2">
                   <div className="flex items-center gap-3 px-4 py-2 first:mt-0">
                     {group.coverUrl ? (
-                      <div className="relative size-10 shrink-0 overflow-hidden rounded ring-1 ring-white/10">
+                      <div className="relative size-10 shrink-0 overflow-hidden rounded ring-1 ring-foreground/10">
                         <img src={group.coverUrl} alt="" className="size-full object-cover" />
                       </div>
                     ) : (
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded bg-stone-800 ring-1 ring-white/10">
-                        <DiscIcon className="size-5 text-stone-400" weight="duotone" />
+                      <div className="flex size-10 shrink-0 items-center justify-center rounded bg-muted ring-1 ring-foreground/10">
+                        <DiscIcon className="size-5 text-muted-foreground" weight="duotone" />
                       </div>
                     )}
                     <Link
                       to="/app/library/albums/$id"
                       params={{ id: group.albumId }}
-                      className="min-w-0 text-sm font-bold uppercase tracking-widest text-white/70 transition-colors hover:text-primary"
+                      className="min-w-0 text-sm font-bold uppercase tracking-widest text-foreground/70 transition-colors hover:text-primary"
                     >
                       <span className="line-clamp-2">{group.title}</span>
                     </Link>
                   </div>
 
-                  <div className="mb-2 grid grid-cols-[3rem_1fr_auto] gap-4 border-b border-white/5 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                  <div className="mb-2 grid grid-cols-[3rem_1fr_auto] gap-4 border-b border-foreground/5 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                     <div className="text-center">#</div>
                     <div>Title</div>
                     <div className="pr-2">Time</div>
@@ -282,7 +282,7 @@ function GenreDetail() {
               );
             })}
             {tracksHasMore ? (
-              <div className="flex justify-center border-t border-white/5 pt-6 pb-2">
+              <div className="flex justify-center border-t border-foreground/5 pt-6 pb-2">
                 <Button
                   variant="ghost"
                   size="sm"

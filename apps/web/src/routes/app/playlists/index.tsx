@@ -27,10 +27,10 @@ function RouteComponent() {
     return (
       <div className="flex flex-col gap-8">
         <div className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl p-12 text-center backdrop-blur-sm">
-          <div className="mb-6 rounded-full bg-stone-800/50 p-6 ring-1 ring-white/5">
+          <div className="mb-6 rounded-full bg-muted/50 p-6 ring-1 ring-foreground/5">
             <PlaylistIcon className="size-12 text-muted-foreground" weight="duotone" />
           </div>
-          <h3 className="mb-2 text-xl font-semibold text-white">No playlists yet</h3>
+          <h3 className="mb-2 text-xl font-semibold text-foreground">No playlists yet</h3>
           <p className="mb-2 max-w-sm text-muted-foreground leading-relaxed">
             Create a playlist from the button above, or favorite songs from the player.
           </p>

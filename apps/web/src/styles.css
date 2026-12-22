@@ -43,20 +43,21 @@ code {
   --card-foreground: oklch(0.147 0.004 49.25);
   --popover: oklch(0.985 0.001 106.423);
   --popover-foreground: oklch(0.147 0.004 49.25);
-  --primary: oklch(69.6% 0.17 162.48);
+  /* emerald-700: keeps text-primary and white-on-primary at WCAG AA (4.5:1) on light surfaces */
+  --primary: oklch(0.508 0.118 165.612);
   --primary-foreground: oklch(0.982 0.016 155.826);
   --secondary: oklch(0.96 0.004 106.424);
   --secondary-foreground: oklch(0.268 0.007 34.298);
   --muted: oklch(0.96 0.004 106.424);
-  --muted-foreground: oklch(0.553 0.013 58.071);
+  --muted-foreground: oklch(0.5 0.013 58.071);
   --accent: oklch(0.96 0.004 106.424);
   --accent-foreground: oklch(0.268 0.007 34.298);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.577 0.245 27.325);
   --border: oklch(0.885 0.006 106.424);
   --input: oklch(0.885 0.006 106.424);
-  --ring: oklch(69.6% 0.17 162.48);
-  --chart-1: oklch(69.6% 0.17 162.48);
+  --ring: oklch(0.508 0.118 165.612);
+  --chart-1: oklch(0.508 0.118 165.612);
   --chart-2: oklch(84.5% 0.143 164.978);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
@@ -64,12 +65,16 @@ code {
   --radius: 0.5rem;
   --sidebar: oklch(0.97 0.001 106.424);
   --sidebar-foreground: oklch(0.147 0.004 49.25);
-  --sidebar-primary: oklch(69.6% 0.17 162.48);
+  --sidebar-primary: oklch(0.508 0.118 165.612);
   --sidebar-primary-foreground: oklch(0.982 0.016 155.826);
   --sidebar-accent: oklch(0.96 0.004 106.424);
   --sidebar-accent-foreground: oklch(0.268 0.007 34.298);
   --sidebar-border: oklch(0.885 0.006 106.424);
-  --sidebar-ring: oklch(69.6% 0.17 162.48);
+  --sidebar-ring: oklch(0.508 0.118 165.612);
+  /* Raised surface for panels, inputs and placeholders on top of the background. */
+  --surface: oklch(0.955 0.003 106.424);
+  /* Text and icons drawn on top of images or dark scrims; stays light in every theme. */
+  --on-media: oklch(0.985 0.001 106.423);
 }
 
 .dark {
@@ -105,6 +110,8 @@ code {
   --sidebar-accent-foreground: oklch(59.6% 0.145 163.225);
   --sidebar-border: oklch(0.268 0.007 34.298);
   --sidebar-ring: oklch(59.6% 0.145 163.225);
+  --surface: oklch(0.216 0.006 56.043);
+  --on-media: oklch(0.985 0.001 106.423);
 }
 
 @theme inline {
@@ -144,6 +151,8 @@ code {
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-surface: var(--surface);
+  --color-on-media: var(--on-media);
   --ease-apple: cubic-bezier(0.16, 1, 0.3, 1);
 }
 

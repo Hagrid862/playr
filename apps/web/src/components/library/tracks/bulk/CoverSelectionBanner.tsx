@@ -92,7 +92,7 @@ function ProminentCoverPicker({
                   >
                     <img src={group.previewUrl} alt="" className="size-full object-cover" />
                     {count > 1 && (
-                      <span className="absolute bottom-1 right-1 rounded bg-black/65 px-1 py-px text-[9px] font-medium tabular-nums text-white">
+                      <span className="absolute bottom-1 right-1 rounded bg-black/65 px-1 py-px text-[9px] font-medium tabular-nums text-on-media">
                         {count}×
                       </span>
                     )}

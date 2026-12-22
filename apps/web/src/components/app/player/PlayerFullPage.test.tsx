@@ -583,7 +583,7 @@ describe('PlayerFullPage', () => {
 
       customRender(<PlayerFullPage />);
       const lyricsBtn = screen.getByRole('button', { name: 'Lyrics' });
-      expect(lyricsBtn.className).toContain('text-white');
+      expect(lyricsBtn.className).toContain('bg-foreground/15');
     });
 
     it('highlights queue button when queue sidebar is open', () => {
@@ -598,7 +598,7 @@ describe('PlayerFullPage', () => {
 
       customRender(<PlayerFullPage />);
       const queueBtn = screen.getByRole('button', { name: 'Queue' });
-      expect(queueBtn.className).toContain('text-white');
+      expect(queueBtn.className).toContain('bg-foreground/15');
     });
   });
 

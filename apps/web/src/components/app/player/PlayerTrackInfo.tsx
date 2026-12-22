@@ -38,17 +38,17 @@ export function PlayerTrackInfo({
   return (
     <div
       className={cn(
-        'flex-1 max-w-[600px] border border-white/8 bg-stone-900 flex items-stretch relative shadow-xl h-14',
+        'flex-1 max-w-[600px] border border-foreground/8 bg-surface flex items-stretch relative shadow-xl h-14',
       )}
       style={{ borderRadius: '0.5rem' }}
     >
       {/* Floating Rounded Square Artwork */}
       <div className="p-1.5 shrink-0 max-w-14">
-        <div className="h-full aspect-square bg-stone-800 rounded flex items-center justify-center overflow-hidden shadow-inner">
+        <div className="h-full aspect-square bg-muted rounded flex items-center justify-center overflow-hidden shadow-inner">
           {coverUrl ? (
             <img src={coverUrl} alt="" className="size-full object-cover" />
           ) : (
-            <MusicNotesIcon size={20} className="text-stone-600" />
+            <MusicNotesIcon size={20} className="text-muted-foreground/70" />
           )}
         </div>
       </div>
@@ -57,7 +57,7 @@ export function PlayerTrackInfo({
       <div className="flex-1 flex flex-col justify-center min-w-0 pr-3 pl-0 py-1.5 relative">
         {/* Top Row: Title & Artist / Time Reveal */}
         <div className="flex flex-col min-w-0 flex-1 justify-center">
-          <div className="text-white font-semibold flex items-center gap-2 truncate text-[14px] leading-tight">
+          <div className="text-foreground font-semibold flex items-center gap-2 truncate text-[14px] leading-tight">
             <span className="truncate" data-testid="track-title">
               {trackTitle}
             </span>
@@ -74,7 +74,7 @@ export function PlayerTrackInfo({
                   </TooltipTrigger>
                   <TooltipContent
                     side="top"
-                    className="bg-stone-800 text-stone-200 border-stone-700 text-xs font-medium"
+                    className="bg-muted text-foreground/90 border-foreground/20 text-xs font-medium"
                   >
                     Playing in Lossless Quality
                   </TooltipContent>
@@ -96,7 +96,7 @@ export function PlayerTrackInfo({
                   </TooltipTrigger>
                   <TooltipContent
                     side="top"
-                    className="bg-stone-800 text-stone-200 border-stone-700 text-xs font-medium z-999"
+                    className="bg-muted text-foreground/90 border-foreground/20 text-xs font-medium z-999"
                   >
                     Playing MP3 stream (compatibility fallback, quality might be worse)
                   </TooltipContent>
@@ -107,7 +107,7 @@ export function PlayerTrackInfo({
           <div
             data-testid="track-artist"
             className={cn(
-              'text-white/50 text-[12px] truncate font-medium transition-all duration-300',
+              'text-foreground/50 text-[12px] truncate font-medium transition-all duration-300',
               isHoveringSlider || isDraggingSlider
                 ? 'opacity-0 translate-y-1'
                 : 'opacity-100 translate-y-0',
@@ -119,7 +119,7 @@ export function PlayerTrackInfo({
           {/* Hover-reveal times */}
           <div
             className={cn(
-              'absolute left-0 right-3 top-[26px] flex items-center justify-between text-[11px] text-white/40 tabular-nums transition-all duration-300 pointer-events-none',
+              'absolute left-0 right-3 top-[26px] flex items-center justify-between text-[11px] text-foreground/40 tabular-nums transition-all duration-300 pointer-events-none',
               isHoveringSlider || isDraggingSlider
                 ? 'opacity-100 translate-y-0'
                 : 'opacity-0 -translate-y-1',

@@ -245,7 +245,7 @@ export function EditArtistForm({
 
       <div className="grid gap-8">
         {/* Media Section */}
-        <Card className="border-border/50 bg-stone-900/10 backdrop-blur-sm overflow-hidden">
+        <Card className="border-border/50 bg-surface/10 backdrop-blur-sm overflow-hidden">
           <CardHeader>
             <CardTitle className="text-2xl">Artist Media</CardTitle>
             <CardDescription>
@@ -256,7 +256,7 @@ export function EditArtistForm({
             <div className="relative">
               {/* Banner Area */}
               <div
-                className="relative h-48 w-full rounded-xl bg-stone-900/40 border-4 border-transparent overflow-hidden group transition-all hover:border-primary/50 cursor-pointer"
+                className="relative h-48 w-full rounded-xl bg-surface/40 border-4 border-transparent overflow-hidden group transition-all hover:border-primary/50 cursor-pointer"
                 onClick={() => bannerInputRef.current?.click()}
               >
                 {bannerPreview || artist.bannerId ? (
@@ -265,14 +265,14 @@ export function EditArtistForm({
                     className="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity"
                   />
                 ) : (
-                  <div className="size-full flex flex-col items-center justify-center bg-stone-950/40 gap-2">
+                  <div className="size-full flex flex-col items-center justify-center bg-background/40 gap-2">
                     <ImageIcon size={32} className="text-muted-foreground" />
                   </div>
                 )}
                 <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">
                   <div className="flex flex-col items-center gap-2">
-                    <CameraIcon size={24} className="text-white" />
-                    <span className="text-[10px] font-bold text-white uppercase tracking-widest">
+                    <CameraIcon size={24} className="text-on-media" />
+                    <span className="text-[10px] font-bold text-on-media uppercase tracking-widest">
                       Change Banner
                     </span>
                   </div>
@@ -282,7 +282,7 @@ export function EditArtistForm({
               {/* Avatar Overlap */}
               <div className="absolute -bottom-6 left-6 flex items-end gap-4">
                 <div
-                  className="group relative size-28 rounded-full bg-stone-900 border-4 border-stone-800 flex items-center justify-center overflow-hidden hover:border-primary/50 transition-all cursor-pointer shadow-2xl"
+                  className="group relative size-28 rounded-full bg-surface border-4 border-border flex items-center justify-center overflow-hidden hover:border-primary/50 transition-all cursor-pointer shadow-2xl"
                   onClick={(e) => {
                     e.stopPropagation();
                     avatarInputRef.current?.click();
@@ -299,7 +299,7 @@ export function EditArtistForm({
                       className="text-muted-foreground group-hover:text-primary transition-colors"
                     />
                   )}
-                  <div className="absolute inset-0 bg-stone-950/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-[8px] text-white font-bold uppercase tracking-wider text-center px-2">
+                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-[8px] text-on-media font-bold uppercase tracking-wider text-center px-2">
                     Change Photo
                   </div>
                 </div>
@@ -309,7 +309,7 @@ export function EditArtistForm({
         </Card>
 
         {/* Identity Section */}
-        <Card className="border-border/50 bg-stone-900/10 backdrop-blur-sm">
+        <Card className="border-border/50 bg-surface/10 backdrop-blur-sm">
           <CardHeader>
             <CardTitle className="text-2xl">Basic Information</CardTitle>
             <CardDescription>Manage your artist{`'s`} public name and biography.</CardDescription>

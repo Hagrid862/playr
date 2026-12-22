@@ -177,11 +177,11 @@ function RouteComponent() {
                 className="absolute inset-0 size-36 sm:size-56 rounded-2xl object-cover blur-lg opacity-35 scale-100 translate-y-4 saturate-150 pointer-events-none"
               />
             )}
-            <div className="relative size-36 sm:size-56 p-0 rounded-lg shadow-xl shrink-0 overflow-hidden bg-stone-800 flex items-center justify-center border border-white/10">
+            <div className="relative size-36 sm:size-56 p-0 rounded-lg shadow-xl shrink-0 overflow-hidden bg-muted flex items-center justify-center border border-foreground/10">
               {album.cover?.url ? (
                 <img src={album.cover.url} alt={album.name} className="size-full object-cover" />
               ) : (
-                <DiscIcon className="size-1/2 text-stone-400" weight="duotone" />
+                <DiscIcon className="size-1/2 text-muted-foreground" weight="duotone" />
               )}
             </div>
           </div>
@@ -190,23 +190,23 @@ function RouteComponent() {
           <div className="flex-1 pb-2 text-center md:text-left">
             <div className="mb-1 flex flex-wrap items-center justify-center md:justify-start gap-x-2 text-[10px] sm:text-xs font-semibold">
               <span className="text-primary tracking-widest uppercase">{typeLabel}</span>
-              <span className="text-stone-500" aria-hidden="true">
+              <span className="text-muted-foreground/85" aria-hidden="true">
                 -
               </span>
               <span className="text-muted-foreground">{genreMiddleEl}</span>
               {dateSegment ? (
                 <>
-                  <span className="text-stone-500" aria-hidden="true">
+                  <span className="text-muted-foreground/85" aria-hidden="true">
                     -
                   </span>
                   <span className="text-muted-foreground">{dateSegment}</span>
                 </>
               ) : null}
             </div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-white opacity-90 truncate max-w-2xl mb-1">
+            <h2 className="text-2xl sm:text-3xl font-bold text-foreground opacity-90 truncate max-w-2xl mb-1">
               {album.name}
             </h2>
-            <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 text-sm text-stone-400 font-medium">
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 text-sm text-muted-foreground font-medium">
               {album.artists && album.artists.length > 0 ? (
                 album.artists.map((artist, i) => (
                   <span key={artist.id} className="flex items-center">
@@ -221,7 +221,7 @@ function RouteComponent() {
                   </span>
                 ))
               ) : (
-                <span className="text-stone-400">{UNKNOWN_ARTIST_LABEL}</span>
+                <span className="text-muted-foreground">{UNKNOWN_ARTIST_LABEL}</span>
               )}
               {album.tracks && album.tracks.length > 0 && (
                 <>
@@ -268,7 +268,7 @@ function RouteComponent() {
           <Button
             variant="outline"
             size="lg"
-            className="h-10 sm:h-12 rounded-lg gap-1.5 sm:gap-2 px-5 sm:px-8 text-sm sm:text-base font-bold border-border bg-stone-900/20 backdrop-blur-md hover:bg-stone-800/40 active:scale-98 transition-all"
+            className="h-10 sm:h-12 rounded-lg gap-1.5 sm:gap-2 px-5 sm:px-8 text-sm sm:text-base font-bold border-border bg-surface/20 backdrop-blur-md hover:bg-muted/40 active:scale-98 transition-all"
           >
             <ShuffleIcon weight="bold" size={18} className="sm:size-5" /> Shuffle
           </Button>
@@ -335,17 +335,17 @@ function RouteComponent() {
         {/* Tracks List */}
         <div className="flex flex-col gap-6 px-0 md:px-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-xl font-bold text-white/90">Tracks</h3>
+            <h3 className="text-xl font-bold text-foreground/90">Tracks</h3>
           </div>
 
           {!album.tracks || album.tracks.length === 0 ? (
-            <div className="py-12 flex flex-col items-center justify-center border border-dashed border-border/40 rounded-2xl bg-stone-900/10">
+            <div className="py-12 flex flex-col items-center justify-center border border-dashed border-border/40 rounded-2xl bg-surface/10">
               <p className="text-muted-foreground text-sm font-medium">No tracks available</p>
             </div>
           ) : (
             <div className="flex flex-col gap-8">
               {/* Header Row */}
-              <div className="grid grid-cols-[3rem_1fr_auto] gap-4 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground border-b border-white/5 mb-2">
+              <div className="grid grid-cols-[3rem_1fr_auto] gap-4 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground border-b border-foreground/5 mb-2">
                 <div className="text-center">#</div>
                 <div>Title</div>
                 <div className="pr-2">Time</div>
@@ -370,7 +370,7 @@ function RouteComponent() {
                       {hasMultipleDiscs && (
                         <div className="flex items-center gap-4 px-4 py-2 mt-4 first:mt-0">
                           <DiscIcon size={20} className="text-primary" weight="duotone" />
-                          <h4 className="text-sm font-bold uppercase tracking-widest text-white/60">
+                          <h4 className="text-sm font-bold uppercase tracking-widest text-foreground/60">
                             Disc {discNumber}
                           </h4>
                         </div>

@@ -42,7 +42,7 @@ export function PlaylistFormCover({
     <div
       className={cn(
         'w-full rounded-xl border border-border/55 bg-muted/20 p-5 shadow-sm sm:p-6',
-        'ring-1 ring-inset ring-white/[0.04]',
+        'ring-1 ring-inset ring-foreground/4',
       )}
     >
       <div className="flex w-full flex-col gap-4">
@@ -85,10 +85,10 @@ export function PlaylistFormCover({
               className={cn(
                 'group relative z-[1] flex size-48 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 shadow-xl transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50',
                 showImage
-                  ? 'border-stone-700/70 bg-stone-900 hover:border-primary/45'
+                  ? 'border-foreground/14 bg-surface hover:border-primary/45'
                   : removalPending
-                    ? 'border-amber-500/30 bg-gradient-to-b from-amber-950/25 to-stone-950/60 hover:border-amber-400/45'
-                    : 'border-dashed border-white/20 bg-gradient-to-b from-stone-900/50 to-stone-950/80 hover:border-primary/40 hover:from-stone-900/70',
+                    ? 'border-amber-500/30 bg-gradient-to-b from-amber-950/25 to-background/60 hover:border-amber-400/45'
+                    : 'border-dashed border-foreground/20 bg-gradient-to-b from-surface/50 to-background/80 hover:border-primary/40 hover:from-surface/70',
               )}
             >
               {showImage ? (
@@ -98,9 +98,9 @@ export function PlaylistFormCover({
                     alt=""
                     className="absolute inset-0 size-full object-cover transition-opacity duration-200 group-hover:opacity-55"
                   />
-                  <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-stone-950/60 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
-                    <CameraIcon size={26} weight="duotone" className="text-white" />
-                    <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-white">
+                  <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-black/60 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
+                    <CameraIcon size={26} weight="duotone" className="text-on-media" />
+                    <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-on-media">
                       Change
                     </span>
                   </div>

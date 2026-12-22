@@ -162,13 +162,13 @@ function RouteComponent() {
                 className="absolute inset-0 size-36 sm:size-56 rounded-2xl object-cover blur-lg opacity-35 scale-100 translate-y-4 saturate-150 pointer-events-none"
               />
             )}
-            <div className="relative size-36 sm:size-56 p-0 rounded-lg shadow-xl shrink-0 overflow-hidden bg-stone-800 flex items-center justify-center border border-white/10">
+            <div className="relative size-36 sm:size-56 p-0 rounded-lg shadow-xl shrink-0 overflow-hidden bg-muted flex items-center justify-center border border-foreground/10">
               {detail.systemRole === PlaylistSystemRole.favorites ? (
                 <FavoritesPlaylistCover />
               ) : coverUrl ? (
                 <img src={coverUrl} alt={detail.name} className="size-full object-cover" />
               ) : (
-                <PlaylistIcon className="size-1/2 text-stone-400" weight="duotone" />
+                <PlaylistIcon className="size-1/2 text-muted-foreground" weight="duotone" />
               )}
             </div>
           </div>
@@ -176,14 +176,14 @@ function RouteComponent() {
           <div className="flex-1 pb-2 text-center md:text-left">
             <div className="mb-1 flex flex-wrap items-center justify-center md:justify-start gap-x-2 text-[10px] sm:text-xs font-semibold">
               <span className="text-primary tracking-widest uppercase">Playlist</span>
-              <span className="text-stone-500" aria-hidden="true">
+              <span className="text-muted-foreground/85" aria-hidden="true">
                 -
               </span>
               <span className="text-muted-foreground">
                 {detail.totalTracks} {detail.totalTracks === 1 ? 'song' : 'songs'}
               </span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-white opacity-90 truncate max-w-2xl mb-1">
+            <h2 className="text-2xl sm:text-3xl font-bold text-foreground opacity-90 truncate max-w-2xl mb-1">
               {detail.name}
             </h2>
           </div>
@@ -207,7 +207,7 @@ function RouteComponent() {
           <Button
             variant="outline"
             size="lg"
-            className="h-10 sm:h-12 rounded-lg gap-1.5 sm:gap-2 px-5 sm:px-8 text-sm sm:text-base font-bold border-border bg-stone-900/20 backdrop-blur-md hover:bg-stone-800/40 active:scale-98 transition-all"
+            className="h-10 sm:h-12 rounded-lg gap-1.5 sm:gap-2 px-5 sm:px-8 text-sm sm:text-base font-bold border-border bg-surface/20 backdrop-blur-md hover:bg-muted/40 active:scale-98 transition-all"
             disabled={playableTracks.length === 0}
             onClick={() => {
               const shuffled = [...playableTracks].sort(() => Math.random() - 0.5);
@@ -286,18 +286,18 @@ function RouteComponent() {
 
         <div className="flex flex-col gap-6 px-0 md:px-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-xl font-bold text-white/90">Tracks</h3>
+            <h3 className="text-xl font-bold text-foreground/90">Tracks</h3>
           </div>
 
           {tracks.length === 0 ? (
-            <div className="py-12 flex flex-col items-center justify-center border border-dashed border-border/40 rounded-2xl bg-stone-900/10">
+            <div className="py-12 flex flex-col items-center justify-center border border-dashed border-border/40 rounded-2xl bg-surface/10">
               <p className="text-muted-foreground text-sm font-medium">
                 No tracks in this playlist yet.
               </p>
             </div>
           ) : (
             <div className="flex flex-col gap-8">
-              <div className="grid grid-cols-[3rem_1fr_auto] gap-4 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground border-b border-white/5 mb-2">
+              <div className="grid grid-cols-[3rem_1fr_auto] gap-4 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground border-b border-foreground/5 mb-2">
                 <div className="text-center">#</div>
                 <div>Title</div>
                 <div className="pr-2">Time</div>

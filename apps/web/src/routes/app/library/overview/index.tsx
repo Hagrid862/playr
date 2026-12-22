@@ -24,7 +24,7 @@ function RouteComponent() {
       return (
         <div className="flex flex-col items-center justify-center p-8 gap-4">
           <Spinner className="size-8 text-primary" />
-          <Skeleton className="h-6 w-48 bg-stone-800" />
+          <Skeleton className="h-6 w-48 bg-muted" />
         </div>
       );
     }
