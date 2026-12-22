@@ -1,0 +1,136 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { LoginPage } from "./login.po";
+import {
+  createVerifiedUser,
+  type VerifiedUser,
+} from "./fixtures/authenticated-user.helper";
+import { seedLibraryWithAlbumAndTrack } from "./fixtures/library-content.helper";
+import { uniqueLabel } from "./test-data.helper";
+
+/** Presses Tab until `target` is focused, so the test proves it can be reached. */
+async function tabTo(page: Page, target: Locator, maxPresses = 100) {
+  await expect(target).toBeVisible({ timeout: 30000 });
+  for (let press = 0; press < maxPresses; press += 1) {
+    await page.keyboard.press("Tab");
+    if (await target.evaluate((el) => el === document.activeElement)) return;
+  }
+  throw new Error(`Not reachable with Tab in ${maxPresses} presses`);
+}
+
+function songCard(page: Page, trackName: string): Locator {
+  return page
+    .locator("section")
+    .filter({
+      has: page.getByRole("heading", { name: "Recently Added Songs" }),
+    })
+    .getByRole("button", { name: new RegExp(trackName) });
+}
+
+test.describe("Home: from guest screen to first listen", () => {
+  test.describe.configure({ mode: "serial", timeout: 180_000 });
+
+  let user: VerifiedUser;
+  const names = {
+    artistName: uniqueLabel("Home Artist"),
+    albumName: uniqueLabel("Home Album"),
+    trackName: uniqueLabel("Home Song"),
+  };
+
+  test("with the keyboard", async ({ page }) => {
+    await test.step("guest screen keeps focus on its two links", async () => {
+      await page.goto("/app");
+      const overlay = page.getByRole("dialog", {
+        name: "Your music, your way",
+      });
+      const getStarted = overlay.getByRole("link", { name: "Get Started" });
+
+      await tabTo(page, getStarted);
+      await page.keyboard.press("Tab");
+      await expect(
+        overlay.getByRole("link", { name: "Sign In" }),
+      ).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(getStarted).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/auth\/register/);
+    });
+
+    user = await createVerifiedUser(page, { prefix: "home_user" });
+
+    await test.step("create the library from Home", async () => {
+      await tabTo(
+        page,
+        page.getByRole("button", { name: "Create Library", exact: true }),
+      );
+      await page.keyboard.press("Enter");
+      await expect(
+        page.getByRole("heading", { name: "Import your first music" }),
+      ).toBeVisible({ timeout: 15000 });
+    });
+
+    await test.step("open the import form and its file picker", async () => {
+      await tabTo(page, page.getByRole("link", { name: "Import music" }));
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/app\/library\/albums\/create/);
+
+      await tabTo(
+        page,
+        page.getByRole("button", { name: /Click here or drop audio files/ }),
+      );
+      const fileChooser = page.waitForEvent("filechooser");
+      await page.keyboard.press("Enter");
+      await fileChooser;
+    });
+
+    await seedLibraryWithAlbumAndTrack(page, names);
+
+    await test.step("play the first song from Home", async () => {
+      await page.goto("/app");
+      await tabTo(page, songCard(page, names.trackName));
+      await page.keyboard.press("Enter");
+
+      await expect(page.getByTestId("track-title")).toHaveText(names.trackName);
+      await expect(
+        page
+          .getByLabel("Player Controls")
+          .getByRole("button", { name: "Pause" }),
+      ).toBeVisible();
+    });
+  });
+
+  test("with touch on a phone", async ({ browser, baseURL }) => {
+    // Short landscape first: both guest links must still be reachable there.
+    const context = await browser.newContext({
+      baseURL,
+      viewport: { width: 667, height: 375 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const page = await context.newPage();
+
+    await page.goto("/app");
+    await page.getByRole("link", { name: "Sign In" }).tap();
+    await expect(page).toHaveURL(/\/auth\/login/);
+    await page.setViewportSize({ width: 390, height: 664 });
+
+    const loginPage = new LoginPage(page);
+    await loginPage.emailInput.fill(user.email);
+    await loginPage.passwordInput.fill(user.password);
+    await loginPage.submitButton.tap();
+    await expect(page).toHaveURL(/\/app/, { timeout: 15000 });
+
+    await songCard(page, names.trackName).tap();
+    await expect(
+      page
+        .getByRole("button", { name: "Pause", exact: true })
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
+
+    await page.getByRole("link", { name: "View all songs" }).tap();
+    await expect(page).toHaveURL(/\/app\/library\/songs/);
+    await expect(page.getByText(names.trackName).first()).toBeVisible();
+
+    await context.close();
+  });
+});
