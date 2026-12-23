@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ArrowsClockwiseIcon, CircleNotchIcon } from '@phosphor-icons/react';
+import { blurAfterClick } from '@/lib/blur-after-click';
 
 interface ForgotPasswordFormProps {
   formData: FormData;
@@ -43,7 +44,7 @@ export function ForgotPasswordForm({
           placeholder="john@example.com"
           value={formData.email}
           onChange={(e) => onChange('email', e.target.value)}
-          onBlur={() => onBlur('email')}
+          onBlur={(e) => blurAfterClick(e.currentTarget, () => onBlur('email'))}
           disabled={isLoading}
           required
         />

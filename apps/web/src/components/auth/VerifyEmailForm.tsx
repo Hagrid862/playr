@@ -5,6 +5,7 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { ArrowsClockwiseIcon, CircleNotchIcon } from '@phosphor-icons/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
+import { blurAfterClick } from '@/lib/blur-after-click';
 
 interface VerifyEmailFormProps {
   formData: FormData;
@@ -49,7 +50,7 @@ export function VerifyEmailForm({
             pattern={REGEXP_ONLY_DIGITS}
             value={formData.otpCode}
             onChange={(value) => onChange('otpCode', value)}
-            onBlur={() => onBlur('otpCode')}
+            onBlur={(e) => blurAfterClick(e.currentTarget, () => onBlur('otpCode'))}
             disabled={isVerifyEmailLoading}
           >
             <InputOTPGroup className="gap-1 *:data-[slot=input-otp-slot]:h-10 *:data-[slot=input-otp-slot]:w-8 sm:*:data-[slot=input-otp-slot]:h-12 sm:*:data-[slot=input-otp-slot]:w-10 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border *:data-[slot=input-otp-slot]:text-xl">

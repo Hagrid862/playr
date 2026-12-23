@@ -1,6 +1,7 @@
 import { Field, FieldContent, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useId } from 'react';
+import { blurAfterClick } from '@/lib/blur-after-click';
 
 interface TextFieldProps {
   label: string;
@@ -39,7 +40,7 @@ export function TextField({
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          onBlur={onBlur}
+          onBlur={(e) => blurAfterClick(e.currentTarget, onBlur)}
           autoComplete={autoComplete}
           autoFocus={autoFocus}
           aria-invalid={!!error}

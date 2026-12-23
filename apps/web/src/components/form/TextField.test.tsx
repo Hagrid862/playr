@@ -1,5 +1,5 @@
 import { customRender } from '@repo/testing/web';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TextField } from './TextField';
 
@@ -60,6 +60,19 @@ describe('TextField', () => {
       fireEvent.blur(input);
 
       expect(onBlur).toHaveBeenCalled();
+    });
+
+    it('holds validation back until the click that blurred it is over', async () => {
+      const onBlur = vi.fn();
+      customRender(<TextField {...getDefaultProps()} onBlur={onBlur} />);
+
+      // Validating on mouse down would shift the layout and lose the click
+      fireEvent.mouseDown(document.body);
+      fireEvent.blur(screen.getByPlaceholderText('Enter username'));
+      expect(onBlur).not.toHaveBeenCalled();
+
+      fireEvent.mouseUp(document.body);
+      await waitFor(() => expect(onBlur).toHaveBeenCalledTimes(1));
     });
   });
 

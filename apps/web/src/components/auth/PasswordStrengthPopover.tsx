@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
 import { CheckCircleIcon, XCircleIcon } from '@phosphor-icons/react';
+import { blurAfterClick } from '@/lib/blur-after-click';
 
 interface PasswordStrengthPopoverProps {
   password: string;
@@ -73,7 +74,7 @@ export function PasswordStrengthPopover({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onFocus={onFocus}
-          onBlur={onBlur}
+          onBlur={(e) => blurAfterClick(e.currentTarget, onBlur)}
           className={hasError ? 'border-destructive focus-visible:ring-destructive/50' : ''}
         />
       </PopoverTrigger>

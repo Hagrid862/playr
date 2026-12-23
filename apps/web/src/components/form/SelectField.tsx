@@ -8,6 +8,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useId } from 'react';
+import { blurAfterClick } from '@/lib/blur-after-click';
 
 interface SelectOption {
   value: string;
@@ -53,7 +54,7 @@ export function SelectField({
           tabIndex={0}
           disabled={disabled}
           className={`w-full ${error ? 'border-destructive focus-visible:ring-destructive/50' : ''}`}
-          onBlur={onBlur}
+          onBlur={(e) => blurAfterClick(e.currentTarget, onBlur)}
         >
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
