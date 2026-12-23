@@ -175,6 +175,9 @@ export function usePlaybackMediaSession(
     localPlaybackDeviceId,
   });
 
+  // The player unmounts with its account; the OS controls must not keep naming its track.
+  useEffect(() => clearMediaSessionPresentation, []);
+
   useEffect(() => {
     if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) {
       return;

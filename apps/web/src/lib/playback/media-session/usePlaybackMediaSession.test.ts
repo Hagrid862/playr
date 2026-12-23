@@ -232,6 +232,20 @@ describe('usePlaybackMediaSession', () => {
     expect(md?.artwork).toEqual([]);
   });
 
+  it('stops naming the track when the player unmounts', () => {
+    const state = minimalPlayerState();
+    getState.mockImplementation(() => state);
+    const { unmount } = customRenderHook(() =>
+      usePlaybackMediaSession({ current: document.createElement('audio') }),
+    );
+    expect(navigator.mediaSession.metadata).not.toBe(null);
+
+    unmount();
+
+    expect(navigator.mediaSession.metadata).toBe(null);
+    expect(navigator.mediaSession.playbackState).toBe('none');
+  });
+
   it('clears presentation when another device is active', () => {
     const state = minimalPlayerState({
       activeDeviceId: 'remote-device',

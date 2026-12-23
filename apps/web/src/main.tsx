@@ -14,7 +14,7 @@ import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react
 import { toast } from 'sonner';
 
 import { TooltipProvider } from './components/ui/tooltip';
-import { useAuthStore } from './stores/auth.store';
+import { followOtherTabs, useAuthStore } from './stores/auth.store';
 import { ThemeProvider } from 'next-themes';
 
 // Create a client
@@ -62,6 +62,12 @@ useAuthStore.subscribe((auth, previous) => {
   disconnectPlaybackSync();
   queryClient.clear();
   router.clearCache();
+});
+
+followOtherTabs((user) => {
+  // Messages and URLs may name the previous account's music.
+  toast.dismiss();
+  void router.navigate({ to: user ? '/app' : '/auth/login', replace: true });
 });
 
 // Register the router instance for type safety
