@@ -9,6 +9,8 @@ import { ForgotPasswordForm } from '@/components/auth/ForgotPasswordForm.tsx';
 import { RecoverPasswordForm } from '@/components/auth/RecoverPasswordForm.tsx';
 import { Button } from '@/components/ui/button.tsx';
 import { ArrowLeftIcon } from '@phosphor-icons/react';
+import { toast } from 'sonner';
+import { ApiError } from '@/lib/api-error';
 
 export const Route = createFileRoute('/auth/forgot-password')({
   component: RouteComponent,
@@ -16,6 +18,8 @@ export const Route = createFileRoute('/auth/forgot-password')({
 
 const RESEND_COOLDOWN_KEY = 'reset-password-code-resend-available-at';
 const RESEND_COOLDOWN_SECONDS = 60;
+const RESET_REQUEST_MESSAGE = 'If an account exists for this email, we will send a reset code.';
+const RESET_REQUEST_ERROR = 'Could not request a reset code. Please try again.';
 
 export function RouteComponent() {
   const [showRecoverCard, setShowRecoverCard] = useState(false);
@@ -57,14 +61,12 @@ export function RouteComponent() {
     if (!data) return;
 
     try {
-      const result = await forgotPassword(data);
-      if (result.success) {
-        setShowRecoverCard(true);
-        startResendTimer();
-        recoverPasswordHandleChange('email', forgotPasswordFormData.email);
-      }
-    } catch (err) {
-      console.error('Failed to send forgot password email', err);
+      await forgotPassword(data);
+      recoverPasswordHandleChange('email', data.email);
+      startResendTimer();
+      setShowRecoverCard(true);
+    } catch {
+      toast.error(RESET_REQUEST_ERROR);
     }
   };
 
@@ -74,22 +76,25 @@ export function RouteComponent() {
     if (!data) return;
 
     try {
-      const result = await recoverPassword(data);
-      if (result.success) {
-        await navigate({ to: '/auth/login' });
-      }
-    } catch (err) {
-      console.error('Failed to recover password', err);
+      await recoverPassword(data);
+      await navigate({ to: '/auth/login' });
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError && error.status === 400
+          ? 'Invalid or expired reset code.'
+          : 'Could not reset your password. Request a new code and try again.',
+      );
     }
   };
 
   const onResendCode = async () => {
     if (resendTimer > 0) return;
     try {
-      await forgotPassword({ email: forgotPasswordFormData.email });
+      await forgotPassword({ email: recoverPasswordFormData.email });
       startResendTimer();
-    } catch (err) {
-      console.error('Failed to resend code', err);
+      toast.success(RESET_REQUEST_MESSAGE);
+    } catch {
+      toast.error(RESET_REQUEST_ERROR);
     }
   };
 
@@ -123,7 +128,7 @@ export function RouteComponent() {
               Recover your password
             </CardTitle>
             <CardDescription className="py-2 w-full">
-              Enter your email to which we will sent code to reset your password.
+              Enter your email address to request a reset code.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-6">
@@ -153,7 +158,7 @@ export function RouteComponent() {
           <CardHeader className="w-full">
             <CardTitle className="text-2xl w-full whitespace-nowrap">Reset your password</CardTitle>
             <CardDescription className="py-2 w-full">
-              Enter the code sent to your email and your new password.
+              {RESET_REQUEST_MESSAGE} Enter the code and your new password.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-6">

@@ -1,7 +1,7 @@
 import { ForgotPasswordResponse } from '@repo/contracts';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { ForgotPasswordCommand } from '@/features/auth/commands/impl/forgot-password.command';
-import { InternalServerErrorException, Logger } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { EmailAddressRepository } from '@/shared/repositories/email-address.repository';
 import { EmailAuthService } from '@/features/auth/services/email-auth.service';
 
@@ -19,26 +19,22 @@ export class ForgotPasswordHandler implements ICommandHandler<ForgotPasswordComm
   async execute(command: ForgotPasswordCommand): Promise<ForgotPasswordData> {
     const { email } = command.payload;
 
-    const emailObject = await this.emailAddressRepository.getByEmail(email);
+    try {
+      const account = await this.emailAddressRepository.getPrimaryByEmailWithUser(email);
 
-    if (!emailObject) {
-      this.logger.warn(`Forgot password request for unknown email:. Returning isEmailSent: false.`);
-      return { isEmailSent: false };
+      if (account) {
+        const sent = await this.emailAuthService.beginOtpVerificationViaEmail(
+          account,
+          'passwordReset',
+        );
+        if (!sent) {
+          this.logger.warn('Password reset email could not be sent');
+        }
+      }
+    } catch (error) {
+      this.logger.error('Failed to process password reset request', error);
     }
 
-    const isEmailSent = await this.emailAuthService.beginOtpVerificationViaEmail(
-      emailObject,
-      'passwordReset',
-    );
-    this.logger.log(`OTP email sent status for ${emailObject.id}: ${isEmailSent}`);
-
-    if (!isEmailSent) {
-      throw new InternalServerErrorException('Failed to send email for password retrieval');
-    }
-
-    this.logger.debug(
-      `ForgotPasswordCommand successfully executed for email: ${emailObject.id}. isEmailSent: true`,
-    );
-    return { isEmailSent };
+    return { accepted: true };
   }
 }

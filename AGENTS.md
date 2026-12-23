@@ -16,6 +16,8 @@
 
 ## Development Workflow
 
+Name issue branches `{issue-id}-{issue-name-with-dashes}`. Use lowercase, drop diacritics, and separate words with hyphens. For example, `PLA-11` and `Odzyskiwanie hasła i rejestracja` become `pla-11-odzyskiwanie-hasla-i-rejestracja`.
+
 **Start**: `pnpm dev` (assumes Docker Compose is running; see `.cursor/rules/never-run-pnpm-dev.mdc`).
 
 **Testing**:

@@ -3,7 +3,7 @@ import { z } from "zod";
 
 export const ForgotPasswordResponseSchema = createApiResponseSchema(
   z.object({
-    isEmailSent: z.boolean(),
+    accepted: z.literal(true),
   }),
 );
 

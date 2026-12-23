@@ -453,31 +453,29 @@ describe('AuthController (Integration)', () => {
       email: 'test@example.com',
     };
 
-    it('should send password reset email successfully (200)', async () => {
-      const emailObj = emailAddressBuilder({
+    it('returns the same response for known and unknown addresses', async () => {
+      const account = emailAddressBuilder({
         email: forgotPasswordData.email,
         status: EmailStatus.verified,
+        type: EmailType.primary,
       });
 
-      prismaMock.client.emailAddress.findUnique.mockResolvedValue(emailObj);
+      const emailWithUser = { ...account, user: userBuilder({ id: account.userId }) };
+      prismaMock.client.emailAddress.findUnique
+        .mockResolvedValueOnce(emailWithUser)
+        .mockResolvedValueOnce(null);
 
-      const response = await request(app.getHttpServer())
-        .post('/auth/forgot-password')
-        .send(forgotPasswordData)
-        .expect(200);
+      const send = () =>
+        request(app.getHttpServer())
+          .post('/auth/forgot-password')
+          .send(forgotPasswordData)
+          .expect(200);
 
-      expect(response.body.data.isEmailSent).toBe(true);
-    });
-
-    it('should return 200 with isEmailSent false if email not found', async () => {
-      prismaMock.client.emailAddress.findUnique.mockResolvedValue(null);
-
-      const response = await request(app.getHttpServer())
-        .post('/auth/forgot-password')
-        .send(forgotPasswordData)
-        .expect(200);
-
-      expect(response.body.data.isEmailSent).toBe(false);
+      const known = await send();
+      const unknown = await send();
+      expect(known.body).toMatchObject({ success: true, data: { accepted: true }, error: null });
+      expect(known.body.data).toEqual({ accepted: true });
+      expect(unknown.body).toEqual({ ...known.body, meta: unknown.body.meta });
     });
 
     it('should return 400 if email format is invalid', async () => {
@@ -521,12 +519,8 @@ describe('AuthController (Integration)', () => {
       });
       const userObj = userBuilder({ id: emailObj.userId });
 
-      // getByEmail then userRepository.getByEmail — both use emailAddress.findUnique
-      prismaMock.client.emailAddress.findUnique.mockResolvedValueOnce(emailObj);
-      prismaMock.client.emailAddress.findUnique.mockResolvedValueOnce({
-        ...emailObj,
-        user: userObj,
-      } as any);
+      const emailWithUser = { ...emailObj, user: userObj };
+      prismaMock.client.emailAddress.findUnique.mockResolvedValue(emailWithUser);
 
       // Mock OTP verification (Redis mock)
       const redis = app.get('REDIS_CLIENT');
@@ -549,15 +543,15 @@ describe('AuthController (Integration)', () => {
       expect(response.body.data.success).toBe(true);
     });
 
-    it('should return 200 with success false if email not found', async () => {
+    it('should return the invalid code error if the account is not found', async () => {
       prismaMock.client.emailAddress.findUnique.mockResolvedValue(null);
 
       const response = await request(app.getHttpServer())
         .post('/auth/recover-password')
         .send(recoverPasswordData)
-        .expect(200);
+        .expect(400);
 
-      expect(response.body.data.success).toBe(false);
+      expect(response.body.error.message).toBe('Invalid or expired OTP code');
     });
 
     it('should return 400 for invalid OTP code', async () => {

@@ -187,20 +187,15 @@ export class AuthController {
 
   @Post('forgot-password')
   @HttpCode(200)
-  @ApiOperation({ summary: 'send password retrieval code via email' })
+  @ApiOperation({ summary: 'Request a password reset code' })
   @ApiResponse({
     status: 200,
-    description: 'password retrieval code sent successfully',
+    description: 'Password reset request accepted',
     type: ForgotPasswordResponseDto,
   })
   @ApiResponse({
     status: 400,
-    description: 'Email not found',
-    type: ApiErrorResponseDto,
-  })
-  @ApiResponse({
-    status: 500,
-    description: 'Failed to send email for password retrieval',
+    description: 'Invalid email address',
     type: ApiErrorResponseDto,
   })
   async forgotPassword(@Body() body: ForgotPasswordRequestDto) {
@@ -209,20 +204,20 @@ export class AuthController {
 
   @Post('recover-password')
   @HttpCode(200)
-  @ApiOperation({ summary: 'finish password retrieval process by changing password' })
+  @ApiOperation({ summary: 'Reset a password with a verification code' })
   @ApiResponse({
     status: 200,
-    description: 'password changed successfully',
+    description: 'Password changed and existing sessions revoked',
     type: RecoverPasswordResponseDto,
   })
   @ApiResponse({
     status: 400,
-    description: 'Email not found or Invalid or expired OTP code',
+    description: 'Invalid request or invalid or expired verification code',
     type: ApiErrorResponseDto,
   })
   @ApiResponse({
     status: 500,
-    description: 'Failed to update user password',
+    description: 'Password reset failed',
     type: ApiErrorResponseDto,
   })
   async recoverPassword(@Body() body: RecoverPasswordRequestDto) {

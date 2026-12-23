@@ -3,7 +3,7 @@ import { z } from "zod";
 
 export const RecoverPasswordResponseSchema = createApiResponseSchema(
   z.object({
-    success: z.boolean(),
+    success: z.literal(true),
   }),
 );
 
