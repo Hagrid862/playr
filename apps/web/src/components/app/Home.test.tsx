@@ -78,6 +78,7 @@ type ListHook =
   | typeof useLibraryTracks;
 
 const refetch = vi.fn();
+const refetchHistory = vi.fn();
 
 function mockList(hook: ListHook, state: 'loading' | 'error' | unknown[]) {
   vi.mocked(hook as typeof useLibraryTracks).mockReturnValue({
@@ -112,6 +113,7 @@ function mockHistory(state: {
   vi.mocked(useListenHistoryInfinite).mockReturnValue({
     data: trackIds ? { pages: [buildHistoryPage(trackIds)], pageParams: [1] } : undefined,
     isLoading: false,
+    refetch: refetchHistory,
     ...rest,
   } as unknown as ReturnType<typeof useListenHistoryInfinite>);
 }
@@ -267,6 +269,18 @@ describe('Home', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(refetch).toHaveBeenCalledTimes(4);
+  });
+
+  it('also asks for the listen history again from the page-level retry', () => {
+    mockList(useLibraryPlaylists, 'error');
+    mockList(useLibraryAlbums, 'error');
+    mockList(useLibraryArtists, 'error');
+    mockList(useLibraryTracks, 'error');
+    mockHistory({ isError: true });
+    customRender(<Home />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetchHistory).toHaveBeenCalledTimes(1);
   });
 
   it('also retries the library request when it failed with something else than 404', () => {

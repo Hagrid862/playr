@@ -118,9 +118,11 @@ function HomeLibrary({
   const playlistsQuery = useLibraryPlaylists();
   const tracksQuery = useLibraryTracks({ limit: 12, sortBy: 'addedAt', sortOrder: 'desc' });
   const hasUser = useAuthStore((state) => Boolean(state.user));
-  const { tracks: recentlyPlayed, isLoading: historyLoading } = useRecentlyPlayedTracks({
-    enabled: hasUser,
-  });
+  const {
+    tracks: recentlyPlayed,
+    isLoading: historyLoading,
+    refetch: refetchHistory,
+  } = useRecentlyPlayedTracks({ enabled: hasUser });
   const { data: albumsData } = albumsQuery;
   const { data: artistsData } = artistsQuery;
   const { data: playlistsData } = playlistsQuery;
@@ -142,6 +144,8 @@ function HomeLibrary({
           focusHeading();
           onRetryLibrary();
           lists.forEach((list) => list.retry());
+          // Its section hides itself on failure, so this is the only way to ask for it again.
+          if (hasUser) void refetchHistory();
         }}
       />
     );
