@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useAuthStore } from '@/stores/auth.store';
@@ -89,6 +89,9 @@ describe('VerifyEmail Route', () => {
   const mockUser = userBuilder();
 
   beforeEach(() => {
+    // input-otp starts timers that it never clears, even on unmount. Faked, they can be
+    // dropped after each test instead of firing once jsdom is gone.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.clearAllMocks();
     useAuthStore.getState().logout();
     // Mock Route.useSearch before each test
@@ -96,6 +99,9 @@ describe('VerifyEmail Route', () => {
   });
 
   afterEach(() => {
+    cleanup();
+    vi.clearAllTimers();
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
