@@ -7,6 +7,7 @@ export const LibraryTrackListSortBySchema = z.enum([
   "trackNumber",
   "duration",
   "diskNumber",
+  "addedAt",
 ]);
 
 export const LibraryTrackListSortOrderSchema = z.enum(["asc", "desc"]);

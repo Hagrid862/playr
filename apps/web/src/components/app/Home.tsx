@@ -20,7 +20,11 @@ export function Home() {
   const { data: albumsData, isLoading: albumsLoading } = useLibraryAlbums({ limit: 12 });
   const { data: artistsData, isLoading: artistsLoading } = useLibraryArtists(1, 12);
   const { data: playlistsData, isLoading: playlistsLoading } = useLibraryPlaylists();
-  const { data: tracksData, isLoading: tracksLoading } = useLibraryTracks({ limit: 12 });
+  const { data: tracksData, isLoading: tracksLoading } = useLibraryTracks({
+    limit: 12,
+    sortBy: 'addedAt',
+    sortOrder: 'desc',
+  });
 
   const playTrack = usePlayerStore((state) => state.playTrack);
 
@@ -75,7 +79,11 @@ export function Home() {
         </div>
       </HomeSection>
 
-      <HomeSection title="Recent Songs" isLoading={tracksLoading} isEmpty={tracks.length === 0}>
+      <HomeSection
+        title="Recently Added Songs"
+        isLoading={tracksLoading}
+        isEmpty={tracks.length === 0}
+      >
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {tracks.map((track, i) => {
             const artists = track.artists ?? [];
@@ -133,7 +141,7 @@ export function Home() {
         </div>
       </HomeSection>
 
-      <HomeSection title="Recent Artists" isLoading={artistsLoading} isEmpty={artists.length === 0}>
+      <HomeSection title="Your Artists" isLoading={artistsLoading} isEmpty={artists.length === 0}>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {artists.map((item, i) => (
             <div
@@ -156,7 +164,7 @@ export function Home() {
         </div>
       </HomeSection>
 
-      <HomeSection title="Recent Albums" isLoading={albumsLoading} isEmpty={albums.length === 0}>
+      <HomeSection title="Your Albums" isLoading={albumsLoading} isEmpty={albums.length === 0}>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {albums.map((item, i) => {
             const artists = item.album?.artists ?? [];

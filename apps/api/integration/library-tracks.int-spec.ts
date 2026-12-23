@@ -63,6 +63,7 @@ describe('LibraryTracksController (Integration)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    prismaMock.client.libraryTrack.findMany.mockReset();
     setupJwtAuthPrismaMocks(prismaMock);
   });
 
@@ -138,6 +139,58 @@ describe('LibraryTracksController (Integration)', () => {
   });
 
   describe('GET /library/tracks', () => {
+    it('requests library addition order for Home and disc and track order for an album', async () => {
+      const authHeader = await getAuthHeader();
+      const firstTrack = {
+        ...mockLibraryTrack,
+        createdAt: new Date('2026-01-01'),
+        track: { ...mockTrack, diskNumber: 1, trackNumber: 1 },
+      };
+      const newlyAddedTrack = {
+        ...mockLibraryTrack,
+        id: 'lib-track-12',
+        trackId: 'track-12',
+        createdAt: new Date('2026-01-02'),
+        track: { ...mockTrack, id: 'track-12', diskNumber: 1, trackNumber: 12 },
+      };
+      prismaMock.client.library.findUnique.mockResolvedValue(mockLibrary);
+      prismaMock.client.album.findUnique.mockResolvedValue(mockTrack.album);
+      prismaMock.client.libraryTrack.count.mockResolvedValue(2);
+      prismaMock.client.libraryTrack.findMany
+        .mockResolvedValueOnce([newlyAddedTrack, firstTrack])
+        .mockResolvedValueOnce([firstTrack, newlyAddedTrack]);
+
+      const recentlyAdded = await request(app.getHttpServer())
+        .get('/library/tracks')
+        .query({ limit: 12, sortBy: 'addedAt', sortOrder: 'desc' })
+        .set('Authorization', authHeader)
+        .expect(200);
+      expect(prismaMock.client.libraryTrack.findMany).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          take: 12,
+          orderBy: [{ createdAt: 'desc' }, { track: { id: 'asc' } }],
+        }),
+      );
+      expect(
+        recentlyAdded.body.data.items.map((track: TrackWithRelations) => track.trackNumber),
+      ).toEqual([12, 1]);
+
+      const albumTracks = await request(app.getHttpServer())
+        .get(`/library/albums/${mockTrack.album.id}/tracks`)
+        .set('Authorization', authHeader)
+        .expect(200);
+      expect(prismaMock.client.libraryTrack.findMany).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          orderBy: [{ track: { diskNumber: 'asc' } }, { track: { trackNumber: 'asc' } }],
+        }),
+      );
+      expect(albumTracks.body.data.map((track: TrackWithRelations) => track.trackNumber)).toEqual([
+        1, 12,
+      ]);
+    });
+
     it('should return a list of tracks (200)', async () => {
       const authHeader = await getAuthHeader();
 

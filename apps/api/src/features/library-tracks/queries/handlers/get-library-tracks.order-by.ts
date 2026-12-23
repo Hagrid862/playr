@@ -41,6 +41,9 @@ export function buildGetLibraryTracksOrderBy(
     case 'album':
       primary = { track: { album: { name: dir } } };
       break;
+    case 'addedAt':
+      primary = { createdAt: dir };
+      break;
   }
 
   return [primary, tieBreaker];
