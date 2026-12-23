@@ -11,7 +11,8 @@ import {
 import { TrackCreditSchema, type ZodTrackCredit } from "./track-credit.schema";
 import { TrackGenreSchema, type ZodTrackGenre } from "./track-genre.schema";
 
-export interface ZodTrack extends Track {
+// The import hash stays on the server.
+export interface ZodTrack extends Omit<Track, "sourceSha256"> {
   album?: ZodAlbum;
   artists?: ZodArtist[];
   audioFiles?: ZodAudioFile[];

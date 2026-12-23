@@ -237,6 +237,7 @@ export function SearchInput({
                     search: (prev: any) => ({
                       ...prev,
                       query: result.name,
+                      page: 1,
                       filters: {
                         ...prev.filters,
                         visibility: currentScope === 'library' ? 'private' : undefined,

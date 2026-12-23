@@ -2,9 +2,11 @@ import { AudioFileRepository } from '@/shared/repositories/audio-file.repository
 import { TrackRepository } from '@/shared/repositories/track.repository';
 import { LibraryStorageQuotaService } from '@/shared/services/library-storage-quota.service';
 import { StorageService } from '@/shared/services/storage.service';
+import { UnitOfWorkService } from '@/shared/services/unit-of-work.service';
 import { getQueueToken } from '@nestjs/bullmq';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
   PayloadTooLargeException,
@@ -20,6 +22,7 @@ import {
 import { createMockFile } from '@repo/testing/mocks';
 import { createMock, DeepMocked } from '@repo/testing/nestjs';
 import { Queue } from 'bullmq';
+import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { BulkUploadTrackAudioCommand } from '../impl/bulk-upload-track-audio.command';
@@ -32,6 +35,7 @@ describe('BulkUploadTrackAudioHandler', () => {
   let storageService: DeepMocked<StorageService>;
   let storageQuotaService: DeepMocked<LibraryStorageQuotaService>;
   let processingQueue: DeepMocked<Queue>;
+  let unitOfWork: DeepMocked<UnitOfWorkService>;
 
   const userId = 'user-123';
   const albumId = 'album-123';
@@ -65,6 +69,10 @@ describe('BulkUploadTrackAudioHandler', () => {
     storageService = createMock<StorageService>();
     storageQuotaService = createMock<LibraryStorageQuotaService>();
     processingQueue = createMock<Queue>();
+    unitOfWork = createMock<UnitOfWorkService>();
+    unitOfWork.runInTransaction.mockImplementation(async (work) => work());
+    audioFileRepository.listByTrackId.mockResolvedValue([]);
+    processingQueue.getJob.mockResolvedValue(undefined);
 
     storageQuotaService.estimateReservedProcessedBytes.mockReturnValue(0);
     storageQuotaService.assertCanAddBytes.mockResolvedValue(undefined);
@@ -77,6 +85,7 @@ describe('BulkUploadTrackAudioHandler', () => {
         { provide: StorageService, useValue: storageService },
         { provide: LibraryStorageQuotaService, useValue: storageQuotaService },
         { provide: getQueueToken('audio-processing'), useValue: processingQueue },
+        { provide: UnitOfWorkService, useValue: unitOfWork },
       ],
     }).compile();
 
@@ -328,15 +337,15 @@ describe('BulkUploadTrackAudioHandler', () => {
 
       expect(result.audioFiles).toHaveLength(1);
       expect(trackRepository.getById).toHaveBeenCalledWith(trackId1, {
-        include: { access: true },
+        include: { access: true, audioFiles: { where: { isOriginal: true } } },
       });
       expect(storageService.uploadFile).toHaveBeenCalled();
       expect(audioFileRepository.create).toHaveBeenCalled();
-      expect(processingQueue.add).toHaveBeenCalledWith('process-audio', {
-        audioFileId: 'af-1',
-        trackId: trackId1,
-        userId,
-      });
+      expect(processingQueue.add).toHaveBeenCalledWith(
+        'process-audio',
+        { audioFileId: 'af-1', trackId: trackId1, userId },
+        { jobId: 'af-1' },
+      );
       expect(storageQuotaService.assertCanAddBytes).toHaveBeenCalledWith(
         ownerUserId,
         expect.any(Number),
@@ -409,14 +418,14 @@ describe('BulkUploadTrackAudioHandler', () => {
         1,
         file1.buffer,
         FileBucket.private,
-        expect.stringMatching(new RegExp(`tracks/${trackId1}/originals/\\d+_0\\.mp3`)),
+        expect.stringMatching(new RegExp(`tracks/${trackId1}/originals/[0-9a-f-]{36}\\.mp3`)),
         { contentType: 'audio/mpeg' },
       );
       expect(storageService.uploadFile).toHaveBeenNthCalledWith(
         2,
         file2.buffer,
         FileBucket.private,
-        expect.stringMatching(new RegExp(`tracks/${trackId2}/originals/\\d+_1\\.flac`)),
+        expect.stringMatching(new RegExp(`tracks/${trackId2}/originals/[0-9a-f-]{36}\\.flac`)),
         { contentType: 'audio/flac' },
       );
 
@@ -429,6 +438,7 @@ describe('BulkUploadTrackAudioHandler', () => {
         size: file1.size,
         format: AudioFormat.mp3,
         isOriginal: true,
+        contentSha256: expect.stringMatching(/^[0-9a-f]{64}$/),
         status: ProcessingStatus.pending,
         quality: 'original',
       });
@@ -441,6 +451,7 @@ describe('BulkUploadTrackAudioHandler', () => {
         size: file2.size,
         format: AudioFormat.flac,
         isOriginal: true,
+        contentSha256: expect.stringMatching(/^[0-9a-f]{64}$/),
         status: ProcessingStatus.pending,
         quality: 'original',
       });
@@ -602,6 +613,218 @@ describe('BulkUploadTrackAudioHandler', () => {
 
       expect(audioFileRepository.create).toHaveBeenCalledWith(
         expect.objectContaining({ format: expectedFormat }),
+      );
+    });
+  });
+
+  describe('repeating an interrupted upload', () => {
+    const file = createMockFile({ size: 1024 });
+    const sha256 = createHash('sha256').update(file.buffer).digest('hex');
+    const original = (status: ProcessingStatus, contentSha256 = sha256) => ({
+      ...mockAudioFileForTrack('af-1', trackId1),
+      size: 1024,
+      status,
+      contentSha256,
+    });
+    const run = (stored: ReturnType<typeof original>) => {
+      trackRepository.getById.mockResolvedValue({
+        ...mockTrackWithAccess(trackId1, albumId),
+        audioFiles: [stored],
+      } as never);
+      audioFileRepository.getById.mockResolvedValue(stored);
+      return handler.execute(new BulkUploadTrackAudioCommand(albumId, [trackId1], [file], userId));
+    };
+    const queuedJob = (state: string) => {
+      const job = { getState: vi.fn().mockResolvedValue(state), retry: vi.fn(), remove: vi.fn() };
+      processingQueue.getJob.mockResolvedValue(job as never);
+      return job;
+    };
+
+    it('returns the stored original instead of saving a second copy', async () => {
+      const result = await run(original(ProcessingStatus.complete));
+
+      expect(result.audioFiles.map((audio) => audio.id)).toEqual(['af-1']);
+      expect(storageService.uploadFile).not.toHaveBeenCalled();
+      expect(audioFileRepository.create).not.toHaveBeenCalled();
+      expect(storageQuotaService.assertCanAddBytes).not.toHaveBeenCalled();
+      expect(processingQueue.add).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['another file of the same size', 'b'.repeat(64)],
+      ['an original of unknown content', null],
+    ])('refuses a file for a track that has %s', async (_, contentSha256) => {
+      await expect(
+        run({ ...original(ProcessingStatus.complete), contentSha256: contentSha256 as string }),
+      ).rejects.toThrow(ConflictException);
+
+      expect(storageService.uploadFile).not.toHaveBeenCalled();
+    });
+
+    it('queues a pending original that has no job', async () => {
+      processingQueue.getJob.mockResolvedValue(undefined);
+
+      await run(original(ProcessingStatus.pending));
+
+      expect(processingQueue.add).toHaveBeenCalledWith(
+        'process-audio',
+        { audioFileId: 'af-1', trackId: trackId1, userId },
+        { jobId: 'af-1' },
+      );
+    });
+
+    it('retries the failed job, restores the object and reports the file as pending', async () => {
+      const job = queuedJob('failed');
+
+      const result = await run(original(ProcessingStatus.failed));
+
+      expect(job.retry).toHaveBeenCalled();
+      expect(storageService.uploadFile).toHaveBeenCalledWith(
+        file.buffer,
+        FileBucket.private,
+        `tracks/${trackId1}/originals/key`,
+        { contentType: 'audio/mpeg' },
+      );
+      expect(audioFileRepository.update).toHaveBeenCalledWith('af-1', {
+        status: ProcessingStatus.pending,
+      });
+      expect(result.audioFiles[0].status).toBe(ProcessingStatus.pending);
+    });
+
+    it('adds the job again when the finished one left the original unprocessed', async () => {
+      const job = queuedJob('completed');
+
+      await run(original(ProcessingStatus.failed));
+
+      expect(job.remove).toHaveBeenCalled();
+      expect(processingQueue.add).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['waiting', 'active', 'delayed'])('leaves a %s job alone', async (state) => {
+      const job = queuedJob(state);
+
+      await run(original(ProcessingStatus.failed));
+
+      expect(job.retry).not.toHaveBeenCalled();
+      expect(processingQueue.add).not.toHaveBeenCalled();
+    });
+
+    it('drops its own object when another request stored the file first', async () => {
+      trackRepository.getById.mockResolvedValue(mockTrackWithAccess(trackId1, albumId));
+      storageService.uploadFile.mockResolvedValue({ url: 'https://s3.url/mine', key: 'mine' });
+      audioFileRepository.listByTrackId.mockResolvedValue([original(ProcessingStatus.pending)]);
+
+      audioFileRepository.getById.mockResolvedValue(original(ProcessingStatus.pending));
+
+      const result = await handler.execute(
+        new BulkUploadTrackAudioCommand(albumId, [trackId1], [file], userId),
+      );
+
+      expect(result.audioFiles.map((audio) => audio.id)).toEqual(['af-1']);
+      expect(unitOfWork.lock).toHaveBeenCalledWith('track-audio', trackId1);
+      expect(audioFileRepository.create).not.toHaveBeenCalled();
+      expect(storageService.deleteFile).toHaveBeenCalledWith(
+        FileBucket.private,
+        storageService.uploadFile.mock.calls[0][2],
+      );
+    });
+
+    it('queues the winning original, whose own request may have failed to', async () => {
+      trackRepository.getById.mockResolvedValue(mockTrackWithAccess(trackId1, albumId));
+      const winner = original(ProcessingStatus.pending);
+      audioFileRepository.listByTrackId.mockResolvedValue([winner]);
+      audioFileRepository.getById.mockResolvedValue(winner);
+      processingQueue.getJob.mockResolvedValue(undefined);
+
+      await handler.execute(new BulkUploadTrackAudioCommand(albumId, [trackId1], [file], userId));
+
+      expect(processingQueue.add).toHaveBeenCalledWith(
+        'process-audio',
+        { audioFileId: 'af-1', trackId: trackId1, userId },
+        { jobId: 'af-1' },
+      );
+    });
+
+    it.each(['failed', 'completed', 'missing'])(
+      'talks to the queue outside the transaction when the job is %s',
+      async (state) => {
+        let inTransaction = false;
+        unitOfWork.runInTransaction.mockImplementation(async (work) => {
+          inTransaction = true;
+          try {
+            return await work();
+          } finally {
+            inTransaction = false;
+          }
+        });
+        const calledInside: string[] = [];
+        const spy = (name: string, value?: unknown) =>
+          vi.fn(async () => {
+            if (inTransaction) calledInside.push(name);
+            return value;
+          });
+        const job = {
+          getState: spy('getState', state),
+          retry: spy('retry'),
+          remove: spy('remove'),
+        };
+        processingQueue.getJob.mockImplementation(
+          spy('getJob', state === 'missing' ? undefined : job) as never,
+        );
+        processingQueue.add.mockImplementation(spy('add') as never);
+
+        await run(original(ProcessingStatus.failed));
+
+        expect(processingQueue.getJob).toHaveBeenCalled();
+        expect(calledInside).toEqual([]);
+      },
+    );
+
+    it('accepts that another request retried the job first', async () => {
+      const job = queuedJob('failed');
+      job.retry.mockRejectedValue(new Error('not in the failed state'));
+      job.getState.mockResolvedValueOnce('failed').mockResolvedValue('waiting');
+
+      const result = await run(original(ProcessingStatus.failed));
+
+      expect(result.audioFiles).toHaveLength(1);
+    });
+
+    it('reports a retry that did not happen', async () => {
+      const job = queuedJob('failed');
+      job.retry.mockRejectedValue(new Error('Redis is down'));
+
+      await expect(run(original(ProcessingStatus.failed))).rejects.toThrow('Redis is down');
+    });
+
+    it('refuses bytes other than the ones the track was created for', async () => {
+      trackRepository.getById.mockResolvedValue({
+        ...mockTrackWithAccess(trackId1, albumId),
+        sourceSha256: 'b'.repeat(64),
+        audioFiles: [],
+      } as never);
+
+      await expect(
+        handler.execute(new BulkUploadTrackAudioCommand(albumId, [trackId1], [file], userId)),
+      ).rejects.toThrow(ConflictException);
+
+      expect(storageService.uploadFile).not.toHaveBeenCalled();
+    });
+
+    it('drops its own object when another file won the track meanwhile', async () => {
+      trackRepository.getById.mockResolvedValue(mockTrackWithAccess(trackId1, albumId));
+      audioFileRepository.listByTrackId.mockResolvedValue([
+        original(ProcessingStatus.pending, 'b'.repeat(64)),
+      ]);
+      storageService.deleteFile.mockRejectedValue(new Error('storage down'));
+
+      await expect(
+        handler.execute(new BulkUploadTrackAudioCommand(albumId, [trackId1], [file], userId)),
+      ).rejects.toThrow(ConflictException);
+
+      expect(storageService.deleteFile).toHaveBeenCalledWith(
+        FileBucket.private,
+        storageService.uploadFile.mock.calls[0][2],
       );
     });
   });

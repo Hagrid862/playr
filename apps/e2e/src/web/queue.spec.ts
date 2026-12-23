@@ -9,6 +9,7 @@ import { QueuePage } from "./queue.po";
 import { RegistrationPage } from "./registration.po";
 import { getOtpFromMailhog } from "./mailhog.helper";
 import { VerifyEmailPage } from "./verify-email.po";
+import { secondTestAudio } from "./test-data.helper";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -177,7 +178,7 @@ test.describe("Queue Management", () => {
 
     // Add Track 2
     await page.goto(`/app/library/albums/${albumId}/add-content`);
-    await page.setInputFiles('input[type="file"]', audioPath);
+    await page.setInputFiles('input[type="file"]', secondTestAudio());
     await page.waitForTimeout(500);
     await expect(
       page.getByText(

@@ -181,7 +181,13 @@ describe('LibraryAlbumsController (Integration)', () => {
       const authHeader = await getAuthHeader();
 
       prismaMock.client.library.findUnique.mockResolvedValue(mockLibrary);
-      prismaMock.client.album.findFirst.mockResolvedValue(mockAlbum); // Conflict
+      // Conflict: an album of that name that already has tracks.
+      prismaMock.client.album.findFirst.mockResolvedValue({
+        ...mockAlbum,
+        artists: [],
+        genres: [],
+        _count: { tracks: 1 },
+      } as never);
       prismaMock.client.artist.count.mockResolvedValue(1);
 
       // UnitOfWork transaction mock
@@ -499,6 +505,7 @@ describe('LibraryAlbumsController (Integration)', () => {
         albumId: mockAlbum.id,
       });
 
+      prismaMock.client.libraryTrack.findMany.mockResolvedValue([]);
       prismaMock.client.track.create
         .mockResolvedValueOnce(mockTrack1)
         .mockResolvedValueOnce(mockTrack2);
@@ -620,6 +627,11 @@ describe('LibraryAlbumsController (Integration)', () => {
       prismaMock.client.audioFile.create
         .mockResolvedValueOnce(mockAudioFile1)
         .mockResolvedValueOnce(mockAudioFile2);
+      // Each file is inserted under a transaction that re-reads the track's originals.
+      prismaMock.client.audioFile.findMany.mockResolvedValue([]);
+      prismaMock.mainClient.$transaction.mockImplementation(
+        async (cb: (client: PrismaClient) => Promise<unknown>) => cb(prismaMock.client),
+      );
 
       const response = await request(app.getHttpServer())
         .post(`/library/albums/${mockAlbum.id}/tracks/bulk/audio`)

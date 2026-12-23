@@ -306,4 +306,27 @@ describe('CompactSearch', () => {
       expect.objectContaining({ enabled: false }),
     );
   });
+
+  it('opens a suggestion on the first page without hiding private items in the "all" scope', async () => {
+    (useSearchSuggestions as any).mockReturnValue({
+      data: { data: { results: [{ id: 'a1', name: 'Metallica', type: 'artist' }] } },
+      isLoading: false,
+      isFetching: false,
+      error: null,
+    });
+    customRenderWithRouter(<CompactSearch category="all" />);
+
+    fireEvent.click(await screen.findByTestId('compact-search-icon'));
+    const input = await screen.findByPlaceholderText('Search...');
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'Metal' } });
+    fireEvent.click(await screen.findByText('Metallica'));
+
+    const { search } = mockNavigate.mock.lastCall![0];
+    expect(search({ page: 3 })).toEqual({
+      query: 'Metallica',
+      page: 1,
+      filters: { categories: ['artist'], visibility: undefined },
+    });
+  });
 });

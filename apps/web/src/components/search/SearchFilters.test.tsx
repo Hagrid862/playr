@@ -288,10 +288,20 @@ describe('SearchFilters', () => {
     const slider = screen.getByRole('slider');
     fireEvent.keyDown(slider, { key: 'ArrowRight' });
 
-    const searchFn = navigate.mock.calls[0][0].search;
-    const result = searchFn({});
-    // Math.min(max, steppedValue + step) caps at 1200
-    expect(result.filters.track.durationTo).toBe(1200);
+    // Nothing above the maximum is sent, and an unchanged value does not leave the page.
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('starts a new history entry after a cancelled touch', () => {
+    customRender(<SearchFilters search={{}} navigate={navigate} />);
+    const slider = screen.getByRole('slider');
+
+    // The first gesture ends without a key or pointer release.
+    fireEvent.keyDown(slider, { key: 'ArrowLeft' });
+    fireEvent.pointerCancel(slider);
+    fireEvent.keyDown(slider, { key: 'ArrowLeft' });
+
+    expect(navigate.mock.calls.map(([call]) => call.replace)).toEqual([false, false]);
   });
 
   it('caps slider at min value via keyboard (ArrowLeft at min)', () => {

@@ -421,6 +421,9 @@ model Track {
   lyrics        String?    @db.Text
   visibility    Visibility @default(public)
 
+  /// SHA-256 of the file a library import created this track for, until its audio arrives.
+  sourceSha256 String?
+
   albumId String
   album   Album  @relation("AlbumTracks", fields: [albumId], references: [id], onDelete: Cascade)
 
@@ -982,6 +985,9 @@ model AudioFile {
   sampleRate Int?
   channels   Int?
   isOriginal Boolean
+
+  /// SHA-256 of the uploaded bytes. Null for processed variants and older originals.
+  contentSha256 String?
 
   waveformJson String? @db.Text
 

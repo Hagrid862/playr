@@ -9,7 +9,8 @@ import z from "zod";
 import { zodDateTime } from "../utils/zod-datetime";
 import { TrackSchema, type ZodTrack } from "./track.schema";
 
-export interface ZodAudioFile extends AudioFile {
+// The content hash stays on the server.
+export interface ZodAudioFile extends Omit<AudioFile, "contentSha256"> {
   track?: ZodTrack;
 }
 

@@ -32,6 +32,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { SearchFilters } from '@/components/search/SearchFilters';
+import { SearchPagination } from '@/components/search/SearchPagination';
 import { SearchResults } from '@/components/search/SearchResults';
 import type { SearchResultsResponse } from '@repo/contracts';
 import { useAuthStore } from '@/stores/auth.store';
@@ -103,6 +104,8 @@ function SearchPage() {
 
   const { data: response, isLoading, error } = isLibrarySearch ? libraryResults : globalResults;
   const data = (response as SearchResultsResponse)?.data;
+  const page = search.page ?? 1;
+  const totalPages = data ? Math.ceil(data.total / data.pageSize) : 0;
 
   if (!search.query || search.query.trim() === '') {
     return (
@@ -219,6 +222,7 @@ function SearchPage() {
                               search: (prev: SearchQuery) =>
                                 ({
                                   ...prev,
+                                  page: 1,
                                   orderBy: {
                                     field: val as SearchOrderByField,
                                     direction: prev.orderBy?.direction || 'asc',
@@ -248,6 +252,7 @@ function SearchPage() {
                               search: (prev: SearchQuery) =>
                                 ({
                                   ...prev,
+                                  page: 1,
                                   orderBy: {
                                     field: (prev.orderBy?.field ||
                                       'relevance') as SearchOrderByField,
@@ -310,6 +315,7 @@ function SearchPage() {
                     search: (prev: SearchQuery) =>
                       ({
                         ...prev,
+                        page: 1,
                         orderBy: {
                           field: val as SearchOrderByField,
                           direction: prev.orderBy?.direction || 'asc',
@@ -334,11 +340,13 @@ function SearchPage() {
                 variant="outline"
                 size="icon"
                 className="h-9 w-9 rounded-lg border-white/10"
+                aria-label="Toggle sort direction"
                 onClick={() =>
                   navigate({
                     search: (prev: SearchQuery) =>
                       ({
                         ...prev,
+                        page: 1,
                         orderBy: {
                           field: (prev.orderBy?.field || 'relevance') as SearchOrderByField,
                           direction: prev.orderBy?.direction === 'asc' ? 'desc' : 'asc',
@@ -389,9 +397,21 @@ function SearchPage() {
               <p className="text-sm text-muted-foreground mt-1">{error.message}</p>
             </div>
           ) : (
-            <SearchResults data={data} viewType={viewType} isLibrarySearch={isLibrarySearch} />
+            <SearchResults
+              data={data}
+              viewType={viewType}
+              isLibrarySearch={isLibrarySearch}
+              showTopResult={page === 1}
+            />
           )}
         </div>
+        <SearchPagination
+          page={page}
+          totalPages={totalPages}
+          onPageChange={(nextPage) =>
+            navigate({ search: (prev: SearchQuery) => ({ ...prev, page: nextPage }) })
+          }
+        />
       </div>
     </div>
   );

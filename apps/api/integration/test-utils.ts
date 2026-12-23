@@ -35,6 +35,7 @@ vi.mock('@nestjs/bullmq', async () => {
         provide: actual.getQueueToken(q.name),
         useValue: {
           add: vi.fn(),
+          getJob: vi.fn(),
           process: vi.fn(),
           close: vi.fn(),
           on: vi.fn(),

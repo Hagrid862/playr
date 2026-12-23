@@ -12,6 +12,7 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { UploadTrackAudioResponse } from '@repo/contracts';
 import { AudioFormat, FileBucket, ProcessingStatus } from '@repo/db';
 import { Queue } from 'bullmq';
+import { createHash } from 'node:crypto';
 import { UploadTrackAudioCommand } from '../impl/upload-track-audio.command';
 
 @CommandHandler(UploadTrackAudioCommand)
@@ -81,6 +82,7 @@ export class UploadTrackAudioHandler implements ICommandHandler<UploadTrackAudio
       size: file.size,
       format,
       isOriginal: true,
+      contentSha256: createHash('sha256').update(file.buffer).digest('hex'),
       status: ProcessingStatus.pending,
       quality: 'original',
     });

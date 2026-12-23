@@ -148,6 +148,7 @@ describe('UploadTrackAudioHandler', () => {
         size: mockFile.size,
         format: AudioFormat.mp3,
         isOriginal: true,
+        contentSha256: expect.stringMatching(/^[0-9a-f]{64}$/),
         status: ProcessingStatus.pending,
         quality: 'original',
       });

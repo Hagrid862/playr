@@ -39,7 +39,7 @@ describe('GetLibraryTrackHandler', () => {
 
     const result = await handler.execute(query);
 
-    expect(result).toEqual(mockTrack);
+    expect(result).toEqual({ ...mockTrack, sourceSha256: undefined });
     expect(trackRepository.getById).toHaveBeenCalledWith(trackId, {
       include: {
         album: true,
