@@ -1,6 +1,6 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { SyntheticEvent, useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { AuthCard, AuthPage } from '@/components/auth/AuthCard';
 import { useResendTimer } from '@/hooks/use-resend-timer';
 import { useForgotPassword, useRecoverPassword } from '@/hooks/api/auth';
 import { useForgotPasswordForm } from '@/hooks/forms/useForgotPasswordForm.ts';
@@ -65,6 +65,7 @@ export function RouteComponent() {
       recoverPasswordHandleChange('email', data.email);
       startResendTimer();
       setShowRecoverCard(true);
+      toast.success(RESET_REQUEST_MESSAGE);
     } catch {
       toast.error(RESET_REQUEST_ERROR);
     }
@@ -77,6 +78,7 @@ export function RouteComponent() {
 
     try {
       await recoverPassword(data);
+      toast.success('Password updated. Sign in with your new password.');
       await navigate({ to: '/auth/login' });
     } catch (error) {
       toast.error(
@@ -120,74 +122,62 @@ export function RouteComponent() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen items-center justify-center bg-background p-4">
+    <AuthPage>
       {!showRecoverCard ? (
-        <Card className="w-1/6 min-w-sm">
-          <CardHeader className="w-full">
-            <CardTitle className="text-2xl w-full whitespace-nowrap">
-              Recover your password
-            </CardTitle>
-            <CardDescription className="py-2 w-full">
-              Enter your email address to request a reset code.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-6">
-            <ForgotPasswordForm
-              formData={forgotPasswordFormData}
-              isValid={forgotPasswordIsFormValid}
-              resendTimer={resendTimer}
-              isLoading={forgotPasswordIsLoading}
-              onSubmit={onForgotPasswordSubmit}
-              onChange={forgotPasswordHandleChange}
-              onBlur={forgotPasswordHandleBlur}
-              getFieldError={forgotPasswordGetFieldError}
-            />
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full justify-center! gap-2"
-              onClick={() => window.history.back()}
-            >
-              <ArrowLeftIcon size={20} />
-              Cancel
-            </Button>
-          </CardContent>
-        </Card>
+        <AuthCard
+          title="Reset your password"
+          description="Enter your email and we'll send you a code to reset your password."
+        >
+          <ForgotPasswordForm
+            formData={forgotPasswordFormData}
+            isValid={forgotPasswordIsFormValid}
+            resendTimer={resendTimer}
+            isLoading={forgotPasswordIsLoading}
+            onSubmit={onForgotPasswordSubmit}
+            onChange={forgotPasswordHandleChange}
+            onBlur={forgotPasswordHandleBlur}
+            getFieldError={forgotPasswordGetFieldError}
+          />
+          <Button variant="outline" size="sm" className="w-full gap-2" asChild>
+            <Link to="/auth/login">
+              <ArrowLeftIcon size={20} aria-hidden />
+              Back to sign in
+            </Link>
+          </Button>
+        </AuthCard>
       ) : (
-        <Card className="w-1/5 min-w-sm">
-          <CardHeader className="w-full">
-            <CardTitle className="text-2xl w-full whitespace-nowrap">Reset your password</CardTitle>
-            <CardDescription className="py-2 w-full">
-              {RESET_REQUEST_MESSAGE} Enter the code and your new password.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-6">
-            <RecoverPasswordForm
-              formData={recoverPasswordFormData}
-              isValid={recoverPasswordIsFormValid}
-              isLoading={recoverPasswordIsLoading}
-              onSubmit={onRecoverPasswordSubmit}
-              onChange={recoverPasswordHandleChange}
-              onBlur={recoverPasswordHandleBlur}
-              getFieldError={recoverPasswordGetFieldError}
-              onResend={onResendCode}
-              isResendLoading={forgotPasswordIsLoading}
-              resendTimer={resendTimer}
-              isPasswordFocused={isPasswordFocused}
-              setIsPasswordFocused={setIsPasswordFocused}
-            />
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full justify-center! gap-2"
-              onClick={() => onGoBack()}
-            >
-              <ArrowLeftIcon size={20} />
-              Go back
-            </Button>
-          </CardContent>
-        </Card>
+        <AuthCard
+          title="Set a new password"
+          description={
+            <>
+              If an account exists for{' '}
+              <span className="font-medium text-foreground break-all">
+                {recoverPasswordFormData.email}
+              </span>
+              , we sent it a reset code. Enter the code and choose a new password.
+            </>
+          }
+        >
+          <RecoverPasswordForm
+            formData={recoverPasswordFormData}
+            isValid={recoverPasswordIsFormValid}
+            isLoading={recoverPasswordIsLoading}
+            onSubmit={onRecoverPasswordSubmit}
+            onChange={recoverPasswordHandleChange}
+            onBlur={recoverPasswordHandleBlur}
+            getFieldError={recoverPasswordGetFieldError}
+            onResend={onResendCode}
+            isResendLoading={forgotPasswordIsLoading}
+            resendTimer={resendTimer}
+            isPasswordFocused={isPasswordFocused}
+            setIsPasswordFocused={setIsPasswordFocused}
+          />
+          <Button variant="outline" size="sm" className="w-full gap-2" onClick={() => onGoBack()}>
+            <ArrowLeftIcon size={20} aria-hidden />
+            Use a different email
+          </Button>
+        </AuthCard>
       )}
-    </div>
+    </AuthPage>
   );
 }

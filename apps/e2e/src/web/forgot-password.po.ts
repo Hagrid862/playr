@@ -24,32 +24,34 @@ export class ForgotPasswordPage {
     // Forgot password locators
     this.forgotCardTitle = page
       .locator('[data-slot="card-title"]')
-      .filter({ hasText: "Recover your password" });
+      .filter({ hasText: "Reset your password" });
     this.emailInput = page.getByLabel("Email", { exact: true });
     this.sendResetCodeButton = page.getByRole("button", {
-      name: /Send Reset Code/i,
+      name: /Send reset code/i,
     });
-    this.cancelButton = page.getByRole("button", { name: "Cancel" });
+    this.cancelButton = page.getByRole("link", { name: "Back to sign in" });
 
     // Recover password locators
     this.recoverCardTitle = page
       .locator('[data-slot="card-title"]')
-      .filter({ hasText: "Reset your password" });
+      .filter({ hasText: "Set a new password" });
     this.otpHiddenInput = page.locator("input[data-input-otp]");
-    this.newPasswordInput = page.getByLabel("New Password", { exact: true });
-    this.confirmPasswordInput = page.getByLabel("Confirm Password", {
+    this.newPasswordInput = page.getByLabel("New password", { exact: true });
+    this.confirmPasswordInput = page.getByLabel("Confirm password", {
       exact: true,
     });
 
     this.resendButton = page
       .getByRole("button")
-      .filter({ hasText: /Resend Code|Wait \d+s to resend/ });
+      .filter({ hasText: /Resend code|Resend in \d+s/ });
 
     this.resetPasswordButton = page
       .getByRole("button")
-      .filter({ hasText: /Reset Password/i });
+      .filter({ hasText: /Reset password/i });
 
-    this.goBackButton = page.getByRole("button", { name: "Go back" });
+    this.goBackButton = page.getByRole("button", {
+      name: "Use a different email",
+    });
   }
 
   async goto() {
@@ -124,6 +126,6 @@ export class ForgotPasswordPage {
   }
 
   async expectResendTimerVisible() {
-    await expect(this.page.getByText(/Wait \d+s to resend/)).toBeVisible();
+    await expect(this.page.getByText(/Resend in \d+s/)).toBeVisible();
   }
 }

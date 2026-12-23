@@ -1,5 +1,5 @@
 import { customRender } from '@repo/testing/web';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TextField } from './TextField';
 
@@ -61,6 +61,19 @@ describe('TextField', () => {
 
       expect(onBlur).toHaveBeenCalled();
     });
+
+    it('holds validation back until the click that blurred it is over', async () => {
+      const onBlur = vi.fn();
+      customRender(<TextField {...getDefaultProps()} onBlur={onBlur} />);
+
+      // Validating on mouse down would shift the layout and lose the click
+      fireEvent.mouseDown(document.body);
+      fireEvent.blur(screen.getByPlaceholderText('Enter username'));
+      expect(onBlur).not.toHaveBeenCalled();
+
+      fireEvent.mouseUp(document.body);
+      await waitFor(() => expect(onBlur).toHaveBeenCalledTimes(1));
+    });
   });
 
   describe('validation', () => {
@@ -71,6 +84,32 @@ describe('TextField', () => {
 
       const input = screen.getByPlaceholderText('Enter username');
       expect(input).toHaveClass('border-destructive');
+    });
+  });
+
+  describe('accessibility', () => {
+    it('links the error message to the input', () => {
+      customRender(<TextField {...getDefaultProps()} error="Username is required" />);
+
+      const input = screen.getByLabelText('Username');
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(input).toHaveAccessibleDescription('Username is required');
+    });
+
+    it('does not mark a valid input as invalid', () => {
+      customRender(<TextField {...getDefaultProps()} />);
+
+      const input = screen.getByLabelText('Username');
+      expect(input).toHaveAttribute('aria-invalid', 'false');
+      expect(input).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('passes autocomplete and autofocus to the input', () => {
+      customRender(<TextField {...getDefaultProps()} autoComplete="username" autoFocus />);
+
+      const input = screen.getByLabelText('Username');
+      expect(input).toHaveAttribute('autocomplete', 'username');
+      expect(input).toHaveFocus();
     });
   });
 });

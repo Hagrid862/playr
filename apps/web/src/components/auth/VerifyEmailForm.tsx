@@ -5,6 +5,7 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { ArrowsClockwiseIcon, CircleNotchIcon } from '@phosphor-icons/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
+import { blurAfterClick } from '@/lib/blur-after-click';
 
 interface VerifyEmailFormProps {
   formData: FormData;
@@ -37,21 +38,22 @@ export function VerifyEmailForm({
     <form onSubmit={onSubmit}>
       <Field data-invalid={!!otpError} className="grid gap-2">
         <FieldLabel htmlFor="otp-verification" className="text-center">
-          Verification Code
+          Verification code
         </FieldLabel>
         <div className="flex justify-center">
           <InputOTP
             maxLength={8}
             id="otp-verification"
+            autoFocus
             required
             inputMode="numeric"
             pattern={REGEXP_ONLY_DIGITS}
             value={formData.otpCode}
             onChange={(value) => onChange('otpCode', value)}
-            onBlur={() => onBlur('otpCode')}
+            onBlur={(e) => blurAfterClick(e.currentTarget, () => onBlur('otpCode'))}
             disabled={isVerifyEmailLoading}
           >
-            <InputOTPGroup className="gap-1 *:data-[slot=input-otp-slot]:h-12 *:data-[slot=input-otp-slot]:w-10 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border *:data-[slot=input-otp-slot]:text-xl">
+            <InputOTPGroup className="gap-1 *:data-[slot=input-otp-slot]:h-10 *:data-[slot=input-otp-slot]:w-8 sm:*:data-[slot=input-otp-slot]:h-12 sm:*:data-[slot=input-otp-slot]:w-10 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border *:data-[slot=input-otp-slot]:text-xl">
               <InputOTPSlot index={0} />
               <InputOTPSlot index={1} />
               <InputOTPSlot index={2} />
@@ -79,14 +81,17 @@ export function VerifyEmailForm({
           ) : (
             <ArrowsClockwiseIcon className="mr-2 h-4 w-4" />
           )}
-          {resendTimer > 0 ? `Wait ${resendTimer}s to Resend code` : 'Resend Code'}
+          {resendTimer > 0 ? `Resend in ${resendTimer}s` : 'Resend code'}
         </Button>
       </div>
       <Button type="submit" className="w-full" disabled={!isValid || isVerifyEmailLoading}>
         {isVerifyEmailLoading ? (
-          <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" />
+          <>
+            <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" />
+            Verifying...
+          </>
         ) : (
-          'Verify'
+          'Verify email'
         )}
       </Button>
     </form>

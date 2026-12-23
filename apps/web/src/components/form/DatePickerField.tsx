@@ -6,6 +6,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon } from '@phosphor-icons/react';
 import { format } from 'date-fns';
 import { useId } from 'react';
+import { blurAfterClick } from '@/lib/blur-after-click';
 
 interface DatePickerFieldProps {
   label: string;
@@ -42,7 +43,7 @@ export function DatePickerField({
               !value && 'text-muted-foreground',
               error && 'border-destructive focus-visible:ring-destructive/50',
             )}
-            onBlur={onBlur}
+            onBlur={(e) => blurAfterClick(e.currentTarget, onBlur)}
           >
             <CalendarIcon className="size-4 mr-2" />
             {value ? format(value, 'PPP') : <span>Pick a date</span>}

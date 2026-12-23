@@ -29,8 +29,9 @@ const queryClient = new QueryClient({
     },
   },
   mutationCache: new MutationCache({
-    onError: (error) => {
+    onError: (error, _variables, _onMutateResult, mutation) => {
       if (error instanceof Error && error.name === 'AbortError') return;
+      if (mutation.meta?.handlesOwnError) return;
       if (error instanceof ApiError) {
         toast.error(error.message);
       } else if (error instanceof Error) {

@@ -224,7 +224,7 @@ describe('Register Page Integration', () => {
     await user.click(submitBtn);
 
     await waitFor(() => {
-      expect(consoleSpy).toHaveBeenCalledWith('Registration failed', expect.any(Error));
+      expect(consoleSpy).toHaveBeenCalledWith('Sign up failed', expect.any(Error));
     });
     consoleSpy.mockRestore();
   });

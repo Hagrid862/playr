@@ -31,6 +31,8 @@ export function LoginForm({
       <TextField
         label="Email"
         type="email"
+        autoComplete="email"
+        autoFocus
         placeholder="john@example.com"
         value={formData.email}
         error={getFieldError('email')}
@@ -42,6 +44,7 @@ export function LoginForm({
         <TextField
           label="Password"
           type="password"
+          autoComplete="current-password"
           placeholder="••••••••"
           value={formData.password}
           error={getFieldError('password')}
@@ -49,10 +52,10 @@ export function LoginForm({
           onBlur={() => onBlur('password')}
         />
         <Button
-          type="button"
           variant="link"
           color="primary"
           className="self-end px-0 text-sm h-auto font-normal"
+          asChild
         >
           <Link to="/auth/forgot-password">Forgot your password?</Link>
         </Button>
@@ -67,10 +70,10 @@ export function LoginForm({
         {isLoading ? (
           <>
             <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" />
-            Logging in...
+            Signing in...
           </>
         ) : (
-          'Login'
+          'Sign in'
         )}
       </Button>
     </form>

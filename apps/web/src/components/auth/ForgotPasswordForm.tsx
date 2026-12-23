@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ArrowsClockwiseIcon, CircleNotchIcon } from '@phosphor-icons/react';
+import { blurAfterClick } from '@/lib/blur-after-click';
 
 interface ForgotPasswordFormProps {
   formData: FormData;
@@ -36,14 +37,18 @@ export function ForgotPasswordForm({
         <Input
           id="email"
           type="email"
-          placeholder="Enter your email address"
+          autoComplete="email"
+          autoFocus
+          aria-invalid={!!emailError}
+          aria-describedby={emailError ? 'email-error' : undefined}
+          placeholder="john@example.com"
           value={formData.email}
           onChange={(e) => onChange('email', e.target.value)}
-          onBlur={() => onBlur('email')}
+          onBlur={(e) => blurAfterClick(e.currentTarget, () => onBlur('email'))}
           disabled={isLoading}
           required
         />
-        {emailError && <FieldError>{emailError}</FieldError>}
+        {emailError && <FieldError id="email-error">{emailError}</FieldError>}
       </Field>
       <Button
         type="submit"
@@ -58,12 +63,12 @@ export function ForgotPasswordForm({
         ) : isTimerActive ? (
           <>
             <ArrowsClockwiseIcon className="mr-2 h-4 w-4" />
-            Wait {resendTimer}s to send
+            Resend in {resendTimer}s
           </>
         ) : (
           <>
             <ArrowsClockwiseIcon className="mr-2 h-4 w-4" />
-            Send Reset Code
+            Send reset code
           </>
         )}
       </Button>

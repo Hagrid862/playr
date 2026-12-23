@@ -42,6 +42,8 @@ test.describe("Password Reset Workflow", () => {
 
     // ─── 3. Wait for recover card and retrieve code from MailHog ─
     await forgotPasswordPage.expectRecoverCardVisible();
+    // Focus moves to the code input instead of being lost on step change
+    await expect(forgotPasswordPage.otpHiddenInput).toBeFocused();
     const resetCode = await getOtpFromMailhog(user.email);
     expect(resetCode).not.toBeNull();
     expect(resetCode).toMatch(/^\d{8}$/);
@@ -114,7 +116,7 @@ test.describe("Password Reset Workflow", () => {
     const resetCode = await getOtpFromMailhog(user.email);
     expect(resetCode).not.toBeNull();
 
-    // Click Go back
+    // Click "Use a different email"
     await forgotPasswordPage.clickGoBack();
     await forgotPasswordPage.expectForgotCardVisible();
 
@@ -168,19 +170,14 @@ test.describe("Password Reset Workflow", () => {
     });
   });
 
-  test("should navigate back via cancel button on forgot card", async ({
+  test("should navigate to sign in via back link on forgot card", async ({
     page,
   }) => {
     await forgotPasswordPage.goto();
     await expect(page).toHaveURL(/\/auth\/forgot-password/);
 
-    // Cancel button uses window.history.back()
-    // Since we came directly, this won't navigate anywhere meaningful.
-    // Instead, verify the button is present and clickable.
     await expect(forgotPasswordPage.cancelButton).toBeVisible();
     await forgotPasswordPage.clickCancel();
-    // After history.back from a direct navigation, we may stay or go to about:blank
-    // Just verify no error toast appears
-    await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/auth\/login/);
   });
 });

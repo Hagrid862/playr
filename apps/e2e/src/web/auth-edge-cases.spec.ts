@@ -359,10 +359,16 @@ test.describe("Auth Edge Cases", () => {
     const otpCode = await getOtpFromMailhog(user.email);
     expect(otpCode).not.toBeNull();
     await verifyEmailPage.fillOtpCode(otpCode!);
+    const libraryLoaded = page.waitForResponse((response) =>
+      response.url().endsWith("/library"),
+    );
     await verifyEmailPage.clickVerify();
 
     // Verify redirected to app
     await expect(page).toHaveURL(/\/app/, { timeout: 15000 });
+    // The app's first load must not hit the mocks below: it would log out, and
+    // show the toast, before the navigation in step 4 reloads the page
+    await libraryLoaded;
 
     // 2. Mock 401 response on any API fetch to '/library'
     await page.route("**/library", async (route) => {

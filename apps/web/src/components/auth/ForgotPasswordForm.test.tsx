@@ -97,12 +97,12 @@ describe('ForgotPasswordForm', () => {
     expect(screen.getByTestId('circle-notch-icon')).toBeInTheDocument();
   });
 
-  it('should disable the submit button and show "Wait {resendTimer}s to send" when resendTimer is active', () => {
+  it('should disable the submit button and show "Resend in {resendTimer}s" when resendTimer is active', () => {
     render(<ForgotPasswordForm {...defaultProps} resendTimer={10} />);
-    const submitButton = screen.getByRole('button', { name: /wait 10s to send/i });
+    const submitButton = screen.getByRole('button', { name: /resend in 10s/i });
 
     expect(submitButton).toBeDisabled();
-    expect(submitButton).toHaveTextContent('Wait 10s to send');
+    expect(submitButton).toHaveTextContent('Resend in 10s');
     expect(screen.getByTestId('arrows-clockwise-icon')).toBeInTheDocument();
   });
 
@@ -124,7 +124,7 @@ describe('ForgotPasswordForm', () => {
     expect(emailInput).toBeDisabled();
   });
 
-  it('should render the correct icon for "Send Reset Code" state', () => {
+  it('should render the correct icon for "Send reset code" state', () => {
     render(
       <ForgotPasswordForm {...defaultProps} isValid={true} isLoading={false} resendTimer={0} />,
     );

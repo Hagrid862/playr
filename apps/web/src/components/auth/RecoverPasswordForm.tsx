@@ -7,6 +7,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp
 import { ArrowsClockwiseIcon, CircleNotchIcon } from '@phosphor-icons/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import { PasswordStrengthPopover } from './PasswordStrengthPopover';
+import { blurAfterClick } from '@/lib/blur-after-click';
 
 interface RecoverPasswordFormProps {
   formData: FormData;
@@ -46,20 +47,21 @@ export function RecoverPasswordForm({
     <form onSubmit={onSubmit} className="grid gap-4">
       {/* OTP Code - 8 digits */}
       <Field data-invalid={!!otpError} className="grid gap-2">
-        <FieldLabel htmlFor="otp-code">Verification Code</FieldLabel>
+        <FieldLabel htmlFor="otp-code">Verification code</FieldLabel>
         <div className="flex justify-center">
           <InputOTP
             maxLength={8}
             id="otp-code"
+            autoFocus
             required
             inputMode="numeric"
             pattern={REGEXP_ONLY_DIGITS}
             value={formData.otpCode}
             onChange={(value) => onChange('otpCode', value)}
-            onBlur={() => onBlur('otpCode')}
+            onBlur={(e) => blurAfterClick(e.currentTarget, () => onBlur('otpCode'))}
             disabled={isLoading}
           >
-            <InputOTPGroup className="gap-1 *:data-[slot=input-otp-slot]:h-12 *:data-[slot=input-otp-slot]:w-10 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border *:data-[slot=input-otp-slot]:text-xl">
+            <InputOTPGroup className="gap-1 *:data-[slot=input-otp-slot]:h-10 *:data-[slot=input-otp-slot]:w-8 sm:*:data-[slot=input-otp-slot]:h-12 sm:*:data-[slot=input-otp-slot]:w-10 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border *:data-[slot=input-otp-slot]:text-xl">
               <InputOTPSlot index={0} />
               <InputOTPSlot index={1} />
               <InputOTPSlot index={2} />
@@ -76,7 +78,7 @@ export function RecoverPasswordForm({
 
       {/* New Password with Strength Popover */}
       <Field data-invalid={!!newPasswordError}>
-        <FieldLabel htmlFor={passwordId}>New Password</FieldLabel>
+        <FieldLabel htmlFor={passwordId}>New password</FieldLabel>
         <FieldContent>
           <PasswordStrengthPopover
             id={passwordId}
@@ -97,14 +99,16 @@ export function RecoverPasswordForm({
 
       {/* Confirm Password */}
       <Field data-invalid={!!confirmPasswordError} className="grid gap-2">
-        <FieldLabel htmlFor="confirm-password">Confirm Password</FieldLabel>
+        <FieldLabel htmlFor="confirm-password">Confirm password</FieldLabel>
         <Input
           id="confirm-password"
           type="password"
+          autoComplete="new-password"
+          aria-invalid={!!confirmPasswordError}
           placeholder="••••••••"
           value={formData.confirmPassword}
           onChange={(e) => onChange('confirmPassword', e.target.value)}
-          onBlur={() => onBlur('confirmPassword')}
+          onBlur={(e) => blurAfterClick(e.currentTarget, () => onBlur('confirmPassword'))}
           disabled={isLoading}
           required
         />
@@ -127,13 +131,20 @@ export function RecoverPasswordForm({
             ) : (
               <ArrowsClockwiseIcon className="mr-2 h-4 w-4" />
             )}
-            {resendTimer > 0 ? `Wait ${resendTimer}s to resend` : 'Resend Code'}
+            {resendTimer > 0 ? `Resend in ${resendTimer}s` : 'Resend code'}
           </Button>
         </div>
       )}
 
       <Button type="submit" className="w-full" disabled={!isValid || isLoading}>
-        {isLoading ? <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" /> : 'Reset Password'}
+        {isLoading ? (
+          <>
+            <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" />
+            Resetting password...
+          </>
+        ) : (
+          'Reset password'
+        )}
       </Button>
     </form>
   );

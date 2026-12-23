@@ -12,9 +12,12 @@ export class LoginPage {
     this.page = page;
     this.emailInput = page.getByLabel("Email", { exact: true });
     this.passwordInput = page.getByLabel("Password", { exact: true });
-    this.submitButton = page.getByRole("button", { name: "Login" });
+    this.submitButton = page.getByRole("button", {
+      name: "Sign in",
+      exact: true,
+    });
     this.registerLink = page.getByRole("link", {
-      name: "Don't have an account? Sign up!",
+      name: "Don't have an account? Sign up",
     });
     this.forgotPasswordLink = page.getByRole("link", {
       name: "Forgot your password?",

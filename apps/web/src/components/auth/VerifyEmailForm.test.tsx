@@ -1,5 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { VerifyEmailForm } from './VerifyEmailForm';
+import { InputOTP } from '@/components/ui/input-otp';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Mock the InputOTP component to prevent window-related errors during tests
@@ -40,7 +41,7 @@ describe('VerifyEmailForm', () => {
 
   it('should render correctly', () => {
     render(<VerifyEmailForm {...defaultProps} />);
-    expect(screen.getByText('Verification Code')).toBeInTheDocument();
+    expect(screen.getByText('Verification code')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /verify/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /resend code/i })).toBeInTheDocument();
   });
@@ -53,8 +54,8 @@ describe('VerifyEmailForm', () => {
 
   it('should show timer in resend button when resendTimer > 0', () => {
     render(<VerifyEmailForm {...defaultProps} resendTimer={45} />);
-    expect(screen.getByText(/wait 45s to resend code/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /wait 45s to resend code/i })).toBeDisabled();
+    expect(screen.getByText(/resend in 45s/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /resend in 45s/i })).toBeDisabled();
   });
 
   it('should disable buttons and OTP input when verify is loading and show spinner on verify button', () => {
@@ -117,5 +118,13 @@ describe('VerifyEmailForm', () => {
   it('should disable verify button when isValid is false', () => {
     render(<VerifyEmailForm {...defaultProps} isValid={false} />);
     expect(screen.getByRole('button', { name: /verify/i })).toBeDisabled();
+  });
+
+  it('focuses the code input on mount', () => {
+    render(<VerifyEmailForm {...defaultProps} />);
+    expect(vi.mocked(InputOTP)).toHaveBeenCalledWith(
+      expect.objectContaining({ autoFocus: true }),
+      undefined,
+    );
   });
 });

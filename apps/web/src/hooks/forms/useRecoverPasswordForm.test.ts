@@ -118,7 +118,7 @@ describe('useRecoverPasswordForm', () => {
       result.current.handleChange('newPassword', 'Secret1!');
       result.current.handleChange('confirmPassword', 'Different1!');
     });
-    expect(result.current.errors.confirmPassword).toBe("Passwords don't match");
+    expect(result.current.errors.confirmPassword).toBe('Passwords do not match');
   });
 
   it('has no errors for fully valid form data', () => {

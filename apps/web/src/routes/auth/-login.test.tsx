@@ -82,7 +82,7 @@ describe('Login Page Integration', () => {
 
   it('renders the login form', () => {
     render(<Component />);
-    expect(screen.getByText('Login to your account')).toBeInTheDocument();
+    expect(screen.getByText('Sign in to your account')).toBeInTheDocument();
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
   });
@@ -94,7 +94,7 @@ describe('Login Page Integration', () => {
     await user.type(screen.getByLabelText(/email/i), 'test@example.com');
     await user.type(screen.getByLabelText(/password/i), 'Password123!');
 
-    const submitBtn = screen.getByRole('button', { name: /login/i });
+    const submitBtn = screen.getByRole('button', { name: /^sign in$/i });
     await waitFor(() => expect(submitBtn).toBeEnabled());
 
     await user.click(submitBtn);
@@ -138,7 +138,7 @@ describe('Login Page Integration', () => {
     await user.type(screen.getByLabelText(/email/i), 'test@example.com');
     await user.type(screen.getByLabelText(/password/i), 'Password123!');
 
-    const submitBtn = screen.getByRole('button', { name: /login/i });
+    const submitBtn = screen.getByRole('button', { name: /^sign in$/i });
     await waitFor(() => expect(submitBtn).toBeEnabled());
 
     await user.click(submitBtn);
@@ -166,12 +166,12 @@ describe('Login Page Integration', () => {
     await user.type(screen.getByLabelText(/email/i), 'test@example.com');
     await user.type(screen.getByLabelText(/password/i), 'Password123!');
 
-    const submitBtn = screen.getByRole('button', { name: /login/i });
+    const submitBtn = screen.getByRole('button', { name: /^sign in$/i });
     await waitFor(() => expect(submitBtn).toBeEnabled());
     await user.click(submitBtn);
 
     await waitFor(() => {
-      expect(consoleSpy).toHaveBeenCalledWith('Login failed', expect.any(Error));
+      expect(consoleSpy).toHaveBeenCalledWith('Sign in failed', expect.any(Error));
     });
     consoleSpy.mockRestore();
   });

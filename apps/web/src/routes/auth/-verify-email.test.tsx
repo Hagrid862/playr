@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useAuthStore } from '@/stores/auth.store';
@@ -10,6 +10,16 @@ const mockResendEmail = vi.fn();
 const mockNavigate = vi.fn();
 const mockInvalidate = vi.fn();
 const mockEmail = 'test@example.com';
+
+const mockToastSuccess = vi.fn();
+const mockToastError = vi.fn();
+
+vi.mock('sonner', () => ({
+  toast: {
+    success: (...args: unknown[]) => mockToastSuccess(...args),
+    error: (...args: unknown[]) => mockToastError(...args),
+  },
+}));
 
 vi.mock('@/hooks/api/auth', () => ({
   useVerifyEmail: () => ({
@@ -79,6 +89,9 @@ describe('VerifyEmail Route', () => {
   const mockUser = userBuilder();
 
   beforeEach(() => {
+    // input-otp starts timers that it never clears, even on unmount. Faked, they can be
+    // dropped after each test instead of firing once jsdom is gone.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.clearAllMocks();
     useAuthStore.getState().logout();
     // Mock Route.useSearch before each test
@@ -86,6 +99,9 @@ describe('VerifyEmail Route', () => {
   });
 
   afterEach(() => {
+    cleanup();
+    vi.clearAllTimers();
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -143,10 +159,33 @@ describe('VerifyEmail Route', () => {
     await waitFor(() => {
       expect(mockResendEmail).toHaveBeenCalledWith({ email: mockEmail });
     });
+    expect(mockToastSuccess).toHaveBeenCalledWith(`We sent a new code to ${mockEmail}.`);
 
     // After resend, the button should show the timer
-    expect(screen.getByText(/wait 60s to resend code/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /wait 60s to resend code/i })).toBeDisabled();
+    expect(screen.getByText(/resend in 60s/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /resend in 60s/i })).toBeDisabled();
+  });
+
+  it('shows an error when the code is not accepted', async () => {
+    useAuthStore.getState().setUnauthenticatedUser(mockUser);
+    mockVerifyEmail.mockResolvedValueOnce({ success: false });
+
+    render(<RouteComponent />);
+
+    fireEvent.change(screen.getByLabelText(/verification code/i), {
+      target: { value: '12345678' },
+    });
+    const submitBtn = screen
+      .getAllByRole('button')
+      .find((btn) => btn.getAttribute('type') === 'submit');
+    fireEvent.click(submitBtn!);
+
+    await waitFor(() => {
+      expect(mockToastError).toHaveBeenCalledWith(
+        'Could not verify your email. Check the code and try again.',
+      );
+    });
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('should handle logout via dialog', async () => {
@@ -160,7 +199,7 @@ describe('VerifyEmail Route', () => {
     fireEvent.click(logoutTrigger);
 
     // Dialog should be open
-    expect(screen.getByText(/are you absolutely sure/i)).toBeInTheDocument();
+    expect(screen.getByText(/log out\?/i)).toBeInTheDocument();
 
     // Find all "Log out" buttons and click the one in the dialog (the confirmation button)
     const buttons = screen.getAllByRole('button', { name: /log out/i });

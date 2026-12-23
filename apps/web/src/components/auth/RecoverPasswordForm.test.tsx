@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { RecoverPasswordForm } from './RecoverPasswordForm';
+import { InputOTP } from '@/components/ui/input-otp';
 
 vi.mock('@phosphor-icons/react', () => ({
   CircleNotchIcon: vi.fn((props: React.SVGProps<SVGSVGElement>) => (
@@ -240,15 +241,15 @@ describe('RecoverPasswordForm', () => {
 
   it('disables submit button and shows spinner when isLoading is true', () => {
     render(<RecoverPasswordForm {...defaultProps} isValid={true} isLoading={true} />);
-    const submitButton = screen.getByRole('button', { name: '' });
+    const submitButton = screen.getByRole('button', { name: /resetting password/i });
     expect(submitButton).toBeDisabled();
     expect(screen.getByTestId('circle-notch-icon')).toBeInTheDocument();
   });
 
-  it('shows "Reset Password" text on submit button when not loading', () => {
+  it('shows "Reset password" text on submit button when not loading', () => {
     render(<RecoverPasswordForm {...defaultProps} isValid={true} isLoading={false} />);
     expect(screen.getByRole('button', { name: /reset password/i })).toHaveTextContent(
-      'Reset Password',
+      'Reset password',
     );
   });
 
@@ -269,14 +270,14 @@ describe('RecoverPasswordForm', () => {
 
   it('disables resend button and shows timer text when resendTimer > 0', () => {
     render(<RecoverPasswordForm {...defaultProps} onResend={mockOnResend} resendTimer={30} />);
-    const resendButton = screen.getByRole('button', { name: /wait 30s to resend/i });
+    const resendButton = screen.getByRole('button', { name: /resend in 30s/i });
     expect(resendButton).toBeDisabled();
-    expect(resendButton).toHaveTextContent('Wait 30s to resend');
+    expect(resendButton).toHaveTextContent('Resend in 30s');
   });
 
-  it('shows "Resend Code" text when resendTimer is 0', () => {
+  it('shows "Resend code" text when resendTimer is 0', () => {
     render(<RecoverPasswordForm {...defaultProps} onResend={mockOnResend} resendTimer={0} />);
-    expect(screen.getByRole('button', { name: /resend code/i })).toHaveTextContent('Resend Code');
+    expect(screen.getByRole('button', { name: /resend code/i })).toHaveTextContent('Resend code');
   });
 
   it('disables resend button and shows spinner when isResendLoading is true', () => {
@@ -312,5 +313,13 @@ describe('RecoverPasswordForm', () => {
       />,
     );
     expect(screen.getByRole('button', { name: /resend code/i })).toBeDisabled();
+  });
+
+  it('focuses the code input on mount', () => {
+    render(<RecoverPasswordForm {...defaultProps} />);
+    expect(vi.mocked(InputOTP)).toHaveBeenCalledWith(
+      expect.objectContaining({ autoFocus: true }),
+      undefined,
+    );
   });
 });

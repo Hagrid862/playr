@@ -6,6 +6,14 @@ window.HTMLElement.prototype.releasePointerCapture = vi.fn();
 window.HTMLElement.prototype.hasPointerCapture = vi.fn();
 
 /**
+ * JSDOM does not implement elementFromPoint. input-otp calls it when an
+ * OTP input is focused (e.g. with autoFocus) to detect password managers.
+ */
+if (typeof document.elementFromPoint !== 'function') {
+  document.elementFromPoint = () => null;
+}
+
+/**
  * ResizeObserver Mock
  * Essential for UI libraries like Radix UI and Floating UI that handle
  * positioning and responsiveness.

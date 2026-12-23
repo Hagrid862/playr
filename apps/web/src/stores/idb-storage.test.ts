@@ -2,14 +2,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PersistStorage } from 'zustand/middleware';
 
 const mockGet = vi.fn().mockResolvedValue(null);
-const mockSet = vi.fn().mockResolvedValue(undefined);
+const mockPut = vi.fn();
+const mockCommit = vi.fn();
+const objectStore = { put: mockPut, transaction: { commit: mockCommit } };
 const mockDel = vi.fn().mockResolvedValue(undefined);
 
 vi.stubGlobal('indexedDB', {});
 vi.mock('idb-keyval', () => ({
   get: (key: string) => mockGet(key),
-  set: (key: string, value: unknown) => mockSet(key, value),
   del: (key: string) => mockDel(key),
+  createStore: () => (_mode: string, run: (s: typeof objectStore) => unknown) =>
+    Promise.resolve(run(objectStore)),
+  promisifyRequest: () => Promise.resolve(),
 }));
 
 describe('idb-storage', () => {
@@ -17,7 +21,8 @@ describe('idb-storage', () => {
 
   beforeEach(async () => {
     mockGet.mockClear();
-    mockSet.mockClear();
+    mockPut.mockClear();
+    mockCommit.mockClear();
     mockDel.mockClear();
     vi.resetModules();
     const mod = await import('./idb-storage');
@@ -45,11 +50,23 @@ describe('idb-storage', () => {
     expect(result).toEqual({ foo: 'bar' });
   });
 
-  it('setItem calls idb-keyval set with stringified value', async () => {
+  it('setItem stores the stringified value', async () => {
     await idbStorage.setItem('auth-storage', { state: { user: null } });
 
-    expect(mockSet).toHaveBeenCalledWith('auth-storage', expect.any(String));
-    expect(JSON.parse(mockSet.mock.calls[0][1])).toEqual({ state: { user: null } });
+    expect(mockPut).toHaveBeenCalledWith(expect.any(String), 'auth-storage');
+    expect(JSON.parse(mockPut.mock.calls[0][0])).toEqual({ state: { user: null } });
+  });
+
+  // Waiting for the request to succeed first lets a reload discard the write
+  it('setItem commits the write in the same task as the put', async () => {
+    let committedWithPut = false;
+    mockPut.mockImplementationOnce(() => {
+      queueMicrotask(() => (committedWithPut = mockCommit.mock.calls.length === 1));
+    });
+
+    await idbStorage.setItem('auth-storage', { state: { isAuthenticated: true } });
+
+    expect(committedWithPut).toBe(true);
   });
 
   it('removeItem calls idb-keyval del', async () => {
