@@ -3,7 +3,6 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
-  DropdownMenuPortal,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -81,59 +80,57 @@ export function PlayerActions() {
               <SpeakerHighIcon size={16} />
               <span>Audio Quality</span>
             </DropdownMenuSubTrigger>
-            <DropdownMenuPortal>
-              <DropdownMenuSubContent className="w-48 bg-surface border-foreground/10 text-foreground">
-                <DropdownMenuCheckboxItem
-                  checked={quality === 'auto'}
-                  onCheckedChange={() => setQuality('auto')}
-                >
-                  Auto
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuCheckboxItem
-                  checked={quality === StreamAudioQuality.lossless}
-                  onCheckedChange={() => setQuality(StreamAudioQuality.lossless)}
-                  disabled={!hasLossless}
-                  className="text-amber-700 dark:text-amber-400 focus:text-amber-500 focus:bg-amber-500/10 data-disabled:opacity-50"
-                >
-                  <div className="flex items-center gap-2">
-                    Lossless
-                    <SparkleIcon size={14} weight="fill" />
-                  </div>
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuCheckboxItem
-                  checked={quality === StreamAudioQuality.high}
-                  onCheckedChange={() =>
-                    availableQualities.includes(StreamAudioQuality.high) &&
-                    setQuality(StreamAudioQuality.high)
-                  }
-                  disabled={!availableQualities.includes(StreamAudioQuality.high)}
-                >
-                  High
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem
-                  checked={quality === StreamAudioQuality.standard}
-                  onCheckedChange={() =>
-                    availableQualities.includes(StreamAudioQuality.standard) &&
-                    setQuality(StreamAudioQuality.standard)
-                  }
-                  disabled={!availableQualities.includes(StreamAudioQuality.standard)}
-                >
-                  Standard
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem
-                  checked={quality === StreamAudioQuality.low}
-                  onCheckedChange={() =>
-                    availableQualities.includes(StreamAudioQuality.low) &&
-                    setQuality(StreamAudioQuality.low)
-                  }
-                  disabled={!availableQualities.includes(StreamAudioQuality.low)}
-                >
-                  Low
-                </DropdownMenuCheckboxItem>
-              </DropdownMenuSubContent>
-            </DropdownMenuPortal>
+            <DropdownMenuSubContent className="w-48 bg-surface border-foreground/10 text-foreground">
+              <DropdownMenuCheckboxItem
+                checked={quality === 'auto'}
+                onCheckedChange={() => setQuality('auto')}
+              >
+                Auto
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuCheckboxItem
+                checked={quality === StreamAudioQuality.lossless}
+                onCheckedChange={() => setQuality(StreamAudioQuality.lossless)}
+                disabled={!hasLossless}
+                className="text-amber-700 dark:text-amber-400 focus:text-amber-500 focus:bg-amber-500/10 data-disabled:opacity-50"
+              >
+                <div className="flex items-center gap-2">
+                  Lossless
+                  <SparkleIcon size={14} weight="fill" />
+                </div>
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuCheckboxItem
+                checked={quality === StreamAudioQuality.high}
+                onCheckedChange={() =>
+                  availableQualities.includes(StreamAudioQuality.high) &&
+                  setQuality(StreamAudioQuality.high)
+                }
+                disabled={!availableQualities.includes(StreamAudioQuality.high)}
+              >
+                High
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                checked={quality === StreamAudioQuality.standard}
+                onCheckedChange={() =>
+                  availableQualities.includes(StreamAudioQuality.standard) &&
+                  setQuality(StreamAudioQuality.standard)
+                }
+                disabled={!availableQualities.includes(StreamAudioQuality.standard)}
+              >
+                Standard
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                checked={quality === StreamAudioQuality.low}
+                onCheckedChange={() =>
+                  availableQualities.includes(StreamAudioQuality.low) &&
+                  setQuality(StreamAudioQuality.low)
+                }
+                disabled={!availableQualities.includes(StreamAudioQuality.low)}
+              >
+                Low
+              </DropdownMenuCheckboxItem>
+            </DropdownMenuSubContent>
           </DropdownMenuSub>
         </DropdownMenuContent>
       </DropdownMenu>

@@ -103,8 +103,21 @@ vi.mock('@/components/ui/dialog', () => ({
 }));
 
 vi.mock('@/components/ui/context-menu', () => ({
-  ContextMenuItem: ({ children, onClick, disabled }: ComponentPropsWithoutRef<'button'>) => (
-    <button type="button" onClick={onClick} disabled={disabled}>
+  ContextMenuItem: ({
+    children,
+    onClick,
+    onSelect,
+    disabled,
+  }: ComponentPropsWithoutRef<'button'>) => (
+    <button
+      type="button"
+      onClick={(event) => {
+        onClick?.(event);
+        // Radix reports a click on an item through onSelect.
+        (onSelect as ((event: unknown) => void) | undefined)?.(event);
+      }}
+      disabled={disabled}
+    >
       {children}
     </button>
   ),

@@ -41,7 +41,7 @@ export function MobileSearchOverlay({ isOpen, onClose }: MobileSearchOverlayProp
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[9999] bg-background flex flex-col md:hidden"
+          className="fixed inset-0 z-30 bg-background flex flex-col md:hidden"
           aria-label="Search overlay"
         >
           {/* Header: back arrow + search input in one row */}

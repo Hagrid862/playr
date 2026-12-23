@@ -33,6 +33,8 @@ import { useSearchPreferencesStore } from '@/stores/search-preferences.store';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SearchCategoryFilters } from '@/components/search/SearchCategoryFilters';
 import { SubHeader } from '@/components/app/SubHeader';
+import { SearchInput } from '@/components/search/SearchInput';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils.ts';
 import { usePlayerStore } from '@/stores/player-store/player.store.ts';
 
@@ -94,6 +96,13 @@ function SearchPage() {
   const globalResults = useSearch(search, { enabled: !isLibrarySearch && !!search.query });
   const libraryResults = useLibrarySearch(search, { enabled: isLibrarySearch && !!search.query });
   const { isPlayerExpanded } = usePlayerStore();
+  // Below the header's desktop layout, which has the field itself.
+  const isNarrow = useMediaQuery('(max-width: 767px)');
+  const searchField = isNarrow ? (
+    <div className="px-4">
+      <SearchInput />
+    </div>
+  ) : null;
 
   const { data: response, isLoading, error } = isLibrarySearch ? libraryResults : globalResults;
   const data = (response as SearchResultsResponse)?.data;
@@ -104,6 +113,7 @@ function SearchPage() {
     return (
       <div className="flex flex-col h-full w-full">
         <SubHeader title="Search" />
+        {searchField}
         <div className="flex-1 p-4 min-h-[60vh]">
           {searchHistory.length > 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center gap-6">
@@ -266,6 +276,7 @@ function SearchPage() {
           </div>
         }
       />
+      {searchField}
       <div className="flex-1 p-4 flex flex-col gap-4">
         <div className="flex items-center justify-between gap-3">
           <p className="min-w-0 truncate text-sm text-muted-foreground">

@@ -26,10 +26,10 @@ import {
 export const Route = createFileRoute('/auth/verify-email')({
   component: RouteComponent,
   validateSearch: z.object({
-    email: z.string(),
+    email: z.string().optional().catch(undefined),
   }),
 
-  beforeLoad: () => {
+  beforeLoad: ({ search }) => {
     const { user, isAuthenticated } = useAuthStore.getState();
 
     if (!user) {
@@ -38,6 +38,13 @@ export const Route = createFileRoute('/auth/verify-email')({
 
     if (isAuthenticated) {
       throw redirect({ to: '/app' });
+    }
+
+    // Opened without the address in the URL: take the one of the account waiting for the code.
+    if (!search.email) {
+      const email = user.emailAddresses?.[0]?.email;
+      if (!email) throw redirect({ to: '/auth/login' });
+      throw redirect({ to: '/auth/verify-email', search: { email }, replace: true });
     }
   },
 });
@@ -48,7 +55,7 @@ const RESEND_COOLDOWN_SECONDS = 60;
 export function RouteComponent() {
   const navigate = useNavigate();
   const router = useRouter();
-  const { email } = Route.useSearch();
+  const { email = '' } = Route.useSearch();
   const { logout } = useAuthStore();
   const { timeLeft: resendTimer, startTimer: startResendTimer } = useResendTimer(
     RESEND_COOLDOWN_KEY,

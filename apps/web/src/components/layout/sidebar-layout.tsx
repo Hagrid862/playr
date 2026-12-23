@@ -56,17 +56,18 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
             </div>
             {/* Lives here, not in the page, so it is as tall as the screen and not as the page */}
             <PlayerFullPage />
-            {/* Player Bar — floating rounded on mobile/medium, inline on large desktop */}
+            {/* Player Bar — floating rounded on mobile/medium, inline on large desktop.
+                z-40, like the bottom navigation: above the page, below dialogs, menus and popovers. */}
             <div
               data-testid="player-bar"
               className={cn(
                 'flex items-center justify-center',
                 isMobile &&
-                  'fixed bottom-16 left-3 right-3 h-16 bg-surface/95 backdrop-blur-md rounded-lg border border-foreground/10 shadow-xl shadow-black/30 z-[99999]',
+                  'fixed bottom-16 left-3 right-3 h-16 bg-surface/95 backdrop-blur-md rounded-lg border border-foreground/10 shadow-xl shadow-black/30 z-40',
                 isMobile && isPlayerExpanded && 'invisible',
                 !isMobile &&
                   !isLarge &&
-                  'absolute bottom-2 left-3 right-3 h-16 bg-surface/95 backdrop-blur-md rounded-lg border border-foreground/10 shadow-xl shadow-black/30 z-[99999]',
+                  'absolute bottom-2 left-3 right-3 h-16 bg-surface/95 backdrop-blur-md rounded-lg border border-foreground/10 shadow-xl shadow-black/30 z-40',
                 !isMobile && !isLarge && isPlayerExpanded && 'invisible',
                 isLarge &&
                   'absolute bottom-2 left-0 right-0 h-16 py-1 px-2 max-w-[calc(100vw-2rem)] min-[800px]:max-w-250 mx-auto',

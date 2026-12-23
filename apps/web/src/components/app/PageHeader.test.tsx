@@ -50,6 +50,19 @@ describe('PageHeader', () => {
     });
   });
 
+  describe('mobile search', () => {
+    it('can be left to a screen that has its own field', () => {
+      const { rerender } = customRender(<PageHeader />);
+      const withHeaderSearch = screen.queryAllByRole('button', { name: 'Open search' }).length;
+
+      rerender(<PageHeader hideMobileSearch />);
+
+      expect(screen.queryAllByRole('button', { name: 'Open search' })).toHaveLength(
+        withHeaderSearch - 1,
+      );
+    });
+  });
+
   describe('back button', () => {
     it('shows back button(s) and calls router.history.back() when clicked', async () => {
       const user = userEvent.setup();

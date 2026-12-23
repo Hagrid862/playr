@@ -215,3 +215,42 @@ describe('VerifyEmail Route', () => {
     });
   });
 });
+
+describe('VerifyEmail Route opened without the address', () => {
+  const open = (search: { email?: string }) => {
+    const beforeLoad = Route.options.beforeLoad as (context: { search: typeof search }) => void;
+    try {
+      beforeLoad({ search });
+    } catch (redirected) {
+      return (redirected as { options: Record<string, unknown> }).options;
+    }
+    return null;
+  };
+
+  const waiting = { ...userBuilder(), emailAddresses: [{ email: 'waiting@example.com' }] };
+
+  afterEach(() => useAuthStore.setState({ user: null, isAuthenticated: false }));
+
+  it('sends a visitor nobody is waiting for to sign in', () => {
+    useAuthStore.setState({ user: null, isAuthenticated: false });
+
+    expect(open({})).toMatchObject({ to: '/auth/login' });
+  });
+
+  it('takes the address of the account waiting for the code', () => {
+    useAuthStore.setState({ user: waiting as never, isAuthenticated: false });
+
+    expect(open({})).toMatchObject({
+      to: '/auth/verify-email',
+      search: { email: 'waiting@example.com' },
+      replace: true,
+    });
+    expect(open({ email: 'waiting@example.com' })).toBeNull();
+  });
+
+  it('ignores an address that is not text', () => {
+    const schema = Route.options.validateSearch as { parse: (search: unknown) => unknown };
+
+    expect(schema.parse({ email: 42 })).toEqual({ email: undefined });
+  });
+});

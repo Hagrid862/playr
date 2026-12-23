@@ -2,7 +2,12 @@ import * as React from 'react';
 import { ContextMenu as ContextMenuPrimitive } from 'radix-ui';
 
 import { cn } from '@/lib/utils';
-import { CaretRightIcon, CheckIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, CaretRightIcon, CheckIcon } from '@phosphor-icons/react';
+import {
+  INLINE_SUBMENU_CONTENT_CLASS,
+  InlineSubmenuContext,
+  useInlineSubmenuState,
+} from './inline-submenu';
 
 function ContextMenu({ ...props }: React.ComponentProps<typeof ContextMenuPrimitive.Root>) {
   return <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />;
@@ -30,7 +35,16 @@ function ContextMenuPortal({ ...props }: React.ComponentProps<typeof ContextMenu
 }
 
 function ContextMenuSub({ ...props }: React.ComponentProps<typeof ContextMenuPrimitive.Sub>) {
-  return <ContextMenuPrimitive.Sub data-slot="context-menu-sub" {...props} />;
+  const inline = useInlineSubmenuState();
+  return (
+    <InlineSubmenuContext.Provider value={inline}>
+      {inline ? (
+        props.children
+      ) : (
+        <ContextMenuPrimitive.Sub data-slot="context-menu-sub" {...props} />
+      )}
+    </InlineSubmenuContext.Provider>
+  );
 }
 
 function ContextMenuRadioGroup({
@@ -90,6 +104,27 @@ function ContextMenuSubTrigger({
 }: React.ComponentProps<typeof ContextMenuPrimitive.SubTrigger> & {
   inset?: boolean;
 }) {
+  const inline = React.useContext(InlineSubmenuContext);
+  if (inline) {
+    return (
+      <ContextMenuItem
+        data-slot="context-menu-sub-trigger"
+        inset={inset}
+        className={className}
+        aria-expanded={inline.open}
+        {...props}
+        onSelect={(event) => {
+          // Selecting would close the whole menu.
+          event.preventDefault();
+          inline.toggle();
+        }}
+      >
+        {children}
+        <CaretDownIcon className={cn('ml-auto', inline.open && 'rotate-180')} />
+      </ContextMenuItem>
+    );
+  }
+
   return (
     <ContextMenuPrimitive.SubTrigger
       data-slot="context-menu-sub-trigger"
@@ -108,17 +143,32 @@ function ContextMenuSubTrigger({
 
 function ContextMenuSubContent({
   className,
+  children,
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.SubContent>) {
+  const inline = React.useContext(InlineSubmenuContext);
+  if (inline) {
+    return inline.open ? (
+      <ContextMenuPrimitive.Group
+        data-slot="context-menu-sub-content"
+        className={INLINE_SUBMENU_CONTENT_CLASS}
+      >
+        {children}
+      </ContextMenuPrimitive.Group>
+    ) : null;
+  }
+
   return (
     <ContextMenuPrimitive.SubContent
       data-slot="context-menu-sub-content"
       className={cn(
-        'data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 bg-popover text-popover-foreground min-w-32 rounded-lg border p-1 shadow-lg duration-100 z-50 origin-(--radix-context-menu-content-transform-origin) overflow-hidden',
+        'data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 bg-popover text-popover-foreground min-w-32 rounded-lg border p-1 shadow-lg duration-100 z-50 max-h-(--radix-context-menu-content-available-height) origin-(--radix-context-menu-content-transform-origin) overflow-x-hidden overflow-y-auto',
         className,
       )}
       {...props}
-    />
+    >
+      {children}
+    </ContextMenuPrimitive.SubContent>
   );
 }
 

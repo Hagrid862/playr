@@ -2,7 +2,12 @@ import * as React from 'react';
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
 
 import { cn } from '@/lib/utils';
-import { CheckIcon, CaretRightIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, CaretRightIcon, CheckIcon } from '@phosphor-icons/react';
+import {
+  INLINE_SUBMENU_CONTENT_CLASS,
+  InlineSubmenuContext,
+  useInlineSubmenuState,
+} from './inline-submenu';
 
 function DropdownMenu({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
   return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
@@ -186,7 +191,16 @@ function DropdownMenuShortcut({ className, ...props }: React.ComponentProps<'spa
 }
 
 function DropdownMenuSub({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Sub>) {
-  return <DropdownMenuPrimitive.Sub data-slot="dropdown-menu-sub" {...props} />;
+  const inline = useInlineSubmenuState();
+  return (
+    <InlineSubmenuContext.Provider value={inline}>
+      {inline ? (
+        props.children
+      ) : (
+        <DropdownMenuPrimitive.Sub data-slot="dropdown-menu-sub" {...props} />
+      )}
+    </InlineSubmenuContext.Provider>
+  );
 }
 
 function DropdownMenuSubTrigger({
@@ -197,6 +211,27 @@ function DropdownMenuSubTrigger({
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubTrigger> & {
   inset?: boolean;
 }) {
+  const inline = React.useContext(InlineSubmenuContext);
+  if (inline) {
+    return (
+      <DropdownMenuItem
+        data-slot="dropdown-menu-sub-trigger"
+        inset={inset}
+        className={className}
+        aria-expanded={inline.open}
+        {...props}
+        onSelect={(event) => {
+          // Selecting would close the whole menu.
+          event.preventDefault();
+          inline.toggle();
+        }}
+      >
+        {children}
+        <CaretDownIcon className={cn('ml-auto', inline.open && 'rotate-180')} />
+      </DropdownMenuItem>
+    );
+  }
+
   return (
     <DropdownMenuPrimitive.SubTrigger
       data-slot="dropdown-menu-sub-trigger"
@@ -215,17 +250,34 @@ function DropdownMenuSubTrigger({
 
 function DropdownMenuSubContent({
   className,
+  children,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>) {
+  const inline = React.useContext(InlineSubmenuContext);
+  if (inline) {
+    return inline.open ? (
+      <DropdownMenuPrimitive.Group
+        data-slot="dropdown-menu-sub-content"
+        className={INLINE_SUBMENU_CONTENT_CLASS}
+      >
+        {children}
+      </DropdownMenuPrimitive.Group>
+    ) : null;
+  }
+
   return (
-    <DropdownMenuPrimitive.SubContent
-      data-slot="dropdown-menu-sub-content"
-      className={cn(
-        'data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 ring-foreground/10 bg-popover text-popover-foreground min-w-[96px] rounded-md p-1 shadow-lg ring-1 duration-100 z-50 origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden',
-        className,
-      )}
-      {...props}
-    />
+    <DropdownMenuPrimitive.Portal>
+      <DropdownMenuPrimitive.SubContent
+        data-slot="dropdown-menu-sub-content"
+        className={cn(
+          'data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 ring-foreground/10 bg-popover text-popover-foreground min-w-[96px] rounded-md p-1 shadow-lg ring-1 duration-100 z-50 max-h-(--radix-dropdown-menu-content-available-height) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto',
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </DropdownMenuPrimitive.SubContent>
+    </DropdownMenuPrimitive.Portal>
   );
 }
 

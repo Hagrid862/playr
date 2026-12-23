@@ -37,6 +37,8 @@ interface SongCardProps {
   artworkUrl?: string | null;
   /** Keeps the thumbnail's place when there is no artwork, so titles stay aligned. */
   artworkPlaceholder?: boolean;
+  /** Leaves out the number and time on phones, for rows that share the width with other controls. */
+  compact?: boolean;
 }
 
 export function SongCard({
@@ -58,6 +60,7 @@ export function SongCard({
   extraMenu,
   artworkUrl,
   artworkPlaceholder,
+  compact,
 }: SongCardProps) {
   const player = useCurrentTrack();
   const isActive = isActiveProp ?? player.currentTrackId === id;
@@ -73,7 +76,10 @@ export function SongCard({
   const row = (
     <div
       className={cn(
-        'group grid grid-cols-[3rem_1fr_auto] gap-4 items-center px-4 py-3 rounded-xl transition-all active:scale-[1]',
+        'group grid gap-4 items-center py-3 rounded-xl transition-all active:scale-[1]',
+        compact
+          ? 'grid-cols-[minmax(0,1fr)] px-2 sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:px-4'
+          : 'grid-cols-[3rem_minmax(0,1fr)_auto] px-4',
         isDisabled && 'opacity-60 cursor-not-allowed',
         isPlayable && 'hover:bg-surface/40 cursor-pointer hover:scale-101',
         isActive ? 'bg-foreground/10' : '',
@@ -82,7 +88,12 @@ export function SongCard({
       aria-current={isActive ? 'true' : undefined}
       {...(isPlayable && activate ? clickableProps(activate) : {})}
     >
-      <div className="text-center text-sm font-bold text-muted-foreground/85 group-hover:text-primary transition-colors flex justify-center items-center">
+      <div
+        className={cn(
+          'text-center text-sm font-bold text-muted-foreground/85 group-hover:text-primary transition-colors flex justify-center items-center',
+          compact && 'max-sm:hidden',
+        )}
+      >
         {isProcessing || isFailed ? (
           <TrackAudioStatusIcon
             isProcessing={isProcessing}
@@ -142,13 +153,18 @@ export function SongCard({
               </span>
             )}
           </div>
-          <div className="text-xs font-medium text-muted-foreground/85 group-hover:text-muted-foreground">
+          <div className="truncate text-xs font-medium text-muted-foreground/85 group-hover:text-muted-foreground">
             {artists?.length ? artists.map((a) => a.name).join(', ') : UNKNOWN_ARTIST_LABEL}
           </div>
         </div>
       </div>
 
-      <div className="text-sm font-bold text-muted-foreground/85 tabular-nums group-hover:text-foreground/80">
+      <div
+        className={cn(
+          'text-sm font-bold text-muted-foreground/85 tabular-nums group-hover:text-foreground/80',
+          compact && 'max-sm:hidden',
+        )}
+      >
         {formatDuration(duration)}
       </div>
     </div>

@@ -12,6 +12,7 @@ const updatePlaylistMock = vi.fn();
 const uploadCoverMock = vi.fn();
 const deleteCoverMock = vi.fn();
 const reorderTracksMock = vi.fn();
+const removeTrackMock = vi.fn();
 
 // Mock query hooks
 const useLibraryPlaylistDetailMock = vi.fn();
@@ -22,6 +23,7 @@ vi.mock('@/hooks/api/library-playlists/useLibraryPlaylistMutations', () => ({
   useUploadLibraryPlaylistCover: () => ({ mutateAsync: uploadCoverMock }),
   useDeleteLibraryPlaylistCover: () => ({ mutateAsync: deleteCoverMock }),
   useReorderPlaylistTracks: () => ({ mutateAsync: reorderTracksMock }),
+  useRemovePlaylistTrack: () => ({ mutateAsync: removeTrackMock }),
 }));
 
 vi.mock('@/hooks/api/library-playlists/useLibraryPlaylistDetail', () => ({
@@ -74,6 +76,9 @@ function ConsumerComponent({
     save,
     cancel,
     handleBackRequest,
+    removeTrack,
+    loadError,
+    retryLoad,
   } = usePlaylistEditDraft();
 
   return (
@@ -182,6 +187,14 @@ function ConsumerComponent({
         Back
       </button>
 
+      <button data-testid="btn-remove-track-1" onClick={() => removeTrack('track-1')}>
+        Remove Track
+      </button>
+      <div data-testid="loadError">{loadError?.message ?? 'none'}</div>
+      <button data-testid="btn-retry" onClick={() => retryLoad()}>
+        Retry
+      </button>
+
       {!omitInputRef && <input type="file" ref={coverInputRef} data-testid="cover-input" />}
     </div>
   );
@@ -228,6 +241,71 @@ describe('PlaylistEditDraftProvider Context Suite', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  describe('removing tracks', () => {
+    const renderProvider = () =>
+      customRender(
+        <PlaylistEditDraftProvider playlistId="playlist-123">
+          <ConsumerComponent />
+        </PlaylistEditDraftProvider>,
+      );
+
+    it('takes the track out of the draft and waits for Save', () => {
+      renderProvider();
+
+      fireEvent.click(screen.getByTestId('btn-remove-track-1'));
+
+      expect(screen.getByTestId('draftTrackIds')).toHaveTextContent(/^track-2$/);
+      expect(screen.getByTestId('trackRows-count')).toHaveTextContent('1');
+      expect(screen.getByTestId('isDirty')).toHaveTextContent('yes');
+      expect(removeTrackMock).not.toHaveBeenCalled();
+    });
+
+    it('removes it on save without sending a new order', async () => {
+      renderProvider();
+
+      fireEvent.click(screen.getByTestId('btn-remove-track-1'));
+      fireEvent.click(screen.getByTestId('btn-save'));
+
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Playlist updated'));
+      expect(removeTrackMock).toHaveBeenCalledExactlyOnceWith({
+        playlistId: 'playlist-123',
+        trackId: 'track-1',
+      });
+      expect(reorderTracksMock).not.toHaveBeenCalled();
+    });
+
+    it('stays on the page when a removal fails', async () => {
+      removeTrackMock.mockRejectedValueOnce(new Error('offline'));
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      renderProvider();
+
+      fireEvent.click(screen.getByTestId('btn-remove-track-1'));
+      fireEvent.click(screen.getByTestId('btn-save'));
+
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Could not update playlist'));
+      expect(navigateMock).not.toHaveBeenCalled();
+    });
+  });
+
+  it('reports a playlist that could not be loaded and can ask again', () => {
+    const refetch = vi.fn();
+    useLibraryPlaylistDetailMock.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error('Playlist not found'),
+      refetch,
+    });
+    customRender(
+      <PlaylistEditDraftProvider playlistId="nope">
+        <ConsumerComponent />
+      </PlaylistEditDraftProvider>,
+    );
+
+    expect(screen.getByTestId('loadError')).toHaveTextContent('Playlist not found');
+    fireEvent.click(screen.getByTestId('btn-retry'));
+    expect(refetch).toHaveBeenCalledOnce();
   });
 
   it('throws an error if usePlaylistEditDraft is used outside of the provider', () => {

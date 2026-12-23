@@ -110,7 +110,9 @@ export function AddAlbumToPlaylistSubmenu({ albumId }: { albumId: string }) {
           <ContextMenuSeparator />
           <ContextMenuItem
             className="gap-2"
-            onClick={() => {
+            // The dialog lives inside this menu, so closing the menu would take it away.
+            onSelect={(event) => {
+              event.preventDefault();
               setDialogOpen(true);
             }}
           >

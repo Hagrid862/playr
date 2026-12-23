@@ -6,7 +6,7 @@ import { Dialog } from 'radix-ui';
 export function GuestOverlay() {
   // A modal dialog keeps keyboard focus and screen readers away from the app behind it. It is
   // always open: the only ways out are the two links.
-  // It must stack above the mobile player and bottom navigation (z-[99999]); the extra bottom
+  // It must stack above the mobile player and bottom navigation (z-40) and the queue sheet; the extra bottom
   // padding lets the links scroll clear of them.
   return (
     <Dialog.Root open>

@@ -8,7 +8,6 @@ import {
 } from '@/components/ui/dialog';
 import {
   DropdownMenuItem,
-  DropdownMenuPortal,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -88,43 +87,39 @@ export function AddAlbumToPlaylistDropdownSubmenu({ albumId }: { albumId: string
           <PlaylistIcon size={16} />
           Add to playlist
         </DropdownMenuSubTrigger>
-        <DropdownMenuPortal>
-          <DropdownMenuSubContent className="w-52">
-            {items.map((p) => (
-              <DropdownMenuItem
-                key={p.id}
-                className="gap-2"
-                disabled={isAdding}
-                onClick={() => void handleAdd(p.id)}
-              >
-                {p.systemRole === PlaylistSystemRole.favorites ? (
-                  <span className="flex size-6 shrink-0 overflow-hidden rounded-md">
-                    <FavoritesPlaylistCover />
-                  </span>
-                ) : p.cover?.url ? (
-                  <img
-                    src={p.cover.url}
-                    alt=""
-                    className="size-6 shrink-0 rounded-md object-cover"
-                  />
-                ) : (
-                  <PlaylistIcon className="size-6 shrink-0 text-muted-foreground" />
-                )}
-                <span className="truncate">{p.name}</span>
-              </DropdownMenuItem>
-            ))}
-            <DropdownMenuSeparator />
+        <DropdownMenuSubContent className="w-52">
+          {items.map((p) => (
             <DropdownMenuItem
+              key={p.id}
               className="gap-2"
-              onClick={() => {
-                setDialogOpen(true);
-              }}
+              disabled={isAdding}
+              onClick={() => void handleAdd(p.id)}
             >
-              <ListPlusIcon size={16} />
-              New playlist…
+              {p.systemRole === PlaylistSystemRole.favorites ? (
+                <span className="flex size-6 shrink-0 overflow-hidden rounded-md">
+                  <FavoritesPlaylistCover />
+                </span>
+              ) : p.cover?.url ? (
+                <img src={p.cover.url} alt="" className="size-6 shrink-0 rounded-md object-cover" />
+              ) : (
+                <PlaylistIcon className="size-6 shrink-0 text-muted-foreground" />
+              )}
+              <span className="truncate">{p.name}</span>
             </DropdownMenuItem>
-          </DropdownMenuSubContent>
-        </DropdownMenuPortal>
+          ))}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            className="gap-2"
+            // The dialog lives inside this menu, so closing the menu would take it away.
+            onSelect={(event) => {
+              event.preventDefault();
+              setDialogOpen(true);
+            }}
+          >
+            <ListPlusIcon size={16} />
+            New playlist…
+          </DropdownMenuItem>
+        </DropdownMenuSubContent>
       </DropdownMenuSub>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

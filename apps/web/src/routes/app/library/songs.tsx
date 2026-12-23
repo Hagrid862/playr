@@ -1,3 +1,4 @@
+import { LibraryGate } from '@/components/library/LibraryGate';
 import { SubHeader } from '@/components/app/SubHeader';
 import { Outlet, createFileRoute } from '@tanstack/react-router';
 import { CompactSearch } from '@/components/search/CompactSearch.tsx';
@@ -16,7 +17,9 @@ function SongsLayout() {
     <div className="flex flex-col h-full w-full">
       <SubHeader title={title} search={<CompactSearch category="track" />} showBackButton={true} />
       <div className="flex-1 overflow-y-auto">
-        <Outlet />
+        <LibraryGate>
+          <Outlet />
+        </LibraryGate>
       </div>
     </div>
   );

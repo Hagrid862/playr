@@ -21,7 +21,13 @@ vi.mock('@/stores/player-store/player.store', () => ({
   usePlayerStore: () => ({ isPlayerExpanded: false, playTrack: vi.fn() }),
 }));
 vi.mock('@/stores/search-preferences.store', () => ({
-  useSearchPreferencesStore: () => ({ viewType: 'row', setViewType: vi.fn(), searchHistory: [] }),
+  useSearchPreferencesStore: () => ({
+    viewType: 'row',
+    setViewType: vi.fn(),
+    searchScope: 'library',
+    setSearchScope: vi.fn(),
+    searchHistory: [],
+  }),
 }));
 
 function renderSearchPage(url: string) {
@@ -141,5 +147,29 @@ describe('Search page result flow', () => {
     await user.click(screen.getByRole('button', { name: 'Previous' }));
 
     await waitFor(() => expect(history.location.search).toContain('page=3'));
+  });
+
+  it.each(['/app/search', '/app/search?query=abc'])(
+    'has a search field of its own on a phone (%s)',
+    async (url) => {
+      const matchMedia = window.matchMedia;
+      window.matchMedia = vi.fn((query: string) => ({
+        ...matchMedia(query),
+        matches: query === '(max-width: 767px)',
+      }));
+      try {
+        renderSearchPage(url);
+        expect(await screen.findByTestId('search-input-field')).toBeVisible();
+      } finally {
+        window.matchMedia = matchMedia;
+      }
+    },
+  );
+
+  it('leaves the search field to the header on a wide screen', async () => {
+    renderSearchPage('/app/search?query=abc');
+    await screen.findByText('Page 1 of 3');
+
+    expect(screen.queryByTestId('search-input-field')).not.toBeInTheDocument();
   });
 });

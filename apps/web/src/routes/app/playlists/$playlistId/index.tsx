@@ -12,21 +12,21 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { ContextMenuItem } from '@/components/ui/context-menu';
 import {
   DropdownMenuItem,
-  DropdownMenuPortal,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import {
   useDeleteLibraryPlaylist,
   useLibraryPlaylistDetail,
   useLibraryPlaylistPins,
   usePinPlaylist,
+  useRemovePlaylistTrack,
   useSortPlaylistTracks,
   useUnpinPlaylist,
 } from '@/hooks/api/library-playlists';
@@ -44,14 +44,13 @@ import {
   PushPinSlashIcon,
   ShareIcon,
   TrashIcon,
-  WarningIcon,
+  XCircleIcon,
 } from '@phosphor-icons/react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { DetailPageSkeleton } from '@/components/app/LoadingSkeletons';
-import { EmptyState } from '@/components/app/EmptyState';
-import { ApiError } from '@/lib/api-error';
+import { PlaylistLoadError } from '@/components/playlists/PlaylistLoadError';
 
 export const Route = createFileRoute('/app/playlists/$playlistId/')({
   component: RouteComponent,
@@ -72,6 +71,7 @@ function RouteComponent() {
   const { mutateAsync: pinPlaylist, isPending: isPinning } = usePinPlaylist();
   const { mutateAsync: unpinPlaylist, isPending: isUnpinning } = useUnpinPlaylist();
   const { data: pinsResponse } = useLibraryPlaylistPins();
+  const { mutateAsync: removePlaylistTrack } = useRemovePlaylistTrack();
   const { playTrack, addToQueue, playNext } = usePlayerStore();
 
   const detail = data?.data;
@@ -92,6 +92,16 @@ function RouteComponent() {
     } catch (e) {
       console.error(e);
       toast.error('Could not delete playlist');
+    }
+  };
+
+  const handleRemoveTrack = async (trackId: string) => {
+    try {
+      await removePlaylistTrack({ playlistId, trackId });
+      toast.success('Removed from playlist');
+    } catch (e) {
+      console.error(e);
+      // The mutation's shared error handling shows the reason.
     }
   };
 
@@ -152,21 +162,7 @@ function RouteComponent() {
 
   // A failed refetch keeps the playlist already on screen
   if (isError && !detail) {
-    const isMissing = error instanceof ApiError && error.status === 404;
-    return (
-      <EmptyState
-        icon={WarningIcon}
-        title={isMissing ? 'Playlist not found' : 'Could not load playlist'}
-        description={isMissing ? 'It may have been deleted.' : error.message}
-      >
-        <Button type="button" onClick={() => void refetch()}>
-          Try again
-        </Button>
-        <Button asChild variant="outline">
-          <Link to="/app/playlists">Back to playlists</Link>
-        </Button>
-      </EmptyState>
-    );
+    return <PlaylistLoadError error={error} onRetry={() => void refetch()} />;
   }
 
   if (isLoading || !detail) {
@@ -217,16 +213,14 @@ function RouteComponent() {
                   <DropdownMenuSubTrigger className="gap-2" disabled={detail.totalTracks < 2}>
                     <ArrowsDownUpIcon size={18} /> Reorder
                   </DropdownMenuSubTrigger>
-                  <DropdownMenuPortal>
-                    <DropdownMenuSubContent className="w-52">
-                      <DropdownMenuItem onClick={() => openSortConfirm('addedAt_asc')}>
-                        Added first
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => openSortConfirm('addedAt_desc')}>
-                        Added last
-                      </DropdownMenuItem>
-                    </DropdownMenuSubContent>
-                  </DropdownMenuPortal>
+                  <DropdownMenuSubContent className="w-52">
+                    <DropdownMenuItem onClick={() => openSortConfirm('addedAt_asc')}>
+                      Added first
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => openSortConfirm('addedAt_desc')}>
+                      Added last
+                    </DropdownMenuItem>
+                  </DropdownMenuSubContent>
                 </DropdownMenuSub>
                 <DropdownMenuItem asChild className="gap-2">
                   <Link to="/app/playlists/$playlistId/edit" params={{ playlistId: detail.id }}>
@@ -304,6 +298,16 @@ function RouteComponent() {
                       }
                       onAddToQueue={() => addToQueue(zodTrackToPlaybackTrack(track))}
                       onPlayNext={() => playNext(zodTrackToPlaybackTrack(track))}
+                      extraMenu={
+                        <ContextMenuItem
+                          className="gap-2"
+                          variant="destructive"
+                          onClick={() => void handleRemoveTrack(track.id)}
+                        >
+                          <XCircleIcon size={16} />
+                          Remove from playlist
+                        </ContextMenuItem>
+                      }
                     />
                   );
                 })}

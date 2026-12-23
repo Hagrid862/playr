@@ -1,3 +1,4 @@
+import { LibraryGate } from '@/components/library/LibraryGate';
 import { Button } from '@/components/ui/button';
 import { useLibraryStore } from '@/stores/library.store';
 import { PlusIcon } from '@phosphor-icons/react';
@@ -68,7 +69,9 @@ function ArtistsLayout() {
         }
         showBackButton={true}
       />
-      <Outlet />
+      <LibraryGate>
+        <Outlet />
+      </LibraryGate>
     </div>
   );
 }

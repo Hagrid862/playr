@@ -8,6 +8,7 @@ import { SubHeader } from '@/components/app/SubHeader.tsx';
 import { PlusIcon } from '@phosphor-icons/react';
 import { CompactSearch } from '@/components/search/CompactSearch.tsx';
 import { usePersistentNavigation } from '@/hooks/usePersistentNavigation';
+import { LibraryGate } from '@/components/library/LibraryGate';
 
 export const Route = createFileRoute('/app/playlists')({
   component: PlaylistsLayout,
@@ -27,7 +28,10 @@ const addPlaylistButton = (
 );
 
 function PlaylistsEditActions() {
-  const { cancel, save, isDirty, isSaving } = usePlaylistEditDraft();
+  const { cancel, save, isDirty, isSaving, loadError } = usePlaylistEditDraft();
+
+  // Nothing to save or cancel when there is no playlist; the error screen offers the way back.
+  if (loadError) return null;
 
   return (
     <div className="flex items-center gap-2">
@@ -55,7 +59,7 @@ function PlaylistsLayout() {
 
   if (isEdit && playlistId) {
     return (
-      <div className="flex flex-col gap-4 p-4">
+      <div className="flex flex-col gap-4 py-4 sm:px-4">
         <PlaylistEditDraftProvider key={playlistId} playlistId={playlistId}>
           <div className="flex justify-end mb-4">
             <PlaylistsEditActions />
@@ -76,7 +80,9 @@ function PlaylistsLayout() {
         actions={addPlaylistButton}
         showBackButton={!isIndex}
       />
-      <Outlet />
+      <LibraryGate>
+        <Outlet />
+      </LibraryGate>
     </div>
   );
 }
