@@ -12,6 +12,7 @@ import {
   setSocket,
 } from './playback-sync.state';
 import { applyCurrentTimeServerUpdate, applyStateFromServer } from './playback-sync.store-bridge';
+import { clearPlaybackWrites } from './playback-sync.write-pipeline';
 
 /** Must stay below the API `playback_devices` Redis key TTL (90s). */
 export const PLAYBACK_PRESENCE_TOUCH_INTERVAL_MS = 45_000;
@@ -33,16 +34,27 @@ export function isPlaybackSyncConnected(): boolean {
   return isPlaybackSocketConnected();
 }
 
-function hydrate() {
-  const sock = getSocket();
-  if (!sock?.connected) return;
+function hydrate(sock: Socket, stillConnected: () => boolean) {
+  if (!sock.connected) return;
 
+  const start = usePlayerStore.getState();
   sock.emit('query:get-state', {}, (payload: PlaybackState | null) => {
-    if (getSocket() !== sock) return;
+    if (getSocket() !== sock || !stillConnected()) return;
+    const local = usePlayerStore.getState();
+    if (
+      local.currentTrack?.id !== start.currentTrack?.id ||
+      local.playbackVersion !== start.playbackVersion
+    )
+      return;
+
     if (payload) {
-      applyStateFromServer(payload);
+      // Reconnecting can cross a server session reset, where versions start over.
+      if (payload.version < local.playbackVersion) {
+        usePlayerStore.setState({ playbackVersion: 0 });
+      }
+      local.applyPlaybackStateFromServer(payload);
     } else {
-      usePlayerStore.getState().clearSessionPlayback();
+      local.clearSessionPlayback();
     }
   });
 }
@@ -63,8 +75,10 @@ export function connectPlaybackSync(accessToken: string) {
 
   const sock = getSocket()!;
 
+  let connection = 0;
   sock.on('connect', () => {
-    hydrate();
+    const generation = ++connection;
+    hydrate(sock, () => generation === connection);
     firePlaybackCommand(listPlaybackDevices(), 'listPlaybackDevices');
     void emitPresenceTouch().catch(() => {
       /* presence is best-effort; next interval will retry */
@@ -78,6 +92,8 @@ export function connectPlaybackSync(accessToken: string) {
   });
 
   sock.on('disconnect', () => {
+    connection++;
+    clearPlaybackWrites();
     clearPresenceTouchInterval();
   });
 

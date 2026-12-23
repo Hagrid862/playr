@@ -7,7 +7,7 @@ import {
 } from '@/lib/playback/sync/playback-sync';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import type { PlaybackTrack } from '@repo/contracts';
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useEffectEvent, type RefObject } from 'react';
 
 const POSITION_STATE_INTERVAL_MS = 1000;
 const DEFAULT_SEEK_SKIP_SEC = 10;
@@ -158,7 +158,11 @@ function flushPositionState(audioRef: RefObject<HTMLAudioElement | null>): void 
 /**
  * Syncs OS / browser media session with the local player when this tab is the active output device.
  */
-export function usePlaybackMediaSession(audioRef: RefObject<HTMLAudioElement | null>): void {
+export function usePlaybackMediaSession(
+  audioRef: RefObject<HTMLAudioElement | null>,
+  retryStream?: () => boolean,
+): void {
+  const tryRetryStream = useEffectEvent(() => retryStream?.());
   const currentTrack = usePlayerStore((s) => s.currentTrack);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const duration = usePlayerStore((s) => s.duration);
@@ -191,7 +195,7 @@ export function usePlaybackMediaSession(audioRef: RefObject<HTMLAudioElement | n
 
     trySetActionHandler('play', () => {
       if (!controllingNow()) return;
-      usePlayerStore.getState().resume();
+      if (!tryRetryStream()) usePlayerStore.getState().resume();
     });
     trySetActionHandler('pause', () => {
       if (!controllingNow()) return;

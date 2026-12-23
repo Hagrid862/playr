@@ -50,5 +50,7 @@ export function buildSetStateBody(trackData: PlaybackTrack): SetPlaybackStateReq
 }
 
 export function applyStateFromServer(state: PlaybackState) {
-  usePlayerStore.getState().applyPlaybackStateFromServer(state);
+  const local = usePlayerStore.getState();
+  if (state.version < local.playbackVersion) return;
+  local.applyPlaybackStateFromServer(state);
 }

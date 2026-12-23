@@ -49,30 +49,60 @@ export function mergeOrQueueFullSnapshot(claimActiveDevice: boolean, schedule = 
   }
 }
 
-export function handleSyncWriteAck(
-  result: PlaybackState | { error?: string; code?: string } | undefined,
-  meta: { kind: 'set-state'; claim: boolean } | { kind: 'playing'; claim: boolean },
-) {
-  setWriteInFlight(false);
+let writeGeneration = 0;
 
+export function clearPlaybackWrites() {
+  writeGeneration++;
+  setWriteInFlight(false);
+  setPendingSetStateWrite(null);
+  setPendingPlayingWrite(null);
+}
+
+function handleSyncWriteAck(
+  result: PlaybackState | { error?: string; code?: string } | undefined,
+  sentTrackId: string,
+  claim: boolean,
+) {
   const err = parseSyncAckError(result);
-  if (err) {
-    if (isVersionConflict(err.message, err.code)) {
-      const socket = getSocket();
-      socket?.emit('query:get-state', {}, (state: PlaybackState | null) => {
-        if (getSocket() !== socket) return;
-        if (state) applyStateFromServer(state);
-        mergeOrQueueFullSnapshot(meta.claim, false);
-        flushWriteQueue();
-      });
-      return;
-    }
-    flushWriteQueue();
+  if (err && isVersionConflict(err.message, err.code)) {
+    const socket = getSocket();
+    const generation = writeGeneration;
+    socket?.emit('query:get-state', {}, (state: PlaybackState | null) => {
+      if (getSocket() !== socket || generation !== writeGeneration) return;
+      const local = usePlayerStore.getState();
+      if (state && state.version >= local.playbackVersion) {
+        const remoteOwnsPlayback =
+          state.activeDeviceId && state.activeDeviceId !== local.localPlaybackDeviceId;
+        if (remoteOwnsPlayback) {
+          clearPlaybackWrites();
+          applyStateFromServer(state);
+        } else if (
+          local.currentTrack &&
+          (state.activeDeviceId === local.localPlaybackDeviceId ||
+            (getPendingSetStateWrite() && local.currentTrack.id !== sentTrackId))
+        ) {
+          // A time update from this device can win the version race with a transport command.
+          usePlayerStore.setState({ playbackVersion: state.version });
+          mergeOrQueueFullSnapshot(claim, false);
+        } else {
+          applyStateFromServer(state);
+        }
+      }
+      setWriteInFlight(false);
+      flushWriteQueue();
+    });
     return;
   }
 
+  setWriteInFlight(false);
   if (isPlaybackStateSyncAck(result)) {
-    applyStateFromServer(result);
+    const local = usePlayerStore.getState();
+    if (getPendingSetStateWrite() && result.version >= local.playbackVersion) {
+      // The ack supplies the version for the next write. The pending snapshot owns the UI.
+      usePlayerStore.setState({ playbackVersion: result.version });
+    } else {
+      applyStateFromServer(result);
+    }
   }
   flushWriteQueue();
 }
@@ -84,6 +114,7 @@ export function flushWriteQueue() {
   if (!isPlaybackSocketConnected() || getWriteInFlight()) return;
 
   const socket = getSocket()!;
+  const generation = writeGeneration;
   const pendingFull = getPendingSetStateWrite();
   if (pendingFull) {
     const job = pendingFull;
@@ -98,6 +129,7 @@ export function flushWriteQueue() {
 
     setWriteInFlight(true);
     const state = buildSetStateBody(s.currentTrack);
+    const sentTrackId = s.currentTrack.id;
 
     socket.emit(
       'command:set-state',
@@ -107,8 +139,8 @@ export function flushWriteQueue() {
         claimActiveDevice: job.claimActiveDevice,
       } satisfies SetPlaybackStateRequest,
       (ack: PlaybackState | { error?: string; code?: string }) => {
-        if (getSocket() !== socket) return;
-        handleSyncWriteAck(ack, { kind: 'set-state', claim: job.claimActiveDevice });
+        if (getSocket() !== socket || generation !== writeGeneration) return;
+        handleSyncWriteAck(ack, sentTrackId, job.claimActiveDevice);
       },
     );
     return;
@@ -127,6 +159,7 @@ export function flushWriteQueue() {
     }
 
     setWriteInFlight(true);
+    const sentTrackId = s.currentTrack.id;
     const payload: SetPlayingStateRequest = {
       isPlaying: s.isPlaying,
       expectedVersion: s.playbackVersion,
@@ -136,8 +169,8 @@ export function flushWriteQueue() {
       'command:set-playing-state',
       payload,
       (ack: PlaybackState | { error?: string; code?: string }) => {
-        if (getSocket() !== socket) return;
-        handleSyncWriteAck(ack, { kind: 'playing', claim: job.claimActiveDevice });
+        if (getSocket() !== socket || generation !== writeGeneration) return;
+        handleSyncWriteAck(ack, sentTrackId, job.claimActiveDevice);
       },
     );
   }

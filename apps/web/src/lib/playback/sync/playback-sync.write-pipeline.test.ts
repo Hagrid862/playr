@@ -109,6 +109,29 @@ describe('playback-sync write pipeline', () => {
       expect(usePlayerStore.getState().applyPlaybackStateFromServer).toHaveBeenCalledWith(newState);
     });
 
+    it('keeps the queued next track when a play ack arrives for the previous track', async () => {
+      connectPlaybackSync('token');
+      syncPlayingStateToServer(false);
+      await flushMicrotasks();
+      const ack = findEmitAck(mockSocket.emit.mock.calls, 'command:set-playing-state');
+
+      const local = usePlayerStore.getState();
+      const next = playbackTrackStub('next-track');
+      vi.mocked(usePlayerStore.getState).mockReturnValue({ ...local, currentTrack: next });
+      afterLocalPlaybackMutationWithClaim(true);
+      ack(playbackStateFixture({ version: 2, trackData: local.currentTrack! }));
+
+      expect(local.applyPlaybackStateFromServer).not.toHaveBeenCalled();
+      expect(usePlayerStore.setState).toHaveBeenCalledWith({ playbackVersion: 2 });
+      expect(mockSocket.emit).toHaveBeenCalledWith(
+        'command:set-state',
+        expect.objectContaining({
+          state: expect.objectContaining({ trackData: next }),
+        }),
+        expect.any(Function),
+      );
+    });
+
     it('set-state ack without a playback state shape skips apply but still flushes', async () => {
       connectPlaybackSync('token');
       afterLocalPlaybackMutation();
@@ -187,7 +210,7 @@ describe('playback-sync write pipeline', () => {
       );
     });
 
-    it('on set-state version conflict hydrates and retries with fresh snapshot', async () => {
+    it('on set-state version conflict accepts the other client’s state without replaying the failed write', async () => {
       connectPlaybackSync('token');
       afterLocalPlaybackMutation();
       await flushMicrotasks();
@@ -197,7 +220,7 @@ describe('playback-sync write pipeline', () => {
         (event: string, _data: unknown, callback?: (r: EmitCallbackPayload) => void) => {
           if (!callback) return;
           if (event === 'query:get-state') {
-            callback(playbackStateFixture({ version: 7 }));
+            callback(playbackStateFixture({ version: 7, activeDeviceId: 'other-device' }));
             return;
           }
           if (event === 'command:set-state') {
@@ -211,11 +234,14 @@ describe('playback-sync write pipeline', () => {
 
       expect(mockSocket.emit).toHaveBeenCalledWith('query:get-state', {}, expect.any(Function));
       expect(usePlayerStore.getState().applyPlaybackStateFromServer).toHaveBeenLastCalledWith(
-        expect.objectContaining({ version: 8 }),
+        expect.objectContaining({ version: 7, activeDeviceId: 'other-device' }),
       );
+      expect(
+        mockSocket.emit.mock.calls.filter(([event]) => event === 'command:set-state'),
+      ).toHaveLength(1);
     });
 
-    it('conflict hydrate with null get-state skips apply then retries via merge + flush', async () => {
+    it('conflict hydrate with null get-state does not replay the failed write', async () => {
       connectPlaybackSync('token');
       afterLocalPlaybackMutation();
       await flushMicrotasks();
@@ -239,9 +265,7 @@ describe('playback-sync write pipeline', () => {
       await flushMicrotasks();
 
       expect(mockSocket.emit).toHaveBeenCalledWith('query:get-state', {}, expect.any(Function));
-      expect(usePlayerStore.getState().applyPlaybackStateFromServer).toHaveBeenCalledWith(
-        expect.objectContaining({ version: 8 }),
-      );
+      expect(usePlayerStore.getState().applyPlaybackStateFromServer).not.toHaveBeenCalled();
     });
 
     it('returns early if no currentTrack', () => {
@@ -336,7 +360,7 @@ describe('playback-sync write pipeline', () => {
       );
     });
 
-    it('set-playing-state conflict hydrates and retries (playing meta in conflict path)', async () => {
+    it('set-playing-state conflict applies the authoritative snapshot', async () => {
       connectPlaybackSync('token');
       syncPlayingStateToServer(false);
       await flushMicrotasks();
@@ -364,7 +388,7 @@ describe('playback-sync write pipeline', () => {
 
       expect(mockSocket.emit).toHaveBeenCalledWith('query:get-state', {}, expect.any(Function));
       expect(usePlayerStore.getState().applyPlaybackStateFromServer).toHaveBeenLastCalledWith(
-        expect.objectContaining({ version: 9 }),
+        expect.objectContaining({ version: 5 }),
       );
     });
 

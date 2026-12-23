@@ -111,7 +111,8 @@ export async function emitCurrentTimeSync(
     ackTimeoutMs,
   );
 
-  if (getSocket() !== socket) return;
+  if (getSocket() !== socket || usePlayerStore.getState().currentTrack?.id !== currentTrack.id)
+    return;
   const err = parseSyncAckError(result);
   if (err) {
     if (isVersionConflict(err.message, err.code)) {
@@ -121,7 +122,8 @@ export async function emitCurrentTimeSync(
         {},
         ackTimeoutMs,
       );
-      if (getSocket() !== socket) return;
+      if (getSocket() !== socket || usePlayerStore.getState().currentTrack?.id !== currentTrack.id)
+        return;
       if (state) {
         applyStateFromServer(state);
       } else {

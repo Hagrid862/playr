@@ -108,6 +108,27 @@ describe('playback-sync connection', () => {
       expect(mockSocket.emit).toHaveBeenCalledWith('query:list-devices', {}, expect.any(Function));
     });
 
+    it('accepts a reset server version on reconnect and discards the old hydrate response', () => {
+      const local = createPlayerStateMock({ ...basePlaybackSyncTestState, playbackVersion: 25 });
+      vi.mocked(usePlayerStore.getState).mockReturnValue(local);
+      connectPlaybackSync('token');
+      const connectHandler = findOnHandler(mockSocket.on.mock.calls, 'connect');
+      const disconnectHandler = findOnHandler(mockSocket.on.mock.calls, 'disconnect');
+
+      connectHandler();
+      const oldAck = findEmitAck(mockSocket.emit.mock.calls, 'query:get-state');
+      disconnectHandler();
+      mockSocket.emit.mockClear();
+      connectHandler();
+      const reconnectAck = findEmitAck(mockSocket.emit.mock.calls, 'query:get-state');
+
+      const newSession = playbackStateFixture({ version: 1 });
+      reconnectAck(newSession);
+      oldAck(playbackStateFixture({ version: 26 }));
+      expect(usePlayerStore.setState).toHaveBeenCalledWith({ playbackVersion: 0 });
+      expect(local.applyPlaybackStateFromServer).toHaveBeenCalledExactlyOnceWith(newSession);
+    });
+
     it('swallows rejected presence-touch on initial connect', async () => {
       mockSocket.emit.mockImplementation(
         (event: string, _data: unknown, cb?: (r: unknown) => void) => {
