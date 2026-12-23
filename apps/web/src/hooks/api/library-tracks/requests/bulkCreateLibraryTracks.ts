@@ -1,6 +1,7 @@
 import { collectPendingGenreIdsFromBulkTracks } from '@/components/library/albums/resolvePendingGenresForSubmit';
 import { apiClient } from '@/lib/api-client';
 import { getImportFileHash } from '@/lib/crypto/sha256HexFromBlob';
+import { getSessionSignal } from '@/lib/session-boundary';
 import {
   getStorageQuotaErrorToastMessage,
   getStorageQuotaExceededDetails,
@@ -79,6 +80,8 @@ export const bulkCreateLibraryTracks = async ({
     throw new Error('Album must have at least one artist');
   }
   progress.failures = {};
+  // Hashing and several requests take a while: nothing more may be sent once this account is gone.
+  const session = getSessionSignal();
 
   for (const localId of collectPendingGenreIdsFromBulkTracks(tracks)) {
     if (progress.genreIds[localId]) continue;
@@ -88,6 +91,7 @@ export const bulkCreateLibraryTracks = async ({
         'Tracks reference new genres that must be created first; pass pendingGenres and createLibraryGenre.',
       );
     }
+    session.throwIfAborted();
     const created = await createLibraryGenre({ name });
     if (!created.data?.id) {
       throw new Error('Failed to create genre');
@@ -114,6 +118,7 @@ export const bulkCreateLibraryTracks = async ({
       items.push(item);
     }
 
+    session.throwIfAborted();
     const response = await apiClient<BulkCreateLibraryTracksResponse>(
       `library/albums/${album.id}/tracks/bulk`,
       { method: 'POST', body: { tracks: items }, zodSchema: BulkCreateLibraryTracksResponseSchema },
@@ -169,6 +174,7 @@ export const bulkCreateLibraryTracks = async ({
           percent === null ? null : percentAt(handledBytes + (track.file.size * percent) / 100),
       });
 
+    session.throwIfAborted();
     try {
       await apiClient<BulkUploadTrackAudioResponse>(
         `library/albums/${album.id}/tracks/bulk/audio`,
@@ -181,6 +187,8 @@ export const bulkCreateLibraryTracks = async ({
       );
       progress.storedAudio[track.id] = true;
     } catch (error) {
+      // An aborted upload is not the file's failure, and the files after it must not be sent.
+      session.throwIfAborted();
       const message = getStorageQuotaErrorToastMessage(error, 'Upload failed');
       progress.failures[track.id] = message;
       const quota = getStorageQuotaExceededDetails(error);

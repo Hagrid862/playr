@@ -1,5 +1,6 @@
 import { apiClient } from '@/lib/api-client';
 import { ApiError } from '@/lib/api-error';
+import { endSession } from '@/lib/session-boundary';
 import type { BulkTrackItem } from '@/lib/types/library';
 import type { ZodAlbumInfer } from '@repo/contracts';
 import { customRenderHook } from '@repo/testing/web';
@@ -72,6 +73,21 @@ describe('useAlbumImport', () => {
 
     expect(endpoints).toEqual(retry);
     expect(result.current.report).toBeNull();
+  });
+
+  it('does not send the cover once the session that started the import has ended', async () => {
+    const result = setup();
+    server();
+    const respond = vi.mocked(apiClient).getMockImplementation()!;
+    vi.mocked(apiClient).mockImplementation(async (endpoint, options) => {
+      const response = await respond(endpoint, options);
+      if (endpoint.endsWith('/audio')) endSession();
+      return response as never;
+    });
+
+    await act(() => result.current.run(request));
+
+    expect(endpoints).toEqual(['tracks/bulk', 'tracks/bulk/audio']);
   });
 
   it('does not keep the page locked when the cover is never sent', async () => {

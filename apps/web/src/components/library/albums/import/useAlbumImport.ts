@@ -6,6 +6,7 @@ import {
   type ImportProgress,
 } from '@/hooks/api/library-tracks/requests/bulkCreateLibraryTracks';
 import { useBulkCreateLibraryTracks } from '@/hooks/api/library-tracks/useBulkCreateLibraryTracks';
+import { getSessionSignal } from '@/lib/session-boundary';
 import { getStorageQuotaErrorToastMessage } from '@/lib/storage-quota-error';
 import type { BulkTrackItem } from '@/lib/types/library';
 import type { ZodAlbumInfer } from '@repo/contracts';
@@ -56,6 +57,7 @@ export function useAlbumImport() {
     const progress = progressRef.current;
     let error: string | null = null;
     let coverError: string | null = null;
+    const session = getSessionSignal();
     setIsImporting(true);
     start({ hasCover: Boolean(cover), trackCount: tracks.length });
     if (coverSavedRef.current) setCover('done');
@@ -85,7 +87,7 @@ export function useAlbumImport() {
     // The cover goes last, so an import that saved no tracks leaves the album as it was.
     const everyTrackRefused =
       Object.keys(progress.failures).length > 0 && Object.keys(progress.trackIds).length === 0;
-    if (!error && !everyTrackRefused && cover && !coverSavedRef.current) {
+    if (!error && !everyTrackRefused && cover && !coverSavedRef.current && !session.aborted) {
       setCover('uploading');
       try {
         await uploadCover({ id: album.id, file: cover });
