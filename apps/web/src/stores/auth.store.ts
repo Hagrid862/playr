@@ -2,6 +2,7 @@ import { ZodUser } from '@repo/contracts';
 import { toast } from 'sonner';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { announceAccount, onAccountAnnounced } from '../lib/account-channel';
 import { requestTokenRefresh } from '../lib/refresh-request';
 import { endSession, getSessionSignal, rememberNavigationOwner } from '../lib/session-boundary';
 import { loadAccountSearch } from './search-preferences.store';
@@ -19,7 +20,8 @@ export interface AuthState {
   setAuth: (user: ZodUser, accessToken: string) => void;
   setUnauthenticatedUser: (user: ZodUser) => void;
   updateAccessToken: (accessToken: string) => void;
-  logout: () => void;
+  /** `announce: false` keeps the other tabs signed in. */
+  logout: (options?: { announce?: boolean }) => void;
 }
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
@@ -71,6 +73,7 @@ export const useAuthStore = create<AuthState>()(
             isAuthenticated: true,
             sessionVersion: sessionVersion + 1,
           }));
+          announceAccount(user);
         } else {
           set({ user, accessToken, isAuthenticated: true });
         }
@@ -80,7 +83,8 @@ export const useAuthStore = create<AuthState>()(
         set({ user });
       },
       updateAccessToken: (accessToken) => set({ accessToken }),
-      logout: () => {
+      logout: ({ announce = true } = {}) => {
+        const wasSignedIn = get().isAuthenticated;
         resetAccountData(null);
         set(({ sessionVersion }) => ({
           user: null,
@@ -88,6 +92,7 @@ export const useAuthStore = create<AuthState>()(
           isAuthenticated: false,
           sessionVersion: sessionVersion + 1,
         }));
+        if (announce && wasSignedIn) announceAccount(null);
       },
     }),
     {
@@ -123,3 +128,49 @@ export const useAuthStore = create<AuthState>()(
     },
   ),
 );
+
+let follows = 0;
+
+/** Moves this tab to the account another tab is on, without announcing it back. */
+function followAccount(user: ZodUser | null): boolean {
+  const current = useAuthStore.getState();
+  const currentId = current.isAuthenticated ? (current.user?.id ?? null) : null;
+  if (currentId === (user?.id ?? null)) return false;
+
+  const follow = ++follows;
+  resetAccountData(user?.id ?? null);
+  useAuthStore.setState(({ sessionVersion }) => ({
+    user,
+    accessToken: null,
+    isAuthenticated: user !== null,
+    // As on a page load, render nothing until the cookie has given the new account its token.
+    _hasHydrated: user === null,
+    sessionVersion: sessionVersion + 1,
+  }));
+  if (user) {
+    void restoreSessionFromCookie().finally(() => {
+      if (follow === follows) useAuthStore.setState({ _hasHydrated: true });
+    });
+  }
+  return true;
+}
+
+/**
+ * Follows sign-ins and sign-outs made in other tabs; they share the refresh cookie with this one.
+ * `onSwitch` runs after this tab has dropped the previous account.
+ */
+export function followOtherTabs(onSwitch: (user: ZodUser | null) => void): () => void {
+  return onAccountAnnounced((user) => {
+    const follow = () => {
+      if (followAccount(user)) onSwitch(user);
+    };
+    const { persist, getState } = useAuthStore;
+    if (persist.hasHydrated() || getState()._hasHydrated) return follow();
+
+    // Hydration would overwrite an account set before it.
+    const unsubscribe = persist.onFinishHydration(() => {
+      unsubscribe();
+      follow();
+    });
+  });
+}

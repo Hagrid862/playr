@@ -260,6 +260,29 @@ describe('api-client', () => {
       );
     });
 
+    it.each([
+      [401, true],
+      [403, true],
+      [500, false],
+    ])(
+      'tells other tabs about a sign-out after refresh status %i: %s',
+      async (status, announce) => {
+        useAuthStore.getState().setAuth(mockUser, 'expired-token');
+        const logoutSpy = vi.spyOn(useAuthStore.getState(), 'logout');
+        mockFetch.mockResolvedValueOnce(
+          jsonResponse({}, { ok: false, status: 401, statusText: '' }),
+        );
+        mockFetch.mockResolvedValueOnce(jsonResponse({}, { ok: false, status, statusText: '' }));
+
+        try {
+          await expect(api.request('refresh-status')).rejects.toThrow();
+          expect(logoutSpy).toHaveBeenCalledWith({ announce });
+        } finally {
+          logoutSpy.mockRestore();
+        }
+      },
+    );
+
     it('logs out on failed refresh', async () => {
       useAuthStore.getState().setAuth(mockUser, 'expired-token');
       const logoutSpy = vi.spyOn(useAuthStore.getState(), 'logout');

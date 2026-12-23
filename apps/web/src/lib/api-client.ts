@@ -33,9 +33,11 @@ class ApiClient {
   }
 
   private async refreshAccessToken(session: AbortSignal) {
+    let rejected = false;
     try {
       const response = await requestTokenRefresh(this.baseUrl, session);
       session.throwIfAborted();
+      rejected = response.status === 401 || response.status === 403;
 
       if (!response.ok) throw new Error('Session expired');
 
@@ -52,7 +54,8 @@ class ApiClient {
           : new ApiError(401, 'Unauthorized', {
               error: { message: error instanceof Error ? error.message : 'Session expired' },
             });
-      useAuthStore.getState().logout();
+      // A server error or outage must not sign the other tabs out.
+      useAuthStore.getState().logout({ announce: rejected });
       toast.error(refreshError.message);
       throw refreshError;
     }
