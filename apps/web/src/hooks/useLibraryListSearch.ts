@@ -38,7 +38,7 @@ export function useLibraryListSearch<T extends object>({
   const userId = useAuthStore((state) => state.user?.id);
   // Filters name artists and genres of one account, so each account has its own.
   const key = `playr_library_list:${userId ?? ''}:${list}`;
-  const inUrl = Object.keys(search).length > 0;
+  const inUrl = Object.values(search).some((value) => value !== undefined);
   const current = inUrl ? search : validate(read(key));
   const serialized = JSON.stringify(current);
 

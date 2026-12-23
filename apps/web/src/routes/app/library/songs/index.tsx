@@ -706,7 +706,10 @@ function LibrarySongsPage() {
 
   // The previous sort's pages say nothing about what is left of the new one.
   const hasNextPage = tracksQuery.hasNextPage && !tracksQuery.isPlaceholderData;
-  const isInitialLoad = tracksQuery.isPending && tracksQuery.data === undefined;
+  // An empty previous result says nothing about the list being fetched now.
+  const isInitialLoad =
+    (tracksQuery.isPending && tracksQuery.data === undefined) ||
+    (tracksQuery.isPlaceholderData && (tracksQuery.data?.pages[0]?.data?.total ?? 0) === 0);
   const isError = tracksQuery.isError;
 
   const handleDeleteTrack = async () => {

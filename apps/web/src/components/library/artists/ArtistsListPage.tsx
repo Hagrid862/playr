@@ -76,7 +76,10 @@ export function ArtistsListPage({
   });
 
   const isFiltered = Boolean(current.genre);
-  const isEmpty = !artistsQuery.isPending && !artistsQuery.isError && artists.length === 0;
+  // An empty previous result says nothing about the list being fetched now.
+  const isLoading =
+    artistsQuery.isPending || (artistsQuery.isPlaceholderData && artists.length === 0);
+  const isEmpty = !isLoading && !artistsQuery.isError && artists.length === 0;
 
   const toolbar = (
     <LibraryToolbar
@@ -98,7 +101,7 @@ export function ArtistsListPage({
   );
 
   const renderContent = () => {
-    if (artistsQuery.isPending) {
+    if (isLoading) {
       return view === 'grid' ? (
         <CardGridSkeleton label="Fetching your artists..." shape="circle" />
       ) : (

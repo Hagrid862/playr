@@ -21,6 +21,12 @@ describe('library list search', () => {
     expect(validateArtistsSearch({ sort: 'year', artist: 'a' })).toEqual({});
   });
 
+  it('overrides rejected values when the router merges it over the raw search', () => {
+    const raw = { sort: 'bogus', order: 'asc', genre: 123 };
+    const merged: Record<string, unknown> = { ...raw, ...validateAlbumsSearch(raw) };
+    expect(Object.values(merged).filter((value) => value !== undefined)).toEqual([]);
+  });
+
   it('fills in the direction a field starts in', () => {
     expect(validateSongsSearch({ sort: 'year' })).toEqual({ sort: 'year', order: 'desc' });
     expect(validateSongsSearch({ sort: 'title', order: 'up' })).toEqual({

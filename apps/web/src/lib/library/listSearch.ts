@@ -30,23 +30,23 @@ function readId(value: unknown): string | undefined {
   return typeof value === 'string' && value !== '' ? value : undefined;
 }
 
-/** Keeps the fields that are valid. A bad or stale URL never breaks the page. */
+/**
+ * Keeps the fields that are valid. A bad or stale URL never breaks the page. Rejected fields are
+ * returned as `undefined`, because the router merges this result over the raw search.
+ */
 function readSearch<SortBy extends string>(
   raw: Record<string, unknown>,
   sortSchema: { safeParse: (value: unknown) => { success: boolean; data?: SortBy } },
 ): LibraryListSearch<SortBy> {
-  const search: LibraryListSearch<SortBy> = {};
-  const sort = sortSchema.safeParse(raw.sort);
-  if (sort.success && sort.data) {
-    const order = LibraryListSortOrderSchema.safeParse(raw.order);
-    search.sort = sort.data;
-    search.order = order.success ? order.data : defaultSortOrder(sort.data);
-  }
-  const genre = readId(raw.genre);
-  if (genre) search.genre = genre;
-  const artist = readId(raw.artist);
-  if (artist) search.artist = artist;
-  return search;
+  const parsedSort = sortSchema.safeParse(raw.sort);
+  const sort = parsedSort.success ? parsedSort.data : undefined;
+  const order = LibraryListSortOrderSchema.safeParse(raw.order);
+  return {
+    sort,
+    order: sort ? (order.success ? order.data : defaultSortOrder(sort)) : undefined,
+    genre: readId(raw.genre),
+    artist: readId(raw.artist),
+  };
 }
 
 export function validateAlbumsSearch(raw: Record<string, unknown>): AlbumsListSearch {
@@ -55,8 +55,12 @@ export function validateAlbumsSearch(raw: Record<string, unknown>): AlbumsListSe
 
 export function validateArtistsSearch(raw: Record<string, unknown>): ArtistsListSearch {
   const search = readSearch<LibraryArtistListSortBy>(raw, LibraryArtistListSortBySchema);
-  delete search.artist;
-  return search;
+  // Artists have no artist filter; a raw `artist` in the URL is overridden all the same.
+  const withoutArtist: ArtistsListSearch & { artist?: undefined } = {
+    ...search,
+    artist: undefined,
+  };
+  return withoutArtist;
 }
 
 export function validateSongsSearch(raw: Record<string, unknown>): SongsListSearch {

@@ -15,6 +15,7 @@ describe.skipIf(!databaseUrl)('Browsing the library with PostgreSQL', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let userId: string;
+  let otherUserId: string;
   let genreId: string;
   const artistIds: Record<string, string> = {};
   const albumIds: string[] = [];
@@ -111,6 +112,46 @@ describe.skipIf(!databaseUrl)('Browsing the library with PostgreSQL', () => {
     await track(lato, 'Łódź', 'łona', 1);
     await track(lawa, 'Lód', 'abba', 1);
     await track(bucket, 'Sam', 'Ludzie', 1);
+
+    // A second account: none of this may show up in the lists asserted below.
+    const other = await prisma.client.user.create({
+      data: {
+        username: `${prefix}_other`,
+        firstName: 'Other',
+        password: 'not-a-real-hash',
+        library: { create: {} },
+      },
+      include: { library: true },
+    });
+    otherUserId = other.id;
+    const otherLibraryId = other.library!.id;
+    const stranger = await prisma.client.artist.create({
+      data: {
+        name: 'Obcy',
+        libraryArtists: { create: { libraryId: otherLibraryId, createdAt: added(day++) } },
+      },
+    });
+    artistIds['Obcy'] = stranger.id;
+    const foreign = await prisma.client.album.create({
+      data: {
+        name: 'Obcy album',
+        releaseDate: new Date(Date.UTC(2030, 0, 1)),
+        artists: { connect: { id: stranger.id } },
+        libraryAlbums: { create: { libraryId: otherLibraryId, createdAt: added(day++) } },
+      },
+    });
+    albumIds.push(foreign.id);
+    const foreignTrack = await prisma.client.track.create({
+      data: {
+        title: 'Obcy utwór',
+        albumId: foreign.id,
+        trackNumber: 1,
+        diskNumber: 1,
+        artists: { connect: { id: stranger.id } },
+        libraryTracks: { create: { libraryId: otherLibraryId, createdAt: added(day++) } },
+      },
+    });
+    trackIds.push(foreignTrack.id);
   });
 
   afterAll(async () => {
@@ -122,7 +163,9 @@ describe.skipIf(!databaseUrl)('Browsing the library with PostgreSQL', () => {
         await prisma.client.album.deleteMany({ where: { id: { in: albumIds } } });
         await prisma.client.artist.deleteMany({ where: { id: { in: Object.values(artistIds) } } });
         await prisma.client.genre.deleteMany({ where: { id: genreId } });
-        await prisma.client.user.deleteMany({ where: { id: userId } });
+        await prisma.client.user.deleteMany({
+          where: { id: { in: [userId, ...(otherUserId ? [otherUserId] : [])] } },
+        });
       }
     } finally {
       await app.close();
@@ -192,6 +235,11 @@ describe.skipIf(!databaseUrl)('Browsing the library with PostgreSQL', () => {
     expect(items.map((item) => item.title)).toEqual(['ananas', 'Żar']);
     expect(items[0].audioFiles).toEqual([]);
     expect(await tracks(`genreId=${genreId}&sortBy=title&sortOrder=asc`)).toEqual([]);
+  });
+
+  it('gives nothing for another account’s artist', async () => {
+    expect(await albums(`artistId=${artistIds['Obcy']}`)).toEqual([]);
+    expect(await tracks(`artistId=${artistIds['Obcy']}`)).toEqual([]);
   });
 
   it('lists an artist’s albums newest first', async () => {
