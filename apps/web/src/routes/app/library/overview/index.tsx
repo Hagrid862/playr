@@ -35,10 +35,10 @@ function RouteComponent() {
           <div className="flex flex-col items-center justify-center text-center gap-6">
             <div className="space-y-2">
               <h2 className="text-3xl font-bold tracking-tight">
-                You don&apos;t have a private library yet.
+                You don&apos;t have a library yet.
               </h2>
               <p className="text-muted-foreground text-lg">
-                Create one for free and start organizing your private collection.
+                Create one for free and start organizing your music.
               </p>
             </div>
 
@@ -73,8 +73,8 @@ function RouteComponent() {
       return (
         <div className="p-8 text-center max-w-md mx-auto space-y-6">
           <div className="space-y-2">
-            <h2 className="text-3xl font-bold tracking-tight text-primary">Your Private Library</h2>
-            <p className="text-muted-foreground text-lg">Welcome back to your collection.</p>
+            <h2 className="text-3xl font-bold tracking-tight text-primary">Your Library</h2>
+            <p className="text-muted-foreground text-lg">Welcome back.</p>
           </div>
           <div className="p-4 bg-muted/50 rounded-xl border border-border/50">
             <p className="text-xs font-mono text-muted-foreground/70 break-all">

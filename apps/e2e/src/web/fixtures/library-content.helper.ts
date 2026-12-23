@@ -49,13 +49,13 @@ export async function addGenreOnAlbumForm(
   ).toBeVisible({ timeout: 10000 });
 }
 
-export async function ensurePrivateLibrary(page: Page): Promise<void> {
+export async function ensureLibrary(page: Page): Promise<void> {
   const dashboardPage = new DashboardPage(page);
   await page.goto("/app/library/overview");
 
-  const libraryCreatedState = page.getByText("Your Private Library");
+  const libraryCreatedState = page.getByText("Your Library");
   const libraryNotCreatedState = page.getByText(
-    "You don't have a private library yet.",
+    "You don't have a library yet.",
   );
 
   await expect(libraryCreatedState.or(libraryNotCreatedState)).toBeVisible();
@@ -64,25 +64,8 @@ export async function ensurePrivateLibrary(page: Page): Promise<void> {
   }
 }
 
-export async function ensurePrivateProfile(page: Page): Promise<void> {
-  await page.goto("/app/library/overview/private");
-
-  const lockedState = page.getByText("Private Library Locked");
-  const contentState = page.getByText("No content in your private library yet");
-
-  await expect(lockedState.or(contentState)).toBeVisible({ timeout: 10000 });
-  if (await lockedState.isVisible()) {
-    await page
-      .getByRole("button", { name: /Create Private Profile/ })
-      .last()
-      .click();
-    await expect(lockedState).not.toBeVisible({ timeout: 15000 });
-  }
-}
-
 export async function ensureLibraryReady(page: Page): Promise<void> {
-  await ensurePrivateLibrary(page);
-  await ensurePrivateProfile(page);
+  await ensureLibrary(page);
 }
 
 export async function createArtist(

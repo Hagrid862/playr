@@ -42,21 +42,21 @@ describe('ThemeToggle', () => {
     expect(screen.getByRole('button', { name: /Toggle theme/i })).toBeInTheDocument();
   });
 
+  it('does not offer the unimplemented light theme', () => {
+    customRender(<ThemeToggle />);
+    expect(screen.queryByText('Light')).not.toBeInTheDocument();
+  });
+
   it('calls setTheme when items are clicked', async () => {
     customRender(<ThemeToggle />);
 
     // Check menu items exist
-    expect(screen.getByText('Light')).toBeInTheDocument();
     expect(screen.getByText('Dark')).toBeInTheDocument();
     expect(screen.getByText('System')).toBeInTheDocument();
 
     // Click 'Dark'
     await user.click(screen.getByText('Dark'));
     expect(mockSetTheme).toHaveBeenCalledWith('dark');
-
-    // Click 'Light'
-    await user.click(screen.getByText('Light'));
-    expect(mockSetTheme).toHaveBeenCalledWith('light');
 
     // Click 'System'
     await user.click(screen.getByText('System'));

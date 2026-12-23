@@ -3,11 +3,12 @@ import { PlaybackSyncCommandFailedError } from '@/lib/playback/sync/playback-syn
 import { toast } from 'sonner';
 import { PlayerState, usePlayerStore } from '@/stores/player-store/player.store';
 import { StreamAudioQuality, type PlaybackTrack } from '@repo/contracts';
+import { featureFlags } from '@/lib/feature-flags';
 import { customRender } from '@repo/testing/web';
 import { fireEvent, screen } from '@testing-library/react';
 import type { ButtonHTMLAttributes } from 'react';
 import { PropsWithChildren } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPlayerStateMock } from '../test-utils/player-test-utils';
 import { PlayerActions } from './PlayerActions';
 
@@ -159,6 +160,10 @@ vi.mock('@/components/ui/popover', () => ({
 }));
 
 describe('PlayerActions', () => {
+  afterEach(() => {
+    featureFlags.lyrics = false;
+  });
+
   const setVolume = vi.fn();
   const setQueueOpen = vi.fn();
   const setSidebarView = vi.fn();
@@ -199,7 +204,13 @@ describe('PlayerActions', () => {
   });
 
   describe('sidebar toggles', () => {
+    it('hides lyrics toggle while the lyrics feature is disabled', () => {
+      customRender(<PlayerActions />);
+      expect(screen.queryByRole('button', { name: /lyrics/i })).not.toBeInTheDocument();
+    });
+
     it('handles lyrics toggle when queue is closed', () => {
+      featureFlags.lyrics = true;
       customRender(<PlayerActions />);
       const lyricsBtn = screen.getByRole('button', { name: /lyrics/i });
       fireEvent.click(lyricsBtn);
@@ -208,6 +219,7 @@ describe('PlayerActions', () => {
     });
 
     it('handles lyrics toggle when queue is open to lyrics', () => {
+      featureFlags.lyrics = true;
       vi.mocked(usePlayerStore).mockReturnValue(
         buildState({ isQueueOpen: true, sidebarView: 'lyrics' }),
       );

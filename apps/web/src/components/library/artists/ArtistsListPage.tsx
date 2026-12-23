@@ -60,8 +60,7 @@ export function ArtistsListPage() {
         </div>
         <h3 className="mb-2 text-xl font-semibold text-white">No artists found</h3>
         <p className="mb-8 max-w-sm text-muted-foreground leading-relaxed">
-          Your private library is empty. Add your first artist to start building your personal
-          collection.
+          Your library is empty. Add your first artist to get started.
         </p>
       </div>
     );
