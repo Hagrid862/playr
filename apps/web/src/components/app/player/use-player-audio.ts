@@ -12,7 +12,7 @@ import {
 import { useAuthStore } from '@/stores/auth.store';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import { StreamAudioQuality } from '@repo/contracts';
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { createElement, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { formatDuration, formatTimeLeft } from '@/lib/format-time';
 
@@ -179,7 +179,21 @@ export function usePlayerAudio() {
       duration: Infinity,
       dismissible: false,
       action: { label: 'Retry', onClick: () => retryFromNotice() },
-      cancel: canSkip ? { label: 'Skip', onClick: () => skipFromNotice() } : undefined,
+      // An element, not `{ label, onClick }`: sonner ignores its own cancel button on a toast that
+      // is not dismissible
+      cancel: canSkip
+        ? createElement(
+            'button',
+            {
+              type: 'button',
+              'data-button': true,
+              'data-cancel': true,
+              className: 'group-[.toast]:bg-muted group-[.toast]:text-muted-foreground',
+              onClick: () => skipFromNotice(),
+            },
+            'Skip',
+          )
+        : undefined,
     });
     return () => {
       toast.dismiss(notice);

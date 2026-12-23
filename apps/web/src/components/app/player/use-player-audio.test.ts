@@ -6,6 +6,7 @@ import type { PlaybackTrack } from '@repo/contracts';
 import { StreamAudioQuality } from '@repo/contracts';
 import { customRenderHook } from '@repo/testing/web';
 import { act, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast, type Action } from 'sonner';
 import { usePlayerAudio } from './use-player-audio';
@@ -362,10 +363,13 @@ describe('usePlayerAudio', () => {
       expect(audio.pause).toHaveBeenCalled();
       expect(pause).toHaveBeenCalled();
       expect(setCurrentTime).toHaveBeenCalledWith(27);
-      const skip = vi.mocked(toast.error).mock.lastCall?.[1]?.cancel;
-      expect(skip).toMatchObject({ label: 'Skip' });
+      const skip = vi.mocked(toast.error).mock.lastCall?.[1]?.cancel as ReactElement<{
+        children: string;
+        onClick: () => void;
+      }>;
+      expect(skip.props.children).toBe('Skip');
       await act(async () => {
-        (skip as Action).onClick({} as Parameters<Action['onClick']>[0]);
+        skip.props.onClick();
       });
       expect(nextTrack).toHaveBeenCalledOnce();
       expect(resume).toHaveBeenCalledOnce();
