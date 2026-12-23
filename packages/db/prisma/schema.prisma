@@ -367,6 +367,7 @@ model Artist {
 
   @@index([deletedAt])
   @@index([name])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "artists_name_trgm_idx")
   @@map("artists")
 }
 
@@ -405,6 +406,7 @@ model Album {
   @@index([name])
   @@index([type])
   @@index([systemKind])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "albums_name_trgm_idx")
   @@map("albums")
 }
 
@@ -444,6 +446,7 @@ model Track {
   @@index([albumId])
   @@index([deletedAt])
   @@index([title])
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "tracks_title_trgm_idx")
   @@map("tracks")
 }
 

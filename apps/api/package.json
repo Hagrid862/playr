@@ -9,8 +9,8 @@
   "scripts": {
     "build": "tsup",
     "check-types": "tsc --noEmit",
-    "dev": "concurrently -n \"BUILD,TYPE\" -c \"cyan,magenta\" \"tsup --watch --clean --onSuccess 'node --enable-source-maps dist/main.js'\" \"tsc --noEmit --watch\"",
     "debug": "concurrently -n \"BUILD,TYPE\" -c \"cyan,magenta\" \"tsup --watch --clean --onSuccess 'node --inspect-brk --inspect --enable-source-maps --log-heap-usage dist/main.js'\" \"tsc --noEmit --watch\"",
+    "dev": "concurrently -n \"BUILD,TYPE\" -c \"cyan,magenta\" \"tsup --watch --clean --onSuccess 'node --enable-source-maps dist/main.js'\" \"tsc --noEmit --watch\"",
     "lint": "eslint \"{src,integration}/**/*.ts\" --fix",
     "prod": "node dist/main.js",
     "start": "node dist/main.js",
@@ -47,7 +47,7 @@
     "handlebars": "^4.7.10",
     "ioredis": "^5.10.0",
     "lodash": "^4.18.1",
-    "music-metadata": "^11.12.3",
+    "music-metadata": "^11.16.1",
     "nestjs-zod": "^5.1.1",
     "nodemailer": "^10.0.6",
     "passport": "^0.7.0",
@@ -59,7 +59,7 @@
     "rxjs": "^7.8.2",
     "sharp": "^0.35.5",
     "socket.io": "^4.8.3",
-    "uuid": "^13.0.0",
+    "uuid": "^13.0.2",
     "zod": "^4.6.6"
   },
   "devDependencies": {
