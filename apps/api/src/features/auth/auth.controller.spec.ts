@@ -72,61 +72,45 @@ describe('AuthController', () => {
   });
 
   describe('logout', () => {
-    it('should execute LogoutCommand if sessionId exists and clear cookie', async () => {
-      const req = { user: { sessionId: 'session-id' } } as any;
-      const res = { clearCookie: vi.fn() } as unknown as ExpressResponse;
+    const request = (refreshToken?: string, accessToken?: string) =>
+      ({
+        cookies: refreshToken ? { refreshToken } : {},
+        headers: accessToken ? { authorization: `Bearer ${accessToken}` } : {},
+      }) as any;
+    const response = () => ({ clearCookie: vi.fn() }) as unknown as ExpressResponse;
+    const cleared = (secure: boolean) => [
+      ['refreshToken', { path: '/', sameSite: 'lax', secure }],
+      ['refreshToken', { path: '/auth/refresh', sameSite: 'lax', secure }],
+    ];
 
-      await controller.logout(req, res);
+    it.each([
+      ['both tokens', 'refresh', 'access'],
+      ['only the refresh cookie', 'refresh', undefined],
+      ['only the access token', undefined, 'access'],
+    ])('should pass %s to LogoutCommand and clear the cookie', async (_, refresh, access) => {
+      const res = response();
 
-      expect(commandBus.execute).toHaveBeenCalledWith(new LogoutCommand('session-id'));
-      expect(res.clearCookie).toHaveBeenCalledWith('refreshToken', {
-        path: '/',
-        sameSite: 'lax',
-        secure: false,
-      });
-      expect(res.clearCookie).toHaveBeenCalledWith('refreshToken', {
-        path: '/auth/refresh',
-        sameSite: 'lax',
-        secure: false,
-      });
+      await controller.logout(request(refresh, access), res);
+
+      expect(commandBus.execute).toHaveBeenCalledWith(new LogoutCommand(refresh, access));
+      expect(vi.mocked(res.clearCookie).mock.calls).toEqual(cleared(false));
     });
 
-    it('should not execute LogoutCommand if sessionId is missing but still clear cookie', async () => {
-      const req = { user: {} } as any;
-      const res = { clearCookie: vi.fn() } as unknown as ExpressResponse;
+    it('should not set a cookie for a request without credentials', async () => {
+      const res = response();
 
-      await controller.logout(req, res);
+      await controller.logout(request(), res);
 
-      expect(commandBus.execute).not.toHaveBeenCalled();
-      expect(res.clearCookie).toHaveBeenCalledWith('refreshToken', {
-        path: '/',
-        sameSite: 'lax',
-        secure: false,
-      });
-      expect(res.clearCookie).toHaveBeenCalledWith('refreshToken', {
-        path: '/auth/refresh',
-        sameSite: 'lax',
-        secure: false,
-      });
+      expect(res.clearCookie).not.toHaveBeenCalled();
     });
 
     it('should use secure cookies in production environment', async () => {
       configService.get.mockReturnValue('production');
-      const req = { user: { sessionId: 'session-id' } } as any;
-      const res = { clearCookie: vi.fn() } as unknown as ExpressResponse;
+      const res = response();
 
-      await controller.logout(req, res);
+      await controller.logout(request('refresh'), res);
 
-      expect(res.clearCookie).toHaveBeenCalledWith('refreshToken', {
-        path: '/',
-        sameSite: 'lax',
-        secure: true,
-      });
-      expect(res.clearCookie).toHaveBeenCalledWith('refreshToken', {
-        path: '/auth/refresh',
-        sameSite: 'lax',
-        secure: true,
-      });
+      expect(vi.mocked(res.clearCookie).mock.calls).toEqual(cleared(true));
     });
   });
 

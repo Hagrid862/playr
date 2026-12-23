@@ -14,8 +14,8 @@ import { ConfigService } from '@nestjs/config';
 import { CommandBus } from '@nestjs/cqrs';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request as ExpressRequest, Response as ExpressResponse } from 'express';
+import { ExtractJwt } from 'passport-jwt';
 import { ApiErrorResponseDto } from '../../common/dto/api-error.response.dto';
-import { JwtAuthGuard } from '../../shared/guards/jwt-auth.guard';
 import { LoginCommand } from './commands/impl/login.command';
 import { LogoutCommand } from './commands/impl/logout.command';
 import { RefreshTokensCommand } from './commands/impl/refresh-tokens.command';
@@ -97,26 +97,36 @@ export class AuthController {
   @Post('logout')
   @HttpCode(204)
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
-  @ApiOperation({ summary: 'Log out the user' })
+  @ApiOperation({
+    summary: 'Log out the user',
+    description:
+      'Ends the session named by the refresh cookie, the access token, or both. A valid access token is not required.',
+  })
   @ApiResponse({
     status: 204,
     description: 'User logged out successfully',
     type: LogoutResponseDto,
   })
   async logout(
-    @Request() req: ExpressRequest & { user: AuthenticatedUser },
+    @Request() req: ExpressRequest,
     @Response({ passthrough: true }) res: ExpressResponse,
   ) {
-    if (req.user.sessionId) {
-      await this.commandBus.execute(new LogoutCommand(req.user.sessionId));
+    const refreshToken: string | undefined = req.cookies?.[REFRESH_TOKEN_COOKIE_NAME];
+    const accessToken = ExtractJwt.fromAuthHeaderAsBearerToken()(req) ?? undefined;
+
+    // Cleared before revoking, so the browser drops the cookie even if the revocation fails.
+    // A cross-site form post carries no SameSite=Lax cookie but would still apply a Set-Cookie,
+    // so a request without credentials must not get one.
+    if (refreshToken || accessToken) {
+      const cookieOpts = {
+        sameSite: REFRESH_TOKEN_COOKIE_OPTIONS.sameSite,
+        secure: this.config.get('NODE_ENV') === 'production',
+      };
+      res.clearCookie(REFRESH_TOKEN_COOKIE_NAME, { ...cookieOpts, path: '/' });
+      res.clearCookie(REFRESH_TOKEN_COOKIE_NAME, { ...cookieOpts, path: '/auth/refresh' });
     }
-    const cookieOpts = {
-      sameSite: REFRESH_TOKEN_COOKIE_OPTIONS.sameSite,
-      secure: this.config.get('NODE_ENV') === 'production',
-    };
-    res.clearCookie(REFRESH_TOKEN_COOKIE_NAME, { ...cookieOpts, path: '/' });
-    res.clearCookie(REFRESH_TOKEN_COOKIE_NAME, { ...cookieOpts, path: '/auth/refresh' });
+
+    await this.commandBus.execute(new LogoutCommand(refreshToken, accessToken));
   }
 
   @Post('refresh')

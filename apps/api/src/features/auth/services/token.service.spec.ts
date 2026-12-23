@@ -325,6 +325,46 @@ describe('TokenService', () => {
     });
   });
 
+  describe('findSessionIdByRefreshToken', () => {
+    beforeEach(() => {
+      jwtService.verifyAsync.mockResolvedValue({ sub: 'user-id', sessionId: 'session-id' });
+    });
+
+    it.each([
+      ['active', null],
+      ['rotated or revoked', new Date()],
+    ])('names the session of an %s token', async (_, revokedAt) => {
+      refreshTokenRepository.getByToken.mockResolvedValue({
+        sessionId: 'session-id',
+        revokedAt,
+      } as never);
+
+      await expect(service.findSessionIdByRefreshToken('token')).resolves.toBe('session-id');
+      expect(refreshTokenRepository.getByToken).toHaveBeenCalledWith(
+        TokenService.hashRefreshToken('token'),
+      );
+    });
+
+    it('names nothing for a token that was never stored', async () => {
+      refreshTokenRepository.getByToken.mockResolvedValue(null);
+
+      await expect(service.findSessionIdByRefreshToken('token')).resolves.toBeNull();
+    });
+
+    it('does not look up a token with a bad signature', async () => {
+      jwtService.verifyAsync.mockRejectedValue(new Error('invalid signature'));
+
+      await expect(service.findSessionIdByRefreshToken('token')).resolves.toBeNull();
+      expect(refreshTokenRepository.getByToken).not.toHaveBeenCalled();
+    });
+
+    it('passes a database error on instead of reporting no session', async () => {
+      refreshTokenRepository.getByToken.mockRejectedValue(new Error('Database error'));
+
+      await expect(service.findSessionIdByRefreshToken('token')).rejects.toThrow('Database error');
+    });
+  });
+
   describe('hashRefreshToken', () => {
     it('is deterministic, hex and never equals the input', () => {
       const h = TokenService.hashRefreshToken('abc');
