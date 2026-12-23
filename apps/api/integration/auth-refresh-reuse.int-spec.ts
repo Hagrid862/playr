@@ -1,11 +1,13 @@
 import { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
 import { RefreshToken, Session } from '@repo/db';
 import { refreshTokenBuilder, sessionBuilder, userBuilder } from '@repo/testing/builders';
 import { PrismaServiceMock } from '../src/testing/prisma-service.mock';
 import request from 'supertest';
 import { vi } from 'vitest';
-import { TokenService } from '../src/features/auth/services/token.service';
+import { AuthTokens, TokenService } from '../src/features/auth/services/token.service';
+import { PlaybackGateway } from '../src/features/playback/playback.gateway';
 import { RefreshTokenRepository } from '../src/shared/repositories/refresh-token.repository';
 import { SessionRepository } from '../src/shared/repositories/session.repository';
 import { createIntegrationApp } from './test-utils';
@@ -246,6 +248,119 @@ describe('POST /auth/refresh reuse grace window', () => {
     await app.get(RefreshTokenRepository).revokeAllBySessionId('session-1');
 
     await refresh(refreshToken).expect(401);
+  });
+
+  describe('POST /auth/logout', () => {
+    const expireAccessToken = () => advance(60 * 60);
+    const logout = ({ accessToken, refreshToken }: Partial<AuthTokens>) => {
+      const req = request(app.getHttpServer()).post('/auth/logout');
+      if (accessToken) void req.set('Authorization', `Bearer ${accessToken}`);
+      if (refreshToken) void req.set('Cookie', `refreshToken=${refreshToken}`);
+      return req;
+    };
+    const disconnectedSessions = () =>
+      vi.spyOn(app.get(PlaybackGateway), 'disconnectSession').mockImplementation(() => {});
+    const forge = (payload: object) =>
+      new JwtService().signAsync(payload, { secret: 'not-the-secret', expiresIn: '1d' });
+
+    it.each([
+      ['an expired access token', (tokens: AuthTokens) => tokens],
+      ['no access token', ({ refreshToken }: AuthTokens) => ({ refreshToken })],
+    ])('ends the session with %s', async (_, credentials) => {
+      const tokens = await login();
+      const disconnect = disconnectedSessions();
+      expireAccessToken();
+
+      const response = await logout(credentials(tokens)).expect(204);
+
+      expect(cookieToken(response)).toBe('');
+      expect(response.get('Set-Cookie')?.join()).toContain('refreshToken=;');
+      expect(revokedSessions()).toHaveLength(1);
+      expect(activeTokens()).toHaveLength(0);
+      expect(disconnect).toHaveBeenCalledWith('session-1');
+      await refresh(tokens.refreshToken).expect(401);
+    });
+
+    it.each([
+      ['inside', 2],
+      ['after', 60],
+    ])('ends the session with a token rotated out, %s the reuse window', async (_, seconds) => {
+      const { refreshToken } = await login();
+      const successor = await rotate(refreshToken);
+      advance(seconds);
+
+      await logout({ refreshToken }).expect(204);
+
+      expect(revokedSessions()).toHaveLength(1);
+      expect(activeTokens()).toHaveLength(0);
+      await refresh(successor).expect(401);
+      await refresh(refreshToken).expect(401);
+    });
+
+    it('ends only the session the token belongs to', async () => {
+      const first = await login();
+      const second = await login();
+
+      await logout({ refreshToken: second.refreshToken }).expect(204);
+
+      expect(revokedSessions().map((session) => session.id)).toEqual(['session-2']);
+      await rotate(first.refreshToken);
+    });
+
+    it('ends both sessions when the access token and the cookie name different ones', async () => {
+      const inMemory = await login();
+      const inCookie = await login();
+
+      await logout({
+        accessToken: inMemory.accessToken,
+        refreshToken: inCookie.refreshToken,
+      }).expect(204);
+
+      expect(revokedSessions()).toHaveLength(2);
+    });
+
+    it.each([
+      ['signed with another secret', () => forge({ sub: user.id, sessionId: 'session-1' })],
+      [
+        'signed by us but never stored',
+        () =>
+          app
+            .get(JwtService)
+            .signAsync(
+              { sub: user.id, sessionId: 'session-1' },
+              { secret: process.env.JWT_REFRESH_SECRET, expiresIn: '1d' },
+            ),
+      ],
+      ['not a JWT', () => Promise.resolve('junk')],
+    ])('revokes nothing for a token %s, but clears the cookie', async (_, makeToken) => {
+      await login();
+      const token = await makeToken();
+
+      const response = await logout({ accessToken: token, refreshToken: token }).expect(204);
+
+      expect(response.get('Set-Cookie')?.join()).toContain('refreshToken=;');
+      expect(revokedSessions()).toHaveLength(0);
+      expect(activeTokens()).toHaveLength(1);
+    });
+
+    // A cross-site form post carries no SameSite=Lax cookie, so it must not be able to drop it.
+    it('leaves the cookie alone when the request brings no credentials', async () => {
+      await login();
+
+      const response = await logout({}).expect(204);
+
+      expect(response.get('Set-Cookie')).toBeUndefined();
+      expect(revokedSessions()).toHaveLength(0);
+    });
+
+    it('clears the cookie even when the revocation fails', async () => {
+      const { refreshToken } = await login();
+      prismaMock.client.session.update.mockRejectedValueOnce(new Error('Database down'));
+
+      const response = await logout({ refreshToken }).expect(500);
+
+      expect(response.get('Set-Cookie')?.join()).toContain('refreshToken=;');
+    });
   });
 
   it('rejects any reuse when the window is 0', async () => {

@@ -1,3 +1,6 @@
 export class LogoutCommand {
-  constructor(public readonly sessionId: string) {}
+  constructor(
+    public readonly refreshToken?: string,
+    public readonly accessToken?: string,
+  ) {}
 }

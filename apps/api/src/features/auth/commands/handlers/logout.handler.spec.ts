@@ -1,20 +1,24 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { LogoutHandler } from './logout.handler';
-import { LogoutCommand } from '../impl/logout.command';
-import { SessionRepository } from '../../../../shared/repositories/session.repository';
-import { RefreshTokenRepository } from '../../../../shared/repositories/refresh-token.repository';
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import { UnauthorizedException } from '@nestjs/common';
 import { EventBus } from '@nestjs/cqrs';
-import { SessionRevokedEvent } from '../../events/session-revoked.event';
+import { Test, TestingModule } from '@nestjs/testing';
 import { createMock, DeepMocked } from '@repo/testing/nestjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RefreshTokenRepository } from '../../../../shared/repositories/refresh-token.repository';
+import { SessionRepository } from '../../../../shared/repositories/session.repository';
+import { SessionRevokedEvent } from '../../events/session-revoked.event';
+import { TokenService } from '../../services/token.service';
+import { LogoutCommand } from '../impl/logout.command';
+import { LogoutHandler } from './logout.handler';
 
 describe('LogoutHandler', () => {
   let handler: LogoutHandler;
+  let tokenService: DeepMocked<TokenService>;
   let sessionRepository: DeepMocked<SessionRepository>;
   let refreshTokenRepository: DeepMocked<RefreshTokenRepository>;
   let eventBus: DeepMocked<EventBus>;
 
   beforeEach(async () => {
+    tokenService = createMock<TokenService>();
     sessionRepository = createMock<SessionRepository>();
     refreshTokenRepository = createMock<RefreshTokenRepository>();
     eventBus = createMock<EventBus>();
@@ -22,6 +26,7 @@ describe('LogoutHandler', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         LogoutHandler,
+        { provide: TokenService, useValue: tokenService },
         { provide: SessionRepository, useValue: sessionRepository },
         { provide: RefreshTokenRepository, useValue: refreshTokenRepository },
         { provide: EventBus, useValue: eventBus },
@@ -35,42 +40,79 @@ describe('LogoutHandler', () => {
     vi.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(handler).toBeDefined();
+  const withAccessSession = (sessionId: string) =>
+    tokenService.authenticateWithAccessToken.mockResolvedValue({ sessionId } as never);
+
+  const expectEnded = (...sessionIds: string[]) => {
+    expect(sessionRepository.revoke.mock.calls).toEqual(sessionIds.map((id) => [id]));
+    expect(refreshTokenRepository.revokeAllBySessionId.mock.calls).toEqual(
+      sessionIds.map((id) => [id]),
+    );
+    expect(eventBus.publish.mock.calls).toEqual(
+      sessionIds.map((id) => [new SessionRevokedEvent(id)]),
+    );
+  };
+
+  it('ends the session of the refresh token when the access token has expired', async () => {
+    tokenService.findSessionIdByRefreshToken.mockResolvedValue('sid');
+    tokenService.authenticateWithAccessToken.mockRejectedValue(new UnauthorizedException());
+
+    await expect(handler.execute(new LogoutCommand('refresh', 'expired'))).resolves.toEqual({
+      success: true,
+    });
+
+    expectEnded('sid');
   });
 
-  describe('execute', () => {
-    it('publishes SessionRevokedEvent so live sockets are closed', async () => {
-      await handler.execute(new LogoutCommand('sid'));
-      expect(eventBus.publish).toHaveBeenCalledWith(new SessionRevokedEvent('sid'));
-    });
+  it('ends the session of the access token when there is no refresh token', async () => {
+    withAccessSession('sid');
 
-    it('should revoke session and all refresh tokens for that session', async () => {
-      // Arrange
-      const sessionId = 'session-id-123';
-      const command = new LogoutCommand(sessionId);
+    await handler.execute(new LogoutCommand(undefined, 'access'));
 
-      sessionRepository.revoke.mockResolvedValue({ id: sessionId } as any);
-      refreshTokenRepository.revokeAllBySessionId.mockResolvedValue({ count: 5 } as any);
+    expect(tokenService.findSessionIdByRefreshToken).not.toHaveBeenCalled();
+    expectEnded('sid');
+  });
 
-      // Act
-      const result = await handler.execute(command);
+  it('ends a session once when both tokens name it', async () => {
+    tokenService.findSessionIdByRefreshToken.mockResolvedValue('sid');
+    withAccessSession('sid');
 
-      // Assert
-      expect(sessionRepository.revoke).toHaveBeenCalledWith(sessionId);
-      expect(refreshTokenRepository.revokeAllBySessionId).toHaveBeenCalledWith(sessionId);
-      expect(result).toEqual({ success: true });
-    });
+    await handler.execute(new LogoutCommand('refresh', 'access'));
 
-    it('should handle errors if repository fails', async () => {
-      // Arrange
-      const sessionId = 'session-id-123';
-      const command = new LogoutCommand(sessionId);
+    expectEnded('sid');
+  });
 
-      sessionRepository.revoke.mockRejectedValue(new Error('Database error'));
+  it('ends both sessions when the tokens name different ones', async () => {
+    tokenService.findSessionIdByRefreshToken.mockResolvedValue('cookie-session');
+    withAccessSession('access-session');
 
-      // Act & Assert
-      await expect(handler.execute(command)).rejects.toThrow('Database error');
-    });
+    await handler.execute(new LogoutCommand('refresh', 'access'));
+
+    expectEnded('cookie-session', 'access-session');
+  });
+
+  it('ends nothing without a usable token', async () => {
+    tokenService.findSessionIdByRefreshToken.mockResolvedValue(null);
+
+    await handler.execute(new LogoutCommand('unknown'));
+    await handler.execute(new LogoutCommand());
+
+    expectEnded();
+  });
+
+  it('does not treat a failed session lookup as an invalid access token', async () => {
+    tokenService.authenticateWithAccessToken.mockRejectedValue(new Error('Database error'));
+
+    await expect(handler.execute(new LogoutCommand(undefined, 'access'))).rejects.toThrow(
+      'Database error',
+    );
+  });
+
+  it('fails when the session cannot be revoked', async () => {
+    tokenService.findSessionIdByRefreshToken.mockResolvedValue('sid');
+    sessionRepository.revoke.mockRejectedValue(new Error('Database error'));
+
+    await expect(handler.execute(new LogoutCommand('refresh'))).rejects.toThrow('Database error');
+    expect(eventBus.publish).not.toHaveBeenCalled();
   });
 });

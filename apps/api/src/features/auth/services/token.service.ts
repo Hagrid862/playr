@@ -285,4 +285,21 @@ export class TokenService {
     const payload = await this.verifyAccessToken(token);
     return this.toAuthenticatedUser(payload);
   }
+
+  /**
+   * The session a refresh token was issued for, whether it is still active or already rotated or
+   * revoked. Only good enough to end that session, never to extend it.
+   */
+  async findSessionIdByRefreshToken(token: string): Promise<string | null> {
+    const secret = this.config.getOrThrow<string>('JWT_REFRESH_SECRET');
+    try {
+      await this.jwtService.verifyAsync(token, { secret });
+    } catch {
+      return null;
+    }
+    const record = await this.refreshTokenRepository.getByToken(
+      TokenService.hashRefreshToken(token),
+    );
+    return record?.sessionId ?? null;
+  }
 }
