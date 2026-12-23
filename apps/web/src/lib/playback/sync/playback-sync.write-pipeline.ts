@@ -58,7 +58,9 @@ export function handleSyncWriteAck(
   const err = parseSyncAckError(result);
   if (err) {
     if (isVersionConflict(err.message, err.code)) {
-      getSocket()!.emit('query:get-state', {}, (state: PlaybackState | null) => {
+      const socket = getSocket();
+      socket?.emit('query:get-state', {}, (state: PlaybackState | null) => {
+        if (getSocket() !== socket) return;
         if (state) applyStateFromServer(state);
         mergeOrQueueFullSnapshot(meta.claim, false);
         flushWriteQueue();
@@ -81,6 +83,7 @@ export function handleSyncWriteAck(
 export function flushWriteQueue() {
   if (!isPlaybackSocketConnected() || getWriteInFlight()) return;
 
+  const socket = getSocket()!;
   const pendingFull = getPendingSetStateWrite();
   if (pendingFull) {
     const job = pendingFull;
@@ -96,7 +99,7 @@ export function flushWriteQueue() {
     setWriteInFlight(true);
     const state = buildSetStateBody(s.currentTrack);
 
-    getSocket()!.emit(
+    socket.emit(
       'command:set-state',
       {
         state,
@@ -104,6 +107,7 @@ export function flushWriteQueue() {
         claimActiveDevice: job.claimActiveDevice,
       } satisfies SetPlaybackStateRequest,
       (ack: PlaybackState | { error?: string; code?: string }) => {
+        if (getSocket() !== socket) return;
         handleSyncWriteAck(ack, { kind: 'set-state', claim: job.claimActiveDevice });
       },
     );
@@ -128,10 +132,11 @@ export function flushWriteQueue() {
       expectedVersion: s.playbackVersion,
     };
 
-    getSocket()!.emit(
+    socket.emit(
       'command:set-playing-state',
       payload,
       (ack: PlaybackState | { error?: string; code?: string }) => {
+        if (getSocket() !== socket) return;
         handleSyncWriteAck(ack, { kind: 'playing', claim: job.claimActiveDevice });
       },
     );

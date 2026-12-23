@@ -211,8 +211,33 @@ describe('api-client', () => {
     expect(getHeader(headersInit, 'Authorization')).toBeUndefined();
   });
 
+  it.each([200, 401])(
+    'ignores a late account A response with status %i after switching',
+    async (status) => {
+      useAuthStore.getState().setAuth(mockUser, 'account-a');
+      const late = Promise.withResolvers<Response>();
+      mockFetch.mockReturnValueOnce(late.promise);
+      const request = api.request('search/library');
+
+      useAuthStore.getState().logout();
+      useAuthStore.getState().setAuth({ ...mockUser, id: 'user-b' }, 'account-b');
+      late.resolve(jsonResponse({ data: 'account-a result' }, { ok: status === 200, status }));
+
+      await expect(request).rejects.toMatchObject({ name: 'AbortError' });
+      expect(useAuthStore.getState().accessToken).toBe('account-b');
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('does not refresh an unauthenticated request', async () => {
+    mockFetch.mockResolvedValueOnce(jsonResponse({}, { ok: false, status: 401 }));
+    await expect(api.request('search/library')).rejects.toMatchObject({ status: 401 });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
   describe('refresh token flow', () => {
     it('handles 401 and refreshes token successfully', async () => {
+      useAuthStore.getState().setAuth(mockUser, 'expired-token');
       mockFetch.mockResolvedValueOnce(
         jsonResponse({ message: 'Unauthorized' }, { ok: false, status: 401, statusText: '' }),
       );
@@ -331,6 +356,7 @@ describe('api-client', () => {
 
   describe('concurrent refresh', () => {
     it('queues concurrent requests during refresh and retries them', async () => {
+      useAuthStore.getState().setAuth(mockUser, 'expired-token');
       mockFetch.mockResolvedValueOnce(jsonResponse({}, { ok: false, status: 401, statusText: '' }));
 
       mockFetch.mockResolvedValueOnce(jsonResponse({}, { ok: false, status: 401, statusText: '' }));
@@ -349,6 +375,7 @@ describe('api-client', () => {
     });
 
     it('rejects queued requests if refresh fails', async () => {
+      useAuthStore.getState().setAuth(mockUser, 'expired-token');
       mockFetch.mockResolvedValueOnce(jsonResponse({}, { ok: false, status: 401, statusText: '' }));
 
       mockFetch.mockResolvedValueOnce(jsonResponse({}, { ok: false, status: 401, statusText: '' }));
@@ -374,6 +401,7 @@ describe('api-client', () => {
     });
 
     it('handles refresh response with missing token in queued requests', async () => {
+      useAuthStore.getState().setAuth(mockUser, 'expired-token');
       mockFetch.mockResolvedValueOnce(jsonResponse({}, { ok: false, status: 401, statusText: '' }));
       mockFetch.mockResolvedValueOnce(jsonResponse({}, { ok: false, status: 401, statusText: '' }));
 
@@ -428,20 +456,25 @@ describe('api-client', () => {
     });
   });
 
-  describe('internals', () => {
-    interface ApiClientInternals {
-      failedQueue: { resolve: (t: string) => void; reject: (e: unknown) => void }[];
-      processQueue: (error: unknown, token?: string | null) => void;
-    }
+  it('discards an in-flight API refresh when the active account changes', async () => {
+    useAuthStore.getState().setAuth(mockUser, 'expired-token');
+    const refresh = Promise.withResolvers<Response>();
+    const started = Promise.withResolvers<void>();
+    mockFetch
+      .mockResolvedValueOnce(jsonResponse({}, { ok: false, status: 401 }))
+      .mockImplementationOnce(() => {
+        started.resolve();
+        return refresh.promise;
+      });
 
-    it('processQueue handles null token by resolving with empty string', () => {
-      const mockResolve = vi.fn();
-      const internals = api as unknown as ApiClientInternals;
+    const request = api.request('search/library');
+    await started.promise;
+    useAuthStore.getState().logout();
+    useAuthStore.getState().setAuth({ ...mockUser, id: 'user-b' }, 'account-b');
 
-      internals.failedQueue = [{ resolve: mockResolve, reject: vi.fn() }];
-      internals.processQueue(null, null);
-
-      expect(mockResolve).toHaveBeenCalledWith('');
-    });
+    refresh.resolve(jsonResponse({ data: { accessToken: 'stale' } }));
+    await expect(request).rejects.toMatchObject({ name: 'AbortError' });
+    expect(useAuthStore.getState().accessToken).toBe('account-b');
+    expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 });

@@ -2,7 +2,8 @@ import { useAuthStore } from '@/stores/auth.store';
 import { ZodType } from 'zod';
 import { ApiError } from './api-error';
 import { toast } from 'sonner';
-import { requestTokenRefresh } from './refresh-request';
+import { requestTokenRefresh, withSessionCookieLock } from './refresh-request';
+import { getSessionSignal } from './session-boundary';
 
 /** Public configuration for API requests */
 export type ApiRequestConfig<T = unknown> = Omit<RequestInit, 'body'> & {
@@ -12,37 +13,64 @@ export type ApiRequestConfig<T = unknown> = Omit<RequestInit, 'body'> & {
   allowRefresh?: boolean;
 };
 
-/** @internal Internal configuration including state for retry loops */
-type InternalRequestConfig<T> = ApiRequestConfig<T> & {
-  _isRetry?: boolean;
-};
+const cookieChangingEndpoints = new Set(['auth/login', 'auth/logout', 'auth/verify-email']);
 
 class ApiClient {
-  private baseUrl: string;
-  private isRefreshing = false;
-  private failedQueue: {
-    resolve: (token: string) => void;
-    reject: (error: unknown) => void;
-  }[] = [];
+  private refreshes = new WeakMap<AbortSignal, Promise<void>>();
 
-  constructor(baseUrl: string) {
-    this.baseUrl = baseUrl;
+  constructor(private baseUrl: string) {}
+
+  private refresh(session: AbortSignal): Promise<void> {
+    const pending = this.refreshes.get(session);
+    if (pending) return pending;
+
+    const refresh = this.refreshAccessToken(session).finally(() => this.refreshes.delete(session));
+    this.refreshes.set(session, refresh);
+    return refresh;
   }
 
-  private processQueue(error: unknown, token: string | null = null) {
-    this.failedQueue.forEach((prom) => {
-      if (error) {
-        prom.reject(error);
-      } else {
-        prom.resolve(token ?? '');
-      }
-    });
+  private async refreshAccessToken(session: AbortSignal) {
+    try {
+      const response = await requestTokenRefresh(this.baseUrl, session);
+      session.throwIfAborted();
 
-    this.failedQueue = [];
+      if (!response.ok) throw new Error('Session expired');
+
+      const data = await response.json();
+      session.throwIfAborted();
+      const accessToken = data.data?.accessToken;
+      if (!accessToken) throw new Error('Refresh token response missing access token');
+      useAuthStore.getState().updateAccessToken(accessToken);
+    } catch (error) {
+      session.throwIfAborted();
+      const refreshError =
+        error instanceof ApiError
+          ? error
+          : new ApiError(401, 'Unauthorized', {
+              error: { message: error instanceof Error ? error.message : 'Session expired' },
+            });
+      useAuthStore.getState().logout();
+      toast.error(refreshError.message);
+      throw refreshError;
+    }
   }
 
-  async request<T>(endpoint: string, options: InternalRequestConfig<T> = {}): Promise<T> {
-    const { body, zodSchema, _isRetry = false, allowRefresh = true, ...customConfig } = options;
+  request<T>(endpoint: string, options: ApiRequestConfig<T> = {}): Promise<T> {
+    const session = getSessionSignal();
+    const cookieChanging = cookieChangingEndpoints.has(endpoint);
+    const send = () => this.send<T>(endpoint, options, session, cookieChanging);
+    return cookieChanging ? withSessionCookieLock(send) : send();
+  }
+
+  private async send<T>(
+    endpoint: string,
+    options: ApiRequestConfig<T>,
+    session: AbortSignal,
+    cookieChanging: boolean,
+    isRetry = false,
+  ): Promise<T> {
+    session.throwIfAborted();
+    const { body, zodSchema, allowRefresh = true, signal, ...customConfig } = options;
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
 
     const token = useAuthStore.getState().accessToken;
@@ -54,6 +82,7 @@ class ApiClient {
       method: body ? 'POST' : 'GET',
       credentials: 'include',
       ...customConfig,
+      signal: cookieChanging ? signal : signal ? AbortSignal.any([session, signal]) : session,
       headers: {
         ...headers,
         ...customConfig.headers,
@@ -70,87 +99,32 @@ class ApiClient {
     }
 
     const response = await fetch(`${this.baseUrl}/${endpoint}`, config);
+    session.throwIfAborted();
 
     if (response.ok) {
-      if (response.status === 204) {
-        return {} as T;
-      }
+      if (response.status === 204) return {} as T;
+
       const data = await response.json();
-      if (zodSchema) {
-        return zodSchema.parse(data);
-      }
-      return data;
-    } else {
-      if (response.status === 401 && !_isRetry && allowRefresh) {
-        if (this.isRefreshing) {
-          return new Promise((resolve, reject) => {
-            this.failedQueue.push({ resolve, reject });
-          })
-            .then(() => {
-              return this.request<T>(endpoint, {
-                ...options,
-                _isRetry: true,
-              });
-            })
-            .catch((err) => {
-              return Promise.reject(err);
-            });
-        }
-
-        this.isRefreshing = true;
-
-        try {
-          // Attempt refresh
-          const refreshResponse = await requestTokenRefresh(this.baseUrl);
-
-          if (refreshResponse.ok) {
-            const refreshData = await refreshResponse.json();
-            const newAccessToken = refreshData.data?.accessToken;
-
-            if (!newAccessToken) {
-              throw new Error('Refresh token response missing access token');
-            }
-
-            useAuthStore.getState().updateAccessToken(newAccessToken);
-            this.processQueue(null, newAccessToken);
-
-            // Retry original request
-            return this.request<T>(endpoint, {
-              ...options,
-              _isRetry: true,
-            });
-          } else {
-            const refreshError = new ApiError(401, 'Unauthorized', {
-              error: { message: 'Session expired' },
-            });
-            this.processQueue(refreshError);
-            if (useAuthStore.getState().isAuthenticated) {
-              useAuthStore.getState().logout();
-              toast.error('Session expired');
-            }
-            throw refreshError;
-          }
-        } catch (error) {
-          const refreshError =
-            error instanceof ApiError
-              ? error
-              : new ApiError(401, 'Unauthorized', {
-                  error: { message: error instanceof Error ? error.message : 'Session expired' },
-                });
-          this.processQueue(refreshError);
-          if (useAuthStore.getState().isAuthenticated) {
-            useAuthStore.getState().logout();
-            toast.error(refreshError.message);
-          }
-          throw refreshError;
-        } finally {
-          this.isRefreshing = false;
-        }
-      }
-
-      const errorData = await response.json().catch(() => ({}));
-      throw new ApiError(response.status, response.statusText, errorData);
+      session.throwIfAborted();
+      return zodSchema ? zodSchema.parse(data) : data;
     }
+
+    if (
+      response.status === 401 &&
+      !isRetry &&
+      allowRefresh &&
+      !cookieChanging &&
+      useAuthStore.getState().isAuthenticated
+    ) {
+      if (token === useAuthStore.getState().accessToken) {
+        await this.refresh(session);
+      }
+      return this.send<T>(endpoint, options, session, cookieChanging, true);
+    }
+
+    const errorData = await response.json().catch(() => ({}));
+    session.throwIfAborted();
+    throw new ApiError(response.status, response.statusText, errorData);
   }
 }
 

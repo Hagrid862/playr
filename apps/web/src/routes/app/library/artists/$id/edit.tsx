@@ -2,7 +2,7 @@ import { EditArtistForm } from '@/components/artists/EditArtistForm';
 import { useUpdateLibraryArtist } from '@/hooks/api/library-artists/useUpdateLibraryArtist';
 import { useUploadLibraryArtistAvatar } from '@/hooks/api/library-artists/useUploadLibraryArtistAvatar';
 import { useUploadLibraryArtistBanner } from '@/hooks/api/library-artists/useUploadLibraryArtistBanner';
-import { useLibraryStore } from '@/stores/library.store';
+import { useLibraryArtist } from '@/hooks/api/library-artists/useLibraryArtist';
 import { UpdateLibraryArtistRequest } from '@repo/contracts';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 
@@ -13,7 +13,8 @@ export const Route = createFileRoute('/app/library/artists/$id/edit')({
 function EditArtistComponent() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
-  const artist = useLibraryStore((state) => state.privateArtists.find((a) => a.id === id));
+  const { data: artistResponse, isLoading: isLoadingArtist } = useLibraryArtist(id);
+  const artist = artistResponse?.data?.artist;
   const {
     mutateAsync: updateArtist,
     isPending: isUpdating,
@@ -28,7 +29,9 @@ function EditArtistComponent() {
   if (!artist) {
     return (
       <div className="flex flex-col items-center justify-center h-full">
-        <p className="text-muted-foreground">Artist not found</p>
+        <p className="text-muted-foreground">
+          {isLoadingArtist ? 'Loading artist…' : 'Artist not found'}
+        </p>
       </div>
     );
   }

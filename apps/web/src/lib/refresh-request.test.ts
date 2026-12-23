@@ -10,7 +10,7 @@ describe('requestTokenRefresh', () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true });
     vi.stubGlobal('fetch', fetchMock);
 
-    await requestTokenRefresh('http://api');
+    await requestTokenRefresh('http://api', new AbortController().signal);
 
     expect(fetchMock).toHaveBeenCalledWith('http://api/auth/refresh', {
       method: 'POST',
@@ -24,7 +24,7 @@ describe('requestTokenRefresh', () => {
     vi.stubGlobal('navigator', { locks: { request } });
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
 
-    await requestTokenRefresh('http://api');
+    await requestTokenRefresh('http://api', new AbortController().signal);
 
     expect(request).toHaveBeenCalledWith('playr-auth-refresh', expect.any(Function));
   });
