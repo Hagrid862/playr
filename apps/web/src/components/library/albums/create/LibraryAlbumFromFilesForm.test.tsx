@@ -11,6 +11,7 @@ import {
   GetLibraryArtistNameAvailabilityResponseSchema,
   GetLibraryGenresResponseSchema,
 } from '@repo/contracts';
+import { useBlocker } from '@tanstack/react-router';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
@@ -414,6 +415,38 @@ describe('LibraryAlbumFromFilesForm', () => {
       expect(toast.success).toHaveBeenCalledWith('Successfully created album');
       expect(navigateMock).toHaveBeenCalled();
     });
+  });
+
+  it('shows progress and asks before leaving while the album is still being created', async () => {
+    const user = userEvent.setup();
+    let failAlbum: (error: Error) => void = () => {};
+    createAlbumMock.mockReturnValue(new Promise((_, reject) => (failAlbum = reject)));
+    renderForm({ cancelTo: '/back' });
+    const asksBeforeUnload = () => {
+      const blocker = vi.mocked(useBlocker).mock.lastCall?.[0] as unknown as {
+        enableBeforeUnload: () => boolean;
+      };
+      return blocker.enableBeforeUnload();
+    };
+
+    const audioInput = document.querySelector('input[accept="audio/*"]') as HTMLInputElement;
+    await user.upload(audioInput, new File(['x'], 'song.mp3', { type: 'audio/mp3' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText(/album title/i)).toHaveValue('From Meta');
+    });
+    expect(asksBeforeUnload()).toBe(false);
+    await user.click(screen.getByRole('button', { name: /create album.*upload/i }));
+    await waitFor(() => expect(createAlbumMock).toHaveBeenCalled());
+
+    expect(screen.getByRole('list', { name: 'Import status' })).toHaveTextContent('1 file waiting');
+    expect(asksBeforeUnload()).toBe(true);
+    expect(bulkTracksMock).not.toHaveBeenCalled();
+
+    failAlbum(new Error('Album refused'));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(screen.queryByRole('list', { name: 'Import status' })).not.toBeInTheDocument();
+    expect(asksBeforeUnload()).toBe(false);
   });
 
   it('does not pull the user back to the album after they left during the upload', async () => {

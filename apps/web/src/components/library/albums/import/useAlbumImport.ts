@@ -122,6 +122,13 @@ export function useAlbumImport() {
 
   return {
     run,
+    /**
+     * For the work a caller does before it can `run` (creating the album and what it needs):
+     * shows the progress and asks before leaving. Call `abort` if that work fails.
+     */
+    begin: ({ tracks, cover }: Pick<AlbumImportRequest, 'tracks' | 'cover'>) =>
+      start({ hasCover: Boolean(cover), trackCount: tracks.length }),
+    abort: fail,
     report,
     status,
     redirectIfStillHere,

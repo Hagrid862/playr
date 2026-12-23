@@ -64,6 +64,8 @@ export function LibraryAlbumFromFilesForm({
   const { mutateAsync: createAlbum, isPending: isCreatingAlbum } = useCreateLibraryAlbum();
   const {
     run: runImport,
+    begin: beginImport,
+    abort: abortImport,
     report,
     status: importStatus,
     redirectIfStillHere,
@@ -297,6 +299,9 @@ export function LibraryAlbumFromFilesForm({
       setSubmitError(null);
       if (!isFormValid || !libraryId) return;
 
+      // What follows takes a while too, and the upload is lost if the page is left now
+      beginImport({ tracks, cover: coverFileForUpload });
+
       try {
         const resolvedAlbumArtistIds: string[] = [];
         for (const aid of formData.artistIds) {
@@ -361,6 +366,7 @@ export function LibraryAlbumFromFilesForm({
           pendingGenres,
         });
       } catch (error) {
+        abortImport();
         const message = getStorageQuotaErrorToastMessage(error, 'Failed to create album');
         setSubmitError(message);
         toast.error(message);
@@ -378,6 +384,8 @@ export function LibraryAlbumFromFilesForm({
       createLibraryArtist,
       createLibraryGenre,
       createAlbum,
+      beginImport,
+      abortImport,
       submitImport,
     ],
   );
