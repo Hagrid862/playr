@@ -82,6 +82,7 @@ export class LibraryTracksController {
         query.genreId,
         query.sortBy,
         query.sortOrder,
+        query.artistId,
       ),
     );
   }

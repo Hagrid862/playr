@@ -62,11 +62,11 @@ describe('GetLibraryArtistAlbumsHandler', () => {
         libraryId: mockLibrary.id,
         album: { artists: { some: { id: artistId } }, type: 'album' },
       },
-      {
-        album: {
-          releaseDate: 'desc',
-        },
-      },
+      [
+        { album: { releaseDate: { sort: 'desc', nulls: 'last' } } },
+        { album: { name: 'asc' } },
+        { id: 'asc' },
+      ],
       { include: expect.any(Object) },
     );
     expect(libraryAlbumRepository.count).toHaveBeenCalledWith({

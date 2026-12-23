@@ -1,14 +1,31 @@
-import type { GetLibraryAlbumsResponse } from '@repo/contracts';
-import { type InfiniteData, useInfiniteQuery } from '@tanstack/react-query';
+import type {
+  GetLibraryAlbumsResponse,
+  LibraryAlbumListSortBy,
+  LibraryListSortOrder,
+} from '@repo/contracts';
+import { keepPreviousData, type InfiniteData, useInfiniteQuery } from '@tanstack/react-query';
 import { getLibraryInfiniteNextPageParam } from '../getLibraryInfiniteNextPageParam';
 import { getLibraryAlbums } from './requests/getLibraryAlbums';
 
-type Params = { genreId?: string; limit?: number };
+type Params = {
+  genreId?: string;
+  artistId?: string;
+  limit?: number;
+  sortBy?: LibraryAlbumListSortBy;
+  sortOrder?: LibraryListSortOrder;
+};
 
-type AlbumsInfiniteKey = readonly ['library', 'albums', 'infinite', number, string];
+type AlbumsInfiniteKey = readonly ['library', 'albums', 'infinite', number, string, string, string];
 
-export const useLibraryAlbumsInfinite = ({ genreId, limit = 50 }: Params = {}) => {
+export const useLibraryAlbumsInfinite = ({
+  genreId,
+  artistId,
+  limit = 50,
+  sortBy,
+  sortOrder,
+}: Params = {}) => {
   const genreKey = genreId ?? 'all';
+  const sortKey = sortBy && sortOrder ? `${sortBy}:${sortOrder}` : 'default';
 
   return useInfiniteQuery<
     GetLibraryAlbumsResponse,
@@ -17,14 +34,19 @@ export const useLibraryAlbumsInfinite = ({ genreId, limit = 50 }: Params = {}) =
     AlbumsInfiniteKey,
     number
   >({
-    queryKey: ['library', 'albums', 'infinite', limit, genreKey],
+    queryKey: ['library', 'albums', 'infinite', limit, genreKey, artistId ?? 'all', sortKey],
     queryFn: ({ pageParam }) =>
       getLibraryAlbums({
         page: pageParam,
         limit,
-        ...(genreId ? { genreId } : {}),
+        genreId,
+        artistId,
+        sortBy,
+        sortOrder,
       }),
     initialPageParam: 1,
     getNextPageParam: getLibraryInfiniteNextPageParam,
+    /** The old list stays while a new sort or filter loads. */
+    placeholderData: keepPreviousData,
   });
 };

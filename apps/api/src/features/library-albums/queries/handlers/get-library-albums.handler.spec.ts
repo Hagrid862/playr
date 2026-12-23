@@ -56,17 +56,23 @@ describe('GetLibraryAlbumsHandler', () => {
     expect(result.limit).toBe(10);
 
     const baseWhere = { libraryId: mockLibraryId };
-    expect(libraryAlbumRepository.getPaginated).toHaveBeenCalledWith(1, 10, baseWhere, undefined, {
-      include: {
-        album: {
-          include: {
-            cover: true,
-            artists: { where: { deletedAt: null } },
-            genres: { include: { genre: true } },
+    expect(libraryAlbumRepository.getPaginated).toHaveBeenCalledWith(
+      1,
+      10,
+      baseWhere,
+      [{ album: { systemKind: 'asc' } }, { createdAt: 'asc' }, { id: 'asc' }],
+      {
+        include: {
+          album: {
+            include: {
+              cover: true,
+              artists: { where: { deletedAt: null } },
+              genres: { include: { genre: true } },
+            },
           },
         },
       },
-    });
+    );
     expect(libraryAlbumRepository.count).toHaveBeenCalledWith(baseWhere);
   });
 
@@ -93,7 +99,7 @@ describe('GetLibraryAlbumsHandler', () => {
       1,
       10,
       expectedWhere,
-      undefined,
+      [{ album: { systemKind: 'asc' } }, { createdAt: 'asc' }, { id: 'asc' }],
       {
         include: {
           album: {
@@ -108,6 +114,46 @@ describe('GetLibraryAlbumsHandler', () => {
     );
     expect(libraryAlbumRepository.count).toHaveBeenCalledWith(expectedWhere);
   });
+
+  it.each(['name', 'artist', 'year'] as const)(
+    'orders every matching id before cutting the page when sorting by %s',
+    async (sortBy) => {
+      const query = new GetLibraryAlbumsQuery(
+        mockUserId,
+        2,
+        10,
+        'genre-1',
+        { sortBy, sortOrder: 'desc' },
+        'artist-1',
+      );
+      libraryRepository.getByUserId.mockResolvedValue(mockLibrary);
+      libraryAlbumRepository.listIds.mockResolvedValue(['la-1', 'la-2']);
+      libraryAlbumRepository.getSortedPageIds.mockResolvedValue(['la-2']);
+      libraryAlbumRepository.findManyByIdsOrdered.mockResolvedValue(mockItems as any);
+      libraryAlbumRepository.count.mockResolvedValue(11);
+
+      await handler.execute(query);
+
+      expect(libraryAlbumRepository.listIds).toHaveBeenCalledWith({
+        libraryId: mockLibraryId,
+        album: {
+          genres: { some: { genreId: 'genre-1' } },
+          artists: { some: { id: 'artist-1', deletedAt: null } },
+        },
+      });
+      expect(libraryAlbumRepository.getSortedPageIds).toHaveBeenCalledWith({
+        ids: ['la-1', 'la-2'],
+        sortBy,
+        sortOrder: 'desc',
+        page: 2,
+        limit: 10,
+      });
+      expect(libraryAlbumRepository.findManyByIdsOrdered).toHaveBeenCalledWith(['la-2'], {
+        include: expect.any(Object),
+      });
+      expect(libraryAlbumRepository.getPaginated).not.toHaveBeenCalled();
+    },
+  );
 
   it('should throw PreconditionFailedException if user library not found', async () => {
     const query = new GetLibraryAlbumsQuery(mockUserId, 1, 10);

@@ -24,6 +24,7 @@ const { playTrack, album } = vi.hoisted(() => {
       id: 'album-1',
       name: 'Night Drive',
       type: 'album',
+      releaseDate: new Date('2019-01-01T00:00:00.000Z'),
       artists: [],
       genres: [],
       tracks: [track('bad', 1, 'failed'), track('good', 2, 'complete')],
@@ -94,5 +95,14 @@ describe('album page playback', () => {
     await user.click(screen.getByRole('button', { name }));
 
     expect(playTrack).toHaveBeenCalledWith({ id: 'good' }, [{ id: 'good' }]);
+  });
+
+  it('shows the year, the number of songs and the total length', async () => {
+    await renderPage();
+
+    const header = screen.getByTestId('detail-header');
+    expect(header).toHaveTextContent('2019');
+    expect(header).toHaveTextContent('2 songs');
+    expect(header).toHaveTextContent('3 min');
   });
 });

@@ -9,7 +9,7 @@ import { TrackAudioStatusIcon } from '@/components/library/TrackAudioStatusIcon'
 import { useCurrentTrack } from '@/hooks/useCurrentTrack';
 import { UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';
 import { cn } from '@/lib/utils';
-import { PencilIcon, PlayIcon, QueueIcon, TrashIcon } from '@phosphor-icons/react';
+import { DiscIcon, PencilIcon, PlayIcon, QueueIcon, TrashIcon } from '@phosphor-icons/react';
 import type { ZodArtist } from '@repo/contracts';
 import { formatDuration } from '@/lib/format-time';
 import { clickableFocusClass, clickableProps } from '@/lib/clickable-props';
@@ -35,6 +35,8 @@ interface SongCardProps {
   extraMenu?: React.ReactNode;
   /** Album / track artwork thumbnail (e.g. playlist rows). Omit on album pages. */
   artworkUrl?: string | null;
+  /** Keeps the thumbnail's place when there is no artwork, so titles stay aligned. */
+  artworkPlaceholder?: boolean;
 }
 
 export function SongCard({
@@ -55,6 +57,7 @@ export function SongCard({
   onPlayNext,
   extraMenu,
   artworkUrl,
+  artworkPlaceholder,
 }: SongCardProps) {
   const player = useCurrentTrack();
   const isActive = isActiveProp ?? player.currentTrackId === id;
@@ -115,6 +118,13 @@ export function SongCard({
             aria-hidden
             className="size-10 shrink-0 rounded-md object-cover bg-muted ring-1 ring-foreground/10"
           />
+        ) : artworkPlaceholder ? (
+          <div
+            aria-hidden
+            className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted ring-1 ring-foreground/10"
+          >
+            <DiscIcon className="size-5 text-muted-foreground" weight="duotone" />
+          </div>
         ) : null}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">

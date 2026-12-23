@@ -1,3 +1,5 @@
+import { NAME_COLLATION, sqlDirection } from '@/common/library-sort-sql';
+import type { LibraryListSortOrder } from '@repo/contracts';
 import { Injectable } from '@nestjs/common';
 import {
   LibraryTrack,
@@ -135,51 +137,55 @@ export class LibraryTrackRepository {
   }
 
   /**
-   * Paginated `library_tracks.id` values ordered by the lexicographically smallest
-   * linked artist name (MIN over implicit M2M `_TrackArtists`).
+   * Lists the ids of every matching record, to be ordered by `getSortedPageIds`.
+   * @param where Where clause constraints.
+   * @returns Ids of all matching records.
    */
-  async getIdsPaginatedByMinArtistName(params: {
-    libraryId: string;
-    albumId?: string;
-    genreId?: string;
+  async listIds(where?: LibraryTrackWhereInput): Promise<string[]> {
+    const rows = await this.prisma.client.libraryTrack.findMany({
+      where: { ...mergeLibraryTrackWhere(where ?? {}), deletedAt: null },
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
+  }
+
+  /**
+   * One page of `ids` in the requested order, for the sorts Prisma cannot express: by a collation
+   * or by the first name of the many-to-many artists. Ties keep each album together.
+   */
+  async getSortedPageIds(params: {
+    ids: string[];
+    sortBy: 'title' | 'artist' | 'album' | 'year';
+    sortOrder: LibraryListSortOrder;
     page: number;
     limit: number;
-    sortOrder: 'asc' | 'desc';
   }): Promise<string[]> {
-    const { libraryId, albumId, genreId, page, limit, sortOrder } = params;
-    const offset = (page - 1) * limit;
-    const orderDirection =
-      sortOrder === 'desc' ? Prisma.sql`DESC NULLS LAST` : Prisma.sql`ASC NULLS LAST`;
-    const albumClause =
-      albumId !== undefined && albumId !== ''
-        ? Prisma.sql`AND t."albumId" = ${albumId}`
-        : Prisma.sql``;
-    const genreClause =
-      genreId !== undefined && genreId !== ''
-        ? Prisma.sql`AND EXISTS (
-          SELECT 1 FROM track_genres tg
-          WHERE tg."trackId" = t.id AND tg."genreId" = ${genreId}
-        )`
-        : Prisma.sql``;
+    const { ids, sortBy, sortOrder, page, limit } = params;
+    if (ids.length === 0) return [];
+    const direction = sqlDirection(sortOrder);
+    const albumOrder = Prisma.sql`al.name ${NAME_COLLATION}, al.id, t."diskNumber", t."trackNumber", t.title ${NAME_COLLATION}, t.id`;
+    const orderBy = {
+      title: Prisma.sql`t.title ${NAME_COLLATION} ${direction}, t.id`,
+      artist: Prisma.sql`(
+          SELECT MIN(a.name ${NAME_COLLATION})
+          FROM "_TrackArtists" ta
+          INNER JOIN artists a ON a.id = ta."A"
+          WHERE ta."B" = t.id AND a."deletedAt" IS NULL
+        ) ${direction}, ${albumOrder}`,
+      album: Prisma.sql`(al."systemKind" = 'unknown_bucket'), al.name ${NAME_COLLATION} ${direction}, al.id, t."diskNumber", t."trackNumber", t.title ${NAME_COLLATION}, t.id`,
+      year: Prisma.sql`EXTRACT(YEAR FROM al."releaseDate") ${direction}, ${albumOrder}`,
+    }[sortBy];
 
     const rows = await this.prisma.client.$queryRaw<{ id: string }[]>`
       SELECT lt.id
       FROM library_tracks lt
       INNER JOIN tracks t ON t.id = lt."trackId"
-      WHERE lt."libraryId" = ${libraryId}
-        AND lt."deletedAt" IS NULL
-        AND t."deletedAt" IS NULL
-        ${albumClause}
-        ${genreClause}
-      ORDER BY (
-        SELECT MIN(a.name)
-        FROM "_TrackArtists" ta
-        INNER JOIN artists a ON a.id = ta."A"
-        WHERE ta."B" = t.id
-      ) ${orderDirection}, t.id ASC
-      LIMIT ${limit} OFFSET ${offset}
+      INNER JOIN albums al ON al.id = t."albumId"
+      WHERE lt.id = ANY(${ids})
+      ORDER BY ${orderBy}
+      LIMIT ${limit} OFFSET ${(page - 1) * limit}
     `;
-    return rows.map((r) => r.id);
+    return rows.map((row) => row.id);
   }
 
   async findManyByIdsOrdered<T extends Prisma.LibraryTrackInclude>(

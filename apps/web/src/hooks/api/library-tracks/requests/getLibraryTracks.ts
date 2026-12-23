@@ -12,11 +12,12 @@ export const getLibraryTracks = (
     limit?: number;
     albumId?: string;
     genreId?: string;
+    artistId?: string;
     sortBy?: LibraryTrackListSortBy;
     sortOrder?: LibraryTrackListSortOrder;
   } = {},
 ) => {
-  const { page = 1, limit = 20, albumId, genreId, sortBy, sortOrder } = params;
+  const { page = 1, limit = 20, albumId, genreId, artistId, sortBy, sortOrder } = params;
   const queryParams = new URLSearchParams({
     page: page.toString(),
     limit: limit.toString(),
@@ -28,6 +29,10 @@ export const getLibraryTracks = (
 
   if (genreId) {
     queryParams.append('genreId', genreId);
+  }
+
+  if (artistId) {
+    queryParams.append('artistId', artistId);
   }
 
   if (sortBy && sortOrder) {

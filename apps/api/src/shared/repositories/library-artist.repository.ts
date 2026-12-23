@@ -1,3 +1,5 @@
+import { NAME_COLLATION, sqlDirection } from '@/common/library-sort-sql';
+import type { LibraryListSortOrder } from '@repo/contracts';
 import { Injectable } from '@nestjs/common';
 import {
   LibraryArtist,
@@ -162,6 +164,63 @@ export class LibraryArtistRepository {
     });
     return count > 0;
   }
+  /**
+   * Lists the ids of every matching record, to be ordered by `getSortedPageIds`.
+   * @param where Where clause constraints.
+   * @returns Ids of all matching records.
+   */
+  async listIds(where?: LibraryArtistWhereInput): Promise<string[]> {
+    const { artist, ...rest } = where || {};
+    const rows = await this.prisma.client.libraryArtist.findMany({
+      where: {
+        ...rest,
+        deletedAt: null,
+        artist: {
+          ...((artist as object) || {}),
+          deletedAt: null,
+        },
+      },
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
+  }
+
+  /** One page of `ids` ordered by artist name; SQL because Prisma cannot set a collation. */
+  async getSortedPageIds(params: {
+    ids: string[];
+    sortOrder: LibraryListSortOrder;
+    page: number;
+    limit: number;
+  }): Promise<string[]> {
+    const { ids, sortOrder, page, limit } = params;
+    if (ids.length === 0) return [];
+
+    const rows = await this.prisma.client.$queryRaw<{ id: string }[]>`
+      SELECT la.id
+      FROM library_artists la
+      INNER JOIN artists a ON a.id = la."artistId"
+      WHERE la.id = ANY(${ids})
+      ORDER BY a.name ${NAME_COLLATION} ${sqlDirection(sortOrder)}, la.id
+      LIMIT ${limit} OFFSET ${(page - 1) * limit}
+    `;
+    return rows.map((row) => row.id);
+  }
+
+  async findManyByIdsOrdered<T extends Prisma.LibraryArtistInclude>(
+    ids: string[],
+    options: { include: T },
+  ): Promise<LibraryArtistGetPayload<{ include: T }>[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.prisma.client.libraryArtist.findMany({
+      where: { id: { in: ids } },
+      include: options.include,
+    });
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return ids
+      .map((id) => byId.get(id))
+      .filter((row): row is LibraryArtistGetPayload<{ include: T }> => row !== undefined);
+  }
+
   /**
    * Counts records that match the provided filters.
    * @param where Where clause constraints.

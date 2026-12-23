@@ -9,8 +9,10 @@ import {
 import { albumBuilder, artistBuilder } from '@repo/testing';
 import { customRender } from '@repo/testing/web';
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { InfiniteData } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useLibraryViewStore } from '@/stores/library-view.store';
 import { AlbumsListPage } from './AlbumsListPage';
 
 let observerCallback: IntersectionObserverCallback | null = null;
@@ -33,6 +35,14 @@ vi.mock('@/components/library/MediaCard', () => ({
     <div data-testid="media-card">
       <span>{title}</span>
       {subtitle ? <span data-testid="media-card-subtitle">{subtitle}</span> : null}
+    </div>
+  ),
+}));
+
+vi.mock('@/components/library/MediaRow', () => ({
+  MediaRow: ({ title, subtitle, meta }: { title: string; subtitle: string; meta?: string }) => (
+    <div data-testid="media-row">
+      {title} {subtitle} {meta}
     </div>
   ),
 }));
@@ -139,6 +149,9 @@ describe('AlbumsListPage', () => {
     vi.clearAllMocks();
     observerCallback = null;
     vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
+    sessionStorage.clear();
+    localStorage.clear();
+    useLibraryViewStore.setState({ albumsView: 'grid' });
   });
 
   it('renders albums from infinite query pages', () => {
@@ -230,7 +243,7 @@ describe('AlbumsListPage', () => {
     expect(screen.getByText('Page Two Album')).toBeInTheDocument();
   });
 
-  it('sorts unknown-bucket albums after regular albums', () => {
+  it('keeps the server order and names the unknown bucket', () => {
     const regularAlbum = zodAlbum({
       name: 'Regular Album',
       systemKind: AlbumSystemKind.none,
@@ -243,7 +256,7 @@ describe('AlbumsListPage', () => {
     });
 
     vi.mocked(useLibraryAlbumsInfinite).mockReturnValue(
-      buildInfiniteMock([unknownBucketAlbum, regularAlbum]),
+      buildInfiniteMock([regularAlbum, unknownBucketAlbum]),
     );
 
     customRender(<AlbumsListPage />);
@@ -323,5 +336,78 @@ describe('AlbumsListPage', () => {
 
     expect(screen.getByText('Paged Album')).toBeInTheDocument();
     expect(screen.getAllByRole('status').length).toBeGreaterThan(0);
+  });
+
+  it('asks for the newest albums until the URL says otherwise', () => {
+    vi.mocked(useLibraryAlbumsInfinite).mockReturnValue(buildInfiniteMock([zodAlbum()]));
+
+    customRender(<AlbumsListPage />);
+
+    expect(useLibraryAlbumsInfinite).toHaveBeenLastCalledWith({
+      limit: 50,
+      genreId: undefined,
+      artistId: undefined,
+      sortBy: 'addedAt',
+      sortOrder: 'desc',
+    });
+  });
+
+  it('sends the sort and filters from the URL to the server', () => {
+    vi.mocked(useLibraryAlbumsInfinite).mockReturnValue(buildInfiniteMock([zodAlbum()]));
+
+    customRender(
+      <AlbumsListPage search={{ sort: 'name', order: 'desc', genre: 'g-1', artist: 'a-1' }} />,
+    );
+
+    expect(useLibraryAlbumsInfinite).toHaveBeenLastCalledWith({
+      limit: 50,
+      genreId: 'g-1',
+      artistId: 'a-1',
+      sortBy: 'name',
+      sortOrder: 'desc',
+    });
+  });
+
+  it('writes a changed direction to the URL', async () => {
+    const onSearchChange = vi.fn();
+    vi.mocked(useLibraryAlbumsInfinite).mockReturnValue(buildInfiniteMock([zodAlbum()]));
+
+    customRender(<AlbumsListPage onSearchChange={onSearchChange} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Sort ascending' }));
+
+    expect(onSearchChange).toHaveBeenCalledWith({ sort: 'addedAt', order: 'asc' });
+  });
+
+  it('offers to clear filters that match nothing', async () => {
+    const onSearchChange = vi.fn();
+    vi.mocked(useLibraryAlbumsInfinite).mockReturnValue(buildInfiniteMock([]));
+
+    customRender(<AlbumsListPage search={{ genre: 'g-1' }} onSearchChange={onSearchChange} />);
+
+    expect(screen.getByText('No albums match these filters')).toBeInTheDocument();
+    expect(screen.queryByText(/Your library is empty/i)).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(onSearchChange).toHaveBeenLastCalledWith({});
+  });
+
+  it('switches to a list and remembers it on the device', async () => {
+    vi.mocked(useLibraryAlbumsInfinite).mockReturnValue(
+      buildInfiniteMock([
+        zodAlbum({
+          name: 'Bardzo długa nazwa albumu',
+          artists: [artistBuilder({ name: 'Łona i Webber' })],
+          releaseDate: new Date('2019-01-01T00:00:00.000Z'),
+        }),
+      ]),
+    );
+
+    customRender(<AlbumsListPage />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'List view' }));
+
+    expect(screen.queryByTestId('media-card')).not.toBeInTheDocument();
+    expect(screen.getByTestId('media-row')).toHaveTextContent('Bardzo długa nazwa albumu');
+    expect(screen.getByTestId('media-row')).toHaveTextContent('Łona i Webber');
+    expect(screen.getByTestId('media-row')).toHaveTextContent('2019');
+    expect(localStorage.getItem('library-view-storage')).toContain('"albumsView":"row"');
   });
 });

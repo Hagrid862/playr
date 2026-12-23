@@ -13,9 +13,13 @@ import { Spinner } from '@/components/ui/spinner';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useDeleteLibraryTrack } from '@/hooks/api/library-tracks/useDeleteLibraryTrack';
 import { useLibraryTracksInfinite } from '@/hooks/api/library-tracks/useLibraryTracksInfinite';
+import { useLibraryListSearch } from '@/hooks/useLibraryListSearch';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';
-import { sortLibraryTracksForDisplay } from '@/lib/library/sortLibraryTracks';
+import { defaultSortOrder, validateSongsSearch } from '@/lib/library/listSearch';
+import { ArtistFilter, GenreFilter } from '@/components/library/LibraryFilters';
+import { LibraryToolbar } from '@/components/library/LibraryToolbar';
+import { Button } from '@/components/ui/button';
 import { getTrackAudioState } from '@/lib/library/trackAudioState';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { cn } from '@/lib/utils';
@@ -39,13 +43,14 @@ import {
 } from '@phosphor-icons/react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { type VirtualItem, useVirtualizer } from '@tanstack/react-virtual';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { formatDuration } from '@/lib/format-time';
 import { ConfirmDialog } from '@/components/app/ConfirmDialog';
 
 export const Route = createFileRoute('/app/library/songs/')({
   component: LibrarySongsPage,
+  validateSearch: validateSongsSearch,
   staticData: {
     title: 'Songs',
     description: 'Library',
@@ -85,6 +90,8 @@ const MOBILE_SORT_OPTIONS: readonly { value: LibraryTrackListSortBy | 'default';
     { value: 'title', label: 'Title' },
     { value: 'artist', label: 'Artist' },
     { value: 'album', label: 'Album' },
+    { value: 'year', label: 'Year' },
+    { value: 'addedAt', label: 'Date added' },
     { value: 'trackNumber', label: 'Track number' },
     { value: 'duration', label: 'Time' },
   ];
@@ -374,7 +381,7 @@ function LibrarySongsVirtualList({
 
   const mobileScrollClass = cn(
     'min-h-0 flex-1 overflow-y-auto custom-scrollbar',
-    'max-h-[min(560px,calc(100dvh-12rem))]',
+    'max-h-[min(560px,calc(100dvh-15rem))]',
     scrollBottomPadClass,
   );
 
@@ -443,14 +450,14 @@ function LibrarySongsVirtualList({
                           {active ? <PlayingIndicator isPlaying={isPlaying} /> : null}
                           <span
                             className={cn(
-                              'line-clamp-2 font-semibold',
+                              'line-clamp-2 min-w-0 break-words font-semibold',
                               active ? 'text-primary' : 'text-foreground',
                             )}
                           >
                             {track.title}
                           </span>
                         </div>
-                        <div className="line-clamp-2 text-sm text-muted-foreground">
+                        <div className="line-clamp-1 break-all text-sm text-muted-foreground">
                           {track.artists && track.artists.length > 0 ? (
                             track.artists.map((artist, i) => (
                               <span key={artist.id} className="inline">
@@ -647,19 +654,33 @@ function LibrarySongsPage() {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const [trackToDelete, setTrackToDelete] = useState<{ id: string; title: string } | null>(null);
-  const [sortState, setSortState] = useState<LibrarySongsSortState>(null);
+  const search = Route.useSearch();
+  const navigateList = Route.useNavigate();
+  const [current, setSearch] = useLibraryListSearch({
+    list: 'songs',
+    search,
+    validate: validateSongsSearch,
+    onSearchChange: (next) => void navigateList({ search: next, replace: true }),
+  });
+  const sortState: LibrarySongsSortState = current.sort
+    ? { sortBy: current.sort, sortOrder: current.order ?? defaultSortOrder(current.sort) }
+    : null;
 
-  const handleSortColumn = useCallback((column: LibraryTrackListSortBy) => {
-    setSortState((prev) => {
-      if (!prev || prev.sortBy !== column) return { sortBy: column, sortOrder: 'asc' };
-      if (prev.sortOrder === 'asc') return { sortBy: column, sortOrder: 'desc' };
-      return null;
-    });
-  }, []);
+  const setSortState = (next: LibrarySongsSortState) =>
+    setSearch({ ...current, sort: next?.sortBy, order: next?.sortOrder });
+
+  const handleSortColumn = (column: LibraryTrackListSortBy) => {
+    if (sortState?.sortBy !== column) setSortState({ sortBy: column, sortOrder: 'asc' });
+    else if (sortState.sortOrder === 'asc') setSortState({ sortBy: column, sortOrder: 'desc' });
+    else setSortState(null);
+  };
 
   const tracksQuery = useLibraryTracksInfinite({
     limit: PAGE_SIZE,
-    ...(sortState ? { sortBy: sortState.sortBy, sortOrder: sortState.sortOrder } : {}),
+    // Without a choice the songs are grouped by album, over the whole library.
+    ...(sortState ?? { sortBy: 'album', sortOrder: 'asc' }),
+    genreId: current.genre,
+    artistId: current.artist,
   });
   const { playTrack, resume, addToQueue, playNext, currentTrack, isPlaying } = usePlayerStore();
   // Activating the paused current track continues it instead of starting from the beginning.
@@ -669,16 +690,11 @@ function LibrarySongsPage() {
   };
   const { mutateAsync: deleteTrack, isPending: isDeletingTrack } = useDeleteLibraryTrack();
 
-  const rawTracks = useMemo<ZodTrack[]>(() => {
+  const tracks = useMemo<ZodTrack[]>(() => {
     const pages = tracksQuery.data?.pages;
     if (!pages?.length) return [];
     return pages.flatMap((page) => page.data?.items ?? []);
   }, [tracksQuery.data?.pages]);
-
-  const tracks = useMemo(() => {
-    if (sortState) return rawTracks;
-    return sortLibraryTracksForDisplay(rawTracks);
-  }, [rawTracks, sortState]);
 
   const playbackTracks = useMemo(() => tracks.map(zodTrackToPlaybackTrack), [tracks]);
 
@@ -688,7 +704,8 @@ function LibrarySongsPage() {
     setLastKnownTotal(totalFromFirstPage);
   }
 
-  const hasNextPage = tracksQuery.hasNextPage;
+  // The previous sort's pages say nothing about what is left of the new one.
+  const hasNextPage = tracksQuery.hasNextPage && !tracksQuery.isPlaceholderData;
   const isInitialLoad = tracksQuery.isPending && tracksQuery.data === undefined;
   const isError = tracksQuery.isError;
 
@@ -737,9 +754,47 @@ function LibrarySongsPage() {
   const songsLoadedShellClass =
     'flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-hidden px-4 pt-4 pb-0 max-md:pb-[env(safe-area-inset-bottom,0px)]';
 
+  const isFiltered = Boolean(current.genre || current.artist);
+  /** A new list starts at its top. */
+  const listKey = [sortState?.sortBy, sortState?.sortOrder, current.genre, current.artist].join(
+    ':',
+  );
+
+  const toolbar = (
+    <LibraryToolbar
+      className="px-0"
+      filters={
+        <>
+          <GenreFilter
+            value={current.genre}
+            onChange={(genre) => setSearch({ ...current, genre })}
+          />
+          <ArtistFilter
+            value={current.artist}
+            onChange={(artist) => setSearch({ ...current, artist })}
+          />
+        </>
+      }
+    >
+      <SortControl
+        options={MOBILE_SORT_OPTIONS}
+        value={sortState?.sortBy ?? 'default'}
+        direction={sortState?.sortOrder ?? 'asc'}
+        directionDisabled={!sortState}
+        onValueChange={(value) =>
+          setSortState(
+            value === 'default' ? null : { sortBy: value, sortOrder: defaultSortOrder(value) },
+          )
+        }
+        onDirectionChange={(sortOrder) => sortState && setSortState({ ...sortState, sortOrder })}
+      />
+    </LibraryToolbar>
+  );
+
   if (isError) {
     return (
       <div className={paddedShellClass}>
+        {toolbar}
         <p className="text-sm text-destructive">Could not load songs. Try again later.</p>
       </div>
     );
@@ -750,6 +805,7 @@ function LibrarySongsPage() {
       return (
         <>
           <div className={paddedShellClass}>
+            {toolbar}
             <div className="flex min-h-[min(360px,52dvh)] flex-1 flex-col items-center justify-center gap-5 rounded-xl border border-border/30 bg-linear-to-b from-card/90 via-card/50 to-muted/15 px-6 py-16 shadow-sm ring-1 ring-foreground/4 dark:ring-foreground/6">
               <div className="flex size-18 items-center justify-center rounded-xl border border-border/35 bg-background/70 shadow-inner">
                 <DiscIcon className="size-10 text-muted-foreground/85" weight="duotone" />
@@ -768,6 +824,7 @@ function LibrarySongsPage() {
     return (
       <>
         <div className={songsLoadedShellClass}>
+          {toolbar}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
             <LibrarySongsDesktopInitialLoadShell
               sortState={sortState}
@@ -777,6 +834,23 @@ function LibrarySongsPage() {
         </div>
         {deleteTrackDialog}
       </>
+    );
+  }
+
+  if (tracks.length === 0 && isFiltered) {
+    return (
+      <div className={paddedShellClass}>
+        {toolbar}
+        <EmptyState icon={MusicNoteIcon} title="No songs match these filters">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setSearch({ ...current, genre: undefined, artist: undefined })}
+          >
+            Clear filters
+          </Button>
+        </EmptyState>
+      </div>
     );
   }
 
@@ -792,53 +866,15 @@ function LibrarySongsPage() {
     );
   }
 
-  if (isMobile) {
-    return (
-      <div className={songsLoadedShellClass}>
-        <SortControl
-          options={MOBILE_SORT_OPTIONS}
-          value={sortState?.sortBy ?? 'default'}
-          direction={sortState?.sortOrder ?? 'asc'}
-          directionDisabled={!sortState}
-          onValueChange={(value) =>
-            setSortState(value === 'default' ? null : { sortBy: value, sortOrder: 'asc' })
-          }
-          onDirectionChange={(sortOrder) =>
-            setSortState((prev) => (prev ? { ...prev, sortOrder } : prev))
-          }
-          triggerClassName="flex-1 w-full"
-        />
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <LibrarySongsVirtualList
-            key="mobile"
-            variant="mobile"
-            tracks={tracks}
-            playbackTracks={playbackTracks}
-            playTrack={playOrResume}
-            addToQueue={addToQueue}
-            playNext={playNext}
-            onEditTrack={handleEditTrack}
-            onRequestDeleteTrack={setTrackToDelete}
-            currentTrack={currentTrack}
-            isPlaying={isPlaying}
-            hasNextPage={hasNextPage}
-            isFetchingNextPage={tracksQuery.isFetchingNextPage}
-            fetchNextPage={tracksQuery.fetchNextPage}
-            sortState={sortState}
-            onSortColumn={handleSortColumn}
-          />
-        </div>
-        {deleteTrackDialog}
-      </div>
-    );
-  }
+  const variant = isMobile ? 'mobile' : 'desktop';
 
   return (
     <div className={songsLoadedShellClass}>
+      {toolbar}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <LibrarySongsVirtualList
-          key="desktop"
-          variant="desktop"
+          key={`${variant}:${listKey}`}
+          variant={variant}
           tracks={tracks}
           playbackTracks={playbackTracks}
           playTrack={playOrResume}

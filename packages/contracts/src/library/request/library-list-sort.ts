@@ -1,18 +1,34 @@
 import { z } from "zod";
 
-/** Optional sorting of the library's artist and album lists. Send both fields or neither. */
-export const libraryListSortShape = {
-  sortBy: z.enum(["addedAt"]).optional(),
-  sortOrder: z.enum(["asc", "desc"]).optional(),
-};
+export const LibraryListSortOrderSchema = z.enum(["asc", "desc"]);
 
-export type LibraryListSort = {
-  sortBy?: z.infer<typeof libraryListSortShape.sortBy>;
-  sortOrder?: z.infer<typeof libraryListSortShape.sortOrder>;
+/** Fields the library's album list can be sorted by. */
+export const LibraryAlbumListSortBySchema = z.enum([
+  "addedAt",
+  "name",
+  "artist",
+  "year",
+]);
+
+/** Fields the library's artist list can be sorted by. */
+export const LibraryArtistListSortBySchema = z.enum(["addedAt", "name"]);
+
+export type LibraryListSortOrder = z.infer<typeof LibraryListSortOrderSchema>;
+export type LibraryAlbumListSortBy = z.infer<
+  typeof LibraryAlbumListSortBySchema
+>;
+export type LibraryArtistListSortBy = z.infer<
+  typeof LibraryArtistListSortBySchema
+>;
+
+/** Optional sorting of a library list. Send both fields or neither. */
+export type LibraryListSort<SortBy extends string = LibraryAlbumListSortBy> = {
+  sortBy?: SortBy;
+  sortOrder?: LibraryListSortOrder;
 };
 
 export function requireWholeLibraryListSort(
-  data: LibraryListSort,
+  data: LibraryListSort<string>,
   ctx: z.RefinementCtx,
 ): void {
   if (!data.sortBy === !data.sortOrder) return;

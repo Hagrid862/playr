@@ -249,77 +249,47 @@ describe('LibraryTrackRepository', () => {
     });
   });
 
-  describe('getIdsPaginatedByMinArtistName', () => {
-    it('returns ordered ids for asc sort', async () => {
+  describe('getSortedPageIds', () => {
+    it('returns the ids in the order the database gives them', async () => {
       mockPrismaClient.$queryRaw.mockResolvedValue([{ id: 'lt-2' }, { id: 'lt-1' }]);
 
-      const result = await repository.getIdsPaginatedByMinArtistName({
-        libraryId: 'lib-1',
+      const result = await repository.getSortedPageIds({
+        ids: ['lt-1', 'lt-2'],
+        sortBy: 'artist',
+        sortOrder: 'asc',
         page: 1,
         limit: 10,
-        sortOrder: 'asc',
       });
 
       expect(result).toEqual(['lt-2', 'lt-1']);
       expect(mockPrismaClient.$queryRaw).toHaveBeenCalledTimes(1);
     });
 
-    it('uses page offset and desc sort direction', async () => {
-      mockPrismaClient.$queryRaw.mockResolvedValue([]);
-
-      await repository.getIdsPaginatedByMinArtistName({
-        libraryId: 'lib-1',
-        page: 3,
-        limit: 5,
+    it('does not query for an empty library', async () => {
+      const result = await repository.getSortedPageIds({
+        ids: [],
+        sortBy: 'title',
         sortOrder: 'desc',
-      });
-
-      expect(mockPrismaClient.$queryRaw).toHaveBeenCalledTimes(1);
-    });
-
-    it('adds album and genre filters when provided', async () => {
-      mockPrismaClient.$queryRaw.mockResolvedValue([{ id: 'lt-1' }]);
-
-      const result = await repository.getIdsPaginatedByMinArtistName({
-        libraryId: 'lib-1',
-        albumId: 'album-9',
-        genreId: 'genre-9',
         page: 1,
-        limit: 20,
-        sortOrder: 'asc',
+        limit: 10,
       });
+
+      expect(result).toEqual([]);
+      expect(mockPrismaClient.$queryRaw).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('listIds', () => {
+    it('leaves out deleted rows and tracks', async () => {
+      mockPrismaClient.libraryTrack.findMany.mockResolvedValue([{ id: 'lt-1' }]);
+
+      const result = await repository.listIds({ libraryId: 'lib-1' });
 
       expect(result).toEqual(['lt-1']);
-      expect(mockPrismaClient.$queryRaw).toHaveBeenCalledTimes(1);
-    });
-
-    it('skips album filter when albumId is empty string', async () => {
-      mockPrismaClient.$queryRaw.mockResolvedValue([]);
-
-      await repository.getIdsPaginatedByMinArtistName({
-        libraryId: 'lib-1',
-        albumId: '',
-        genreId: undefined,
-        page: 1,
-        limit: 10,
-        sortOrder: 'asc',
+      expect(mockPrismaClient.libraryTrack.findMany).toHaveBeenCalledWith({
+        where: { libraryId: 'lib-1', deletedAt: null, track: { deletedAt: null } },
+        select: { id: true },
       });
-
-      expect(mockPrismaClient.$queryRaw).toHaveBeenCalledTimes(1);
-    });
-
-    it('skips genre filter when genreId is empty string', async () => {
-      mockPrismaClient.$queryRaw.mockResolvedValue([]);
-
-      await repository.getIdsPaginatedByMinArtistName({
-        libraryId: 'lib-1',
-        genreId: '',
-        page: 1,
-        limit: 10,
-        sortOrder: 'asc',
-      });
-
-      expect(mockPrismaClient.$queryRaw).toHaveBeenCalledTimes(1);
     });
   });
 

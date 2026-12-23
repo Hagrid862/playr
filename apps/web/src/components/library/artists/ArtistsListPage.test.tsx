@@ -145,6 +145,7 @@ describe('ArtistsListPage', () => {
     vi.clearAllMocks();
     observerCallback = null;
     vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
+    sessionStorage.clear();
   });
 
   it('renders artists from infinite query pages', () => {
@@ -306,5 +307,34 @@ describe('ArtistsListPage', () => {
 
     expect(screen.getByText('Paged Artist')).toBeInTheDocument();
     expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
+  });
+
+  it('sorts by name over the whole library by default', () => {
+    vi.mocked(useLibraryArtistsInfinite).mockReturnValue(buildInfiniteMock([zodArtist()]));
+
+    customRender(<ArtistsListPage />);
+
+    expect(useLibraryArtistsInfinite).toHaveBeenLastCalledWith({
+      limit: 50,
+      genreId: undefined,
+      sortBy: 'name',
+      sortOrder: 'asc',
+    });
+  });
+
+  it('offers to clear a genre filter that matches nothing', async () => {
+    const onSearchChange = vi.fn();
+    vi.mocked(useLibraryArtistsInfinite).mockReturnValue(buildInfiniteMock([]));
+
+    customRender(
+      <ArtistsListPage
+        search={{ sort: 'addedAt', order: 'desc', genre: 'g-1' }}
+        onSearchChange={onSearchChange}
+      />,
+    );
+
+    expect(screen.getByText('No artists match these filters')).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(onSearchChange).toHaveBeenLastCalledWith({ sort: 'addedAt', order: 'desc' });
   });
 });

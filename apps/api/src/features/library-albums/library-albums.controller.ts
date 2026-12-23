@@ -73,10 +73,14 @@ export class AlbumsController {
   })
   getAlbums(@CurrentUser('id') userId: string, @Query() query: GetLibraryAlbumsRequestDto) {
     return this.queryBus.execute(
-      new GetLibraryAlbumsQuery(userId, query.page, query.limit, query.genreId, {
-        sortBy: query.sortBy,
-        sortOrder: query.sortOrder,
-      }),
+      new GetLibraryAlbumsQuery(
+        userId,
+        query.page,
+        query.limit,
+        query.genreId,
+        { sortBy: query.sortBy, sortOrder: query.sortOrder },
+        query.artistId,
+      ),
     );
   }
 
