@@ -75,7 +75,7 @@ function GenresLayout() {
               {isLoading ? (
                 <div className="flex flex-col gap-2 px-2">
                   {[...Array(8)].map((_, i) => (
-                    <Skeleton key={i} className="h-10 w-full rounded-lg bg-accent/50" />
+                    <Skeleton key={i} className="h-10 w-full rounded-lg" />
                   ))}
                 </div>
               ) : (

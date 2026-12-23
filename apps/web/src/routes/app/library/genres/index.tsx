@@ -1,7 +1,7 @@
-import { Spinner } from '@/components/ui/spinner';
 import { useLibraryGenres } from '@/hooks/api/library-genres/useLibraryGenres';
 import { createFileRoute } from '@tanstack/react-router';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { CardGridSkeleton } from '@/components/app/LoadingSkeletons';
 
 export const Route = createFileRoute('/app/library/genres/')({
   component: RouteComponent,
@@ -17,18 +17,13 @@ function RouteComponent() {
   const genres = genresResponse?.data?.items || [];
 
   if (isLoading) {
-    return (
-      <div className="flex h-[400px] flex-col items-center justify-center gap-4">
-        <Spinner className="size-8 text-primary" />
-        <p className="text-muted-foreground animate-pulse">Fetching your genres...</p>
-      </div>
-    );
+    return <CardGridSkeleton label="Fetching your genres..." />;
   }
 
   if (isError) {
     return (
-      <div className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl p-12 text-center backdrop-blur-sm">
-        <h3 className="mb-2 text-xl font-semibold text-destructive">Failed to load genres</h3>
+      <div className="flex min-h-[400px] flex-col items-center justify-center rounded-xl p-12 text-center backdrop-blur-sm">
+        <h3 className="heading-section mb-2 text-destructive">Failed to load genres</h3>
         <p className="text-muted-foreground">{error?.message || 'An unexpected error occurred.'}</p>
       </div>
     );
@@ -36,11 +31,11 @@ function RouteComponent() {
 
   if (genres.length === 0) {
     return (
-      <div className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl p-12 text-center backdrop-blur-sm">
-        <div className="mb-6 rounded-full bg-stone-800/50 p-6 ring-1 ring-white/5">
+      <div className="flex min-h-[400px] flex-col items-center justify-center rounded-xl p-12 text-center backdrop-blur-sm">
+        <div className="mb-6 rounded-full bg-muted/50 p-6 ring-1 ring-foreground/5">
           <MagnifyingGlassIcon className="size-12 text-muted-foreground" weight="duotone" />
         </div>
-        <h3 className="mb-2 text-xl font-semibold text-white">No genres found</h3>
+        <h3 className="heading-section mb-2 text-foreground">No genres found</h3>
         <p className="mb-8 max-w-sm text-muted-foreground leading-relaxed">
           Your library is empty. Add your first genre to get started.
         </p>

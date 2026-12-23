@@ -113,10 +113,10 @@ export function Slider({
       {/* Track Background */}
       <div
         className={cn(
-          'absolute w-full h-1 bg-white/10 rounded-full overflow-hidden transition-all duration-300 ease-in-out origin-center',
+          'absolute w-full h-1 bg-foreground/10 rounded-full overflow-hidden transition-all duration-300 ease-in-out origin-center',
           isDragging
-            ? 'scale-y-[2] bg-white/30'
-            : 'group-hover:scale-y-[1.5] group-hover:bg-white/25',
+            ? 'scale-y-[2] bg-foreground/30'
+            : 'group-hover:scale-y-[1.5] group-hover:bg-foreground/25',
         )}
       >
         {/* Track Fill */}
@@ -130,9 +130,10 @@ export function Slider({
       {showThumb && (
         <div
           className={cn(
-            'absolute size-3 bg-white rounded-full shadow-lg transition-transform duration-75 ease-out',
+            'absolute size-3 bg-foreground rounded-full shadow-lg transition-transform duration-75 ease-out',
             'scale-0 group-hover:scale-100',
-            isDragging && 'scale-100 shadow-[0_0_8px_rgba(255,255,255,0.4)]',
+            isDragging &&
+              'scale-100 shadow-[0_0_8px_color-mix(in_oklab,var(--foreground)_40%,transparent)]',
           )}
           style={{ left: `calc(${percentage}% - 6px)` }}
         />

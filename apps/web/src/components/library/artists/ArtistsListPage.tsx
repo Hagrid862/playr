@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import type { ZodArtist } from '@repo/contracts';
 import { UserIcon } from '@phosphor-icons/react';
 import { useMemo } from 'react';
+import { CardGridSkeleton } from '@/components/app/LoadingSkeletons';
 
 const LIST_PAGE_SIZE = 50;
 
@@ -30,20 +31,15 @@ export function ArtistsListPage() {
   });
 
   if (artistsQuery.isPending) {
-    return (
-      <div className="flex h-[400px] flex-col items-center justify-center gap-4">
-        <Spinner className="size-8 text-primary" />
-        <p className="text-muted-foreground animate-pulse">Fetching your artists...</p>
-      </div>
-    );
+    return <CardGridSkeleton label="Fetching your artists..." shape="circle" />;
   }
 
   if (artistsQuery.isError) {
     const errorMessage =
       artistsQuery.error instanceof Error ? artistsQuery.error.message : 'Could not load artists';
     return (
-      <div className="flex min-h-[400px] flex-col items-center justify-center gap-4 rounded-2xl p-12 text-center">
-        <h3 className="text-xl font-semibold text-white">Could not load artists</h3>
+      <div className="flex min-h-[400px] flex-col items-center justify-center gap-4 rounded-xl p-12 text-center">
+        <h3 className="heading-section text-foreground">Could not load artists</h3>
         <p className="max-w-md text-sm text-destructive">{errorMessage}</p>
         <Button type="button" variant="outline" onClick={() => void artistsQuery.refetch()}>
           Try again
@@ -54,11 +50,11 @@ export function ArtistsListPage() {
 
   if (artists.length === 0) {
     return (
-      <div className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl p-12 text-center backdrop-blur-sm">
-        <div className="mb-6 rounded-full bg-stone-800/50 p-6 ring-1 ring-white/5">
+      <div className="flex min-h-[400px] flex-col items-center justify-center rounded-xl p-12 text-center backdrop-blur-sm">
+        <div className="mb-6 rounded-full bg-muted/50 p-6 ring-1 ring-foreground/5">
           <UserIcon className="size-12 text-muted-foreground" weight="duotone" />
         </div>
-        <h3 className="mb-2 text-xl font-semibold text-white">No artists found</h3>
+        <h3 className="heading-section mb-2 text-foreground">No artists found</h3>
         <p className="mb-8 max-w-sm text-muted-foreground leading-relaxed">
           Your library is empty. Add your first artist to get started.
         </p>
@@ -78,7 +74,9 @@ export function ArtistsListPage() {
             coverUrl={artist.avatar?.url ?? undefined}
             link={`/app/library/artists/${artist.id}`}
             coverStyle="circle"
-            placeholderIcon={<UserIcon className="size-1/2 text-stone-400" weight="duotone" />}
+            placeholderIcon={
+              <UserIcon className="size-1/2 text-muted-foreground" weight="duotone" />
+            }
           />
         ))}
       </div>

@@ -46,7 +46,7 @@ function HistoryListRow({
         layout: HISTORY_LAYOUT_TRANSITION,
       }}
       style={{ transformOrigin: 'top center' }}
-      className="group flex items-center gap-3 p-2 rounded-md hover:bg-white/5 transition-colors cursor-pointer outline-none focus-visible:bg-white/5 focus-visible:ring-1 focus-visible:ring-white/20"
+      className="group flex items-center gap-3 p-2 rounded-md hover:bg-foreground/5 transition-colors cursor-pointer outline-none focus-visible:bg-foreground/5 focus-visible:ring-1 focus-visible:ring-foreground/20"
       onClick={() => onPlay(item.track)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -58,7 +58,7 @@ function HistoryListRow({
       tabIndex={0}
       aria-label={`Play ${item.track?.title || 'unknown track'} by ${item.track?.artists?.map((a) => (typeof a === 'string' ? a : a.name)).join(', ') || UNKNOWN_ARTIST_LABEL}`}
     >
-      <div className="relative h-10 w-10 shrink-0 rounded overflow-hidden bg-stone-800">
+      <div className="relative h-10 w-10 shrink-0 rounded-md overflow-hidden bg-muted">
         {item.track?.album?.cover?.url ? (
           <img
             src={item.track.album.cover.url}
@@ -67,23 +67,23 @@ function HistoryListRow({
           />
         ) : (
           <div className="h-full w-full flex items-center justify-center group-hover:opacity-40 transition-opacity">
-            <MusicNotesIcon className="text-white/20" size={16} />
+            <MusicNotesIcon className="text-foreground/20" size={16} />
           </div>
         )}
         <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-          <PlayIcon weight="fill" className="text-white" size={16} />
+          <PlayIcon weight="fill" className="text-foreground" size={16} />
         </div>
       </div>
       <div className="flex-1 min-w-0">
-        <div className="text-sm font-medium text-white/90 truncate group-hover:text-white">
+        <div className="text-sm font-medium text-foreground/90 truncate group-hover:text-foreground">
           {item.track?.title}
         </div>
-        <div className="text-xs text-white/50 truncate">
+        <div className="text-xs text-foreground/50 truncate">
           {item.track?.artists?.map((a) => (typeof a === 'string' ? a : a.name)).join(', ') ||
             UNKNOWN_ARTIST_LABEL}
         </div>
       </div>
-      <div className="text-xs text-white/30 tabular-nums" />
+      <div className="text-xs text-foreground/30 tabular-nums" />
     </motion.div>
   );
 }
@@ -167,18 +167,19 @@ export function History({ isVisible, onBack }: HistoryProps) {
           : 'opacity-0 scale-102 blur-xs pointer-events-none',
       )}
     >
-      <div className="flex items-center justify-between px-4 py-3 border-b border-white/5 shrink-0 h-16">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-foreground/5 shrink-0 h-16">
         <div className="flex items-center gap-2">
           <Button
+            aria-label="Back to queue"
             variant="ghost"
             size="icon"
-            className="text-white/50 hover:text-white -ml-2"
+            className="text-foreground/50 hover:text-foreground -ml-2"
             onClick={onBack}
             title="Back to Queue"
           >
             <ArrowLeftIcon size={20} />
           </Button>
-          <h2 className="text-lg font-semibold text-white">History</h2>
+          <h2 className="heading-section text-foreground">History</h2>
         </div>
         <div className="flex items-center gap-1.5">
           {historyItems.length > 0 && (
@@ -187,7 +188,7 @@ export function History({ isVisible, onBack }: HistoryProps) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-white/50 hover:text-rose-400 hover:bg-white/5 text-xs gap-1.5 px-2.5 h-8 font-medium transition-colors"
+                  className="text-foreground/50 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-foreground/5 text-xs gap-1.5 px-2.5 h-8 font-medium transition-colors"
                   disabled={isClearing}
                 >
                   <TrashIcon size={16} />
@@ -196,11 +197,11 @@ export function History({ isVisible, onBack }: HistoryProps) {
               </PopoverTrigger>
               <PopoverContent
                 align="end"
-                className="w-80 bg-stone-900 border border-white/10 text-white p-4 shadow-xl rounded-xl flex flex-col gap-3 z-[100]"
+                className="w-80 bg-surface border border-foreground/10 text-foreground p-4 shadow-xl rounded-xl flex flex-col gap-3 z-[100]"
               >
                 <div className="space-y-1">
-                  <h4 className="font-semibold text-sm text-stone-200">Clear History?</h4>
-                  <p className="text-xs text-stone-400 leading-relaxed">
+                  <h4 className="heading-group text-foreground">Clear History?</h4>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     This will permanently clear your listening history. This action is irreversible.
                   </p>
                 </div>
@@ -208,7 +209,7 @@ export function History({ isVisible, onBack }: HistoryProps) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-stone-400 hover:text-white hover:bg-white/5 text-xs px-3 h-8"
+                    className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 text-xs px-3 h-8"
                     onClick={() => setIsClearPopoverOpen(false)}
                     disabled={isClearing}
                   >
@@ -217,7 +218,7 @@ export function History({ isVisible, onBack }: HistoryProps) {
                   <Button
                     variant="destructive"
                     size="sm"
-                    className="bg-rose-600 hover:bg-rose-500 text-white text-xs px-3 h-8 font-medium transition-colors"
+                    className="bg-rose-600 hover:bg-rose-500 text-on-media text-xs px-3 h-8 font-medium transition-colors"
                     onClick={() => {
                       clearHistory();
                       setIsClearPopoverOpen(false);
@@ -233,7 +234,7 @@ export function History({ isVisible, onBack }: HistoryProps) {
           <Button
             variant="ghost"
             size="icon"
-            className="text-white/50 hover:text-white md:hidden"
+            className="text-foreground/50 hover:text-foreground md:hidden"
             onClick={toggleQueue}
             aria-label="Close"
           >
@@ -245,14 +246,16 @@ export function History({ isVisible, onBack }: HistoryProps) {
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {showInitialSkeleton ? (
           <div
-            className="text-sm text-white/30 italic text-center py-8"
+            className="text-sm text-foreground/30 italic text-center py-8"
             role="status"
             aria-label="Loading history"
           >
             Loading...
           </div>
         ) : historyItems.length === 0 ? (
-          <div className="text-sm text-white/30 italic text-center py-8">No listening history</div>
+          <div className="text-sm text-foreground/30 italic text-center py-8">
+            No listening history
+          </div>
         ) : (
           <div className="space-y-0.5">
             <AnimatePresence initial={false} mode="popLayout">
@@ -268,7 +271,7 @@ export function History({ isVisible, onBack }: HistoryProps) {
             {hasNextPage && <div ref={sentinelRef} className="h-4" />}
             {isFetchingNextPage && (
               <div
-                className="text-sm text-white/30 italic text-center py-2"
+                className="text-sm text-foreground/30 italic text-center py-2"
                 role="status"
                 aria-label="Loading next page"
               >

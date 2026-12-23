@@ -64,30 +64,30 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
     <div className="w-full h-full flex flex-col justify-center gap-1 px-3">
       <div className="flex items-center gap-2">
         {/* Track Cover */}
-        <div className="h-9 w-9 shrink-0 bg-stone-800 rounded-md flex items-center justify-center overflow-hidden border border-white/10 shadow-md">
+        <div className="h-9 w-9 shrink-0 bg-muted rounded-md flex items-center justify-center overflow-hidden border border-foreground/10 shadow-md">
           {coverUrl ? (
             <img src={coverUrl} alt="" className="size-full object-cover" role="presentation" />
           ) : (
-            <MusicNotesIcon size={16} className="text-stone-500" />
+            <MusicNotesIcon size={16} className="text-muted-foreground/85" />
           )}
         </div>
 
         {/* Track Info */}
         <div className="flex-1 min-w-0">
-          <div className="text-white font-semibold text-[13px] leading-tight truncate">
+          <div className="text-foreground font-semibold text-[13px] leading-tight truncate">
             {trackTitle}
           </div>
-          <div className="text-white/50 text-[11px] tabular-nums font-medium leading-tight truncate">
+          <div className="text-foreground/50 text-[11px] tabular-nums font-medium leading-tight truncate">
             {compact ? (
               <>
                 {currentTrack?.artists?.join(', ')}
-                <span className="mx-1 text-white/30">•</span>
-                {formatTime(currentTime)} <span className="text-white/30">/</span>{' '}
+                <span className="mx-1 text-foreground/30">•</span>
+                {formatTime(currentTime)} <span className="text-foreground/30">/</span>{' '}
                 {formatTimeLeft(currentTime, duration)}
               </>
             ) : (
               <>
-                {formatTime(currentTime)} <span className="text-white/30">/</span>{' '}
+                {formatTime(currentTime)} <span className="text-foreground/30">/</span>{' '}
                 {formatTimeLeft(currentTime, duration)}
               </>
             )}
@@ -102,7 +102,9 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
               aria-label="Toggle Shuffle"
               className={cn(
                 'active:scale-95 shrink-0 h-7 w-7 rounded-full bg-transparent',
-                isShuffled ? 'text-emerald-400' : 'text-white/40 hover:text-white',
+                isShuffled
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-foreground/40 hover:text-foreground',
               )}
               onClick={(e) => {
                 e.stopPropagation();
@@ -116,7 +118,9 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
               aria-label={repeatMode === 'one' ? 'Repeat Once' : 'Toggle Repeat'}
               className={cn(
                 'active:scale-95 shrink-0 h-7 w-7 rounded-full bg-transparent',
-                isRepeatEnabled ? 'text-emerald-400' : 'text-white/40 hover:text-white',
+                isRepeatEnabled
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-foreground/40 hover:text-foreground',
               )}
               onClick={(e) => {
                 e.stopPropagation();
@@ -137,8 +141,8 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
           className={cn(
             'active:scale-95 shrink-0 h-8 w-8 rounded-full',
             isFavorited
-              ? 'text-emerald-400 hover:text-emerald-300'
-              : 'text-white/40 hover:text-white',
+              ? 'text-emerald-700 dark:text-emerald-400 hover:text-emerald-300'
+              : 'text-foreground/40 hover:text-foreground',
           )}
           onClick={(e) => {
             e.stopPropagation();
@@ -153,7 +157,7 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
           <Button
             size="icon"
             aria-label="Previous Track"
-            className="active:scale-95 shrink-0 h-7 w-7 rounded-full text-white/60 hover:text-white bg-transparent"
+            className="active:scale-95 shrink-0 h-7 w-7 rounded-full text-foreground/60 hover:text-foreground bg-transparent"
             onClick={(e) => {
               e.stopPropagation();
               previousTrack();
@@ -168,7 +172,7 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
           size="icon"
           variant="ghost"
           aria-label={isPlaying ? 'Pause' : 'Play'}
-          className="active:scale-95 shrink-0 h-8 w-8 rounded-full text-white hover:bg-white/10"
+          className="active:scale-95 shrink-0 h-8 w-8 rounded-full text-foreground hover:bg-foreground/10"
           onClick={(e) => {
             e.stopPropagation();
             togglePlay();
@@ -185,7 +189,7 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
           <Button
             size="icon"
             aria-label="Next Track"
-            className="active:scale-95 shrink-0 h-7 w-7 rounded-full text-white/60 hover:text-white bg-transparent"
+            className="active:scale-95 shrink-0 h-7 w-7 rounded-full text-foreground/60 hover:text-foreground bg-transparent"
             onClick={(e) => {
               e.stopPropagation();
               nextTrack();

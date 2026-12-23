@@ -354,7 +354,7 @@ export function EditAlbumForm({
             <aside className="flex w-full shrink-0 flex-col overflow-visible lg:max-h-full lg:min-h-0 lg:w-[min(100%,24rem)] lg:overscroll-contain lg:px-3 xl:w-[min(100%,28rem)] 2xl:w-[30rem]">
               <div className="flex flex-col gap-6 overflow-visible lg:max-h-full lg:min-h-0 lg:flex-1">
                 <div className="flex shrink-0 flex-col gap-6">
-                  <h3 className="text-sm font-medium">Album details</h3>
+                  <h3 className="heading-group">Album details</h3>
                   <EditAlbumHero
                     form={form}
                     currentCoverUrl={currentCoverUrl}

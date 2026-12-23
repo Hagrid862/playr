@@ -1,5 +1,4 @@
 import { AddToPlaylistSubmenu } from '@/components/playlists/AddToPlaylistSubmenu';
-import { Button } from '@/components/ui/button';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -7,14 +6,6 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useDeleteLibraryTrack } from '@/hooks/api/library-tracks/useDeleteLibraryTrack';
@@ -46,6 +37,8 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { type VirtualItem, useVirtualizer } from '@tanstack/react-virtual';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { formatDuration } from '@/lib/format-time';
+import { ConfirmDialog } from '@/components/app/ConfirmDialog';
 
 export const Route = createFileRoute('/app/library/songs/')({
   component: LibrarySongsPage,
@@ -76,17 +69,11 @@ const songsTableHeaderRowClass =
 
 /** Inset wash for the playing row; hover/active repeat the same shadow so hover does not apply the default row hover wash. */
 const songsTablePlaybackRowShadowClass =
-  'shadow-[inset_0_0_0_100vmax_rgb(255_255_255/0.06)] hover:shadow-[inset_0_0_0_100vmax_rgb(255_255_255/0.06)] active:shadow-[inset_0_0_0_100vmax_rgb(255_255_255/0.06)]';
+  'shadow-[inset_0_0_0_100vmax_color-mix(in_oklab,var(--foreground)_6%,transparent)] hover:shadow-[inset_0_0_0_100vmax_color-mix(in_oklab,var(--foreground)_6%,transparent)] active:shadow-[inset_0_0_0_100vmax_color-mix(in_oklab,var(--foreground)_6%,transparent)]';
 
 /** The same inset geometry at rest (alpha 0) so hover/active can interpolate; `shadow-none`→inset does not animate. */
 const songsTableDataRowClass =
-  'relative z-0 overflow-hidden rounded-xl border-b-0 bg-transparent shadow-[inset_0_0_0_100vmax_rgb(41_37_36/0)] transition-shadow duration-300 ease-out hover:z-10 [&>td]:border-0 [&>td]:bg-transparent';
-
-function formatDuration(seconds: number) {
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
-  return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
-}
+  'relative z-0 overflow-hidden rounded-xl border-b-0 bg-transparent shadow-[inset_0_0_0_100vmax_color-mix(in_oklab,var(--foreground)_0%,transparent)] transition-shadow duration-300 ease-out hover:z-10 [&>td]:border-0 [&>td]:bg-transparent';
 
 function getTrackPlayability(track: ZodTrack) {
   const { isProcessing, isFailed } = getTrackAudioState(track);
@@ -287,7 +274,7 @@ function LibrarySongsDesktopInitialLoadShell({
                       className="absolute inset-0 scale-150 rounded-full bg-primary/10 blur-2xl motion-safe:animate-pulse"
                       aria-hidden
                     />
-                    <div className="relative flex size-16 items-center justify-center rounded-2xl border border-primary/25 bg-linear-to-b from-card to-muted/40 shadow-md ring-1 ring-white/5">
+                    <div className="relative flex size-16 items-center justify-center rounded-xl border border-primary/25 bg-linear-to-b from-card to-muted/40 shadow-md ring-1 ring-foreground/5">
                       <DiscIcon className="size-9 text-primary/75" weight="duotone" />
                     </div>
                   </div>
@@ -414,16 +401,16 @@ function LibrarySongsVirtualList({
                         'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors',
                         isDisabled
                           ? 'cursor-not-allowed opacity-60'
-                          : 'cursor-pointer hover:bg-stone-900/40 active:scale-[0.99]',
-                        active ? 'bg-white/10' : '',
+                          : 'cursor-pointer hover:bg-surface/40 active:scale-[0.99]',
+                        active ? 'bg-foreground/10' : '',
                       )}
                     >
-                      <div className="relative size-14 shrink-0 overflow-hidden rounded-md ring-1 ring-white/10">
+                      <div className="relative size-14 shrink-0 overflow-hidden rounded-md ring-1 ring-foreground/10">
                         {coverUrl ? (
                           <img src={coverUrl} alt="" className="size-full object-cover" />
                         ) : (
-                          <div className="flex size-full items-center justify-center bg-stone-800">
-                            <DiscIcon className="size-7 text-stone-400" weight="duotone" />
+                          <div className="flex size-full items-center justify-center bg-muted">
+                            <DiscIcon className="size-7 text-muted-foreground" weight="duotone" />
                           </div>
                         )}
                       </div>
@@ -524,7 +511,7 @@ function LibrarySongsVirtualList({
                         active && songsTablePlaybackRowShadowClass,
                         !isDisabled &&
                           !active &&
-                          'hover:shadow-[inset_0_0_0_100vmax_rgb(41_37_36/0.25)] active:shadow-[inset_0_0_0_100vmax_rgb(41_37_36/0.35)]',
+                          'hover:shadow-[inset_0_0_0_100vmax_color-mix(in_oklab,var(--foreground)_4%,transparent)] active:shadow-[inset_0_0_0_100vmax_color-mix(in_oklab,var(--foreground)_7%,transparent)]',
                         isDisabled && 'cursor-not-allowed opacity-60',
                       )}
                       aria-disabled={isDisabled}
@@ -534,12 +521,12 @@ function LibrarySongsVirtualList({
                       }}
                     >
                       <TableCell className="px-3 py-2 align-middle">
-                        <div className="relative mx-auto size-10 shrink-0 overflow-hidden rounded ring-1 ring-white/10">
+                        <div className="relative mx-auto size-10 shrink-0 overflow-hidden rounded-md ring-1 ring-foreground/10">
                           {coverUrl ? (
                             <img src={coverUrl} alt="" className="size-full object-cover" />
                           ) : (
-                            <div className="flex size-full items-center justify-center bg-stone-800">
-                              <DiscIcon className="size-5 text-stone-400" weight="duotone" />
+                            <div className="flex size-full items-center justify-center bg-muted">
+                              <DiscIcon className="size-5 text-muted-foreground" weight="duotone" />
                             </div>
                           )}
                         </div>
@@ -693,30 +680,22 @@ function LibrarySongsPage() {
   };
 
   const deleteTrackDialog = (
-    <Dialog open={!!trackToDelete} onOpenChange={(open) => !open && setTrackToDelete(null)}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Delete Track</DialogTitle>
-          <DialogDescription>
-            Are you sure you want to delete{' '}
-            <span className="font-semibold text-foreground">{trackToDelete?.title}</span>? This
-            action cannot be undone.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => setTrackToDelete(null)}
-            disabled={isDeletingTrack}
-          >
-            Cancel
-          </Button>
-          <Button variant="destructive" onClick={handleDeleteTrack} disabled={isDeletingTrack}>
-            {isDeletingTrack ? 'Deleting...' : 'Delete Track'}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDialog
+      open={!!trackToDelete}
+      onOpenChange={(open) => !open && setTrackToDelete(null)}
+      title="Delete Track"
+      description={
+        <>
+          Are you sure you want to delete{' '}
+          <span className="font-semibold text-foreground">{trackToDelete?.title}</span>? This action
+          cannot be undone.
+        </>
+      }
+      confirmLabel="Delete Track"
+      pendingLabel="Deleting..."
+      isPending={isDeletingTrack}
+      onConfirm={handleDeleteTrack}
+    />
   );
 
   const paddedShellClass =
@@ -739,8 +718,8 @@ function LibrarySongsPage() {
       return (
         <>
           <div className={paddedShellClass}>
-            <div className="flex min-h-[min(360px,52dvh)] flex-1 flex-col items-center justify-center gap-5 rounded-2xl border border-border/30 bg-linear-to-b from-card/90 via-card/50 to-muted/15 px-6 py-16 shadow-sm ring-1 ring-white/4 dark:ring-white/6">
-              <div className="flex size-18 items-center justify-center rounded-2xl border border-border/35 bg-background/70 shadow-inner">
+            <div className="flex min-h-[min(360px,52dvh)] flex-1 flex-col items-center justify-center gap-5 rounded-xl border border-border/30 bg-linear-to-b from-card/90 via-card/50 to-muted/15 px-6 py-16 shadow-sm ring-1 ring-foreground/4 dark:ring-foreground/6">
+              <div className="flex size-18 items-center justify-center rounded-xl border border-border/35 bg-background/70 shadow-inner">
                 <DiscIcon className="size-10 text-muted-foreground/85" weight="duotone" />
               </div>
               <Spinner className="size-8 text-primary" aria-label="Loading songs" />
@@ -772,7 +751,7 @@ function LibrarySongsPage() {
   if (tracks.length === 0) {
     return (
       <div className={paddedShellClass}>
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/40 bg-stone-900/10 py-16">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/40 bg-surface/10 py-16">
           <p className="text-sm font-medium text-muted-foreground">No songs in your library.</p>
         </div>
       </div>

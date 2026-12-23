@@ -1,8 +1,8 @@
 import { PlaylistLibraryCard } from '@/components/playlists/PlaylistLibraryCard';
-import { Spinner } from '@/components/ui/spinner';
 import { useLibraryPlaylists } from '@/hooks/api/library-playlists/useLibraryPlaylists';
 import { PlaylistIcon } from '@phosphor-icons/react';
 import { createFileRoute } from '@tanstack/react-router';
+import { CardGridSkeleton } from '@/components/app/LoadingSkeletons';
 
 export const Route = createFileRoute('/app/playlists/')({
   component: RouteComponent,
@@ -15,10 +15,7 @@ function RouteComponent() {
   if (isLoading) {
     return (
       <div className="flex flex-col gap-8">
-        <div className="flex h-[400px] flex-col items-center justify-center gap-4">
-          <Spinner className="size-8 text-primary" />
-          <p className="text-muted-foreground animate-pulse">Loading playlists…</p>
-        </div>
+        <CardGridSkeleton label="Loading playlists…" />
       </div>
     );
   }
@@ -26,11 +23,11 @@ function RouteComponent() {
   if (items.length === 0) {
     return (
       <div className="flex flex-col gap-8">
-        <div className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl p-12 text-center backdrop-blur-sm">
-          <div className="mb-6 rounded-full bg-stone-800/50 p-6 ring-1 ring-white/5">
+        <div className="flex min-h-[400px] flex-col items-center justify-center rounded-xl p-12 text-center backdrop-blur-sm">
+          <div className="mb-6 rounded-full bg-muted/50 p-6 ring-1 ring-foreground/5">
             <PlaylistIcon className="size-12 text-muted-foreground" weight="duotone" />
           </div>
-          <h3 className="mb-2 text-xl font-semibold text-white">No playlists yet</h3>
+          <h3 className="heading-section mb-2 text-foreground">No playlists yet</h3>
           <p className="mb-2 max-w-sm text-muted-foreground leading-relaxed">
             Create a playlist from the button above, or favorite songs from the player.
           </p>

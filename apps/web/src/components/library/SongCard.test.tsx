@@ -164,7 +164,7 @@ describe('SongCard', () => {
       expect(trackNum).toHaveClass('hidden');
 
       const container = screen.getByText('Test Song').closest('.group');
-      expect(container).toHaveClass('bg-white/10');
+      expect(container).toHaveClass('bg-foreground/10');
     });
 
     it('renders music bars when isActive and isPlaying', () => {

@@ -56,7 +56,7 @@ export function Queue() {
   };
 
   return (
-    <div className="flex flex-col h-full bg-stone-900 border-l border-white/5 w-full relative overflow-hidden">
+    <div className="flex flex-col h-full bg-surface border-l border-foreground/5 w-full relative overflow-hidden">
       <div
         className={cn(
           'absolute inset-0 flex flex-col transition-all duration-300 ease-out',

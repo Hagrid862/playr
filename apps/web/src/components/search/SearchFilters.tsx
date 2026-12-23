@@ -35,12 +35,12 @@ export function SearchFilters({
   return (
     <div
       data-testid="search-filters"
-      className="p-6 bg-stone-900/50 border border-white/10 rounded-xl grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 animate-in slide-in-from-top-2 duration-200 w-min-xl"
+      className="p-6 bg-surface/50 border border-foreground/10 rounded-xl grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 animate-in slide-in-from-top-2 duration-200 w-min-xl"
     >
       {/* General Filter */}
       {isSectionVisible('general') && (
         <div className="flex flex-col gap-3" data-testid="filter-section-general">
-          <span className="text-xs font-semibold uppercase text-muted-foreground">General</span>
+          <span className="text-xs font-semibold text-muted-foreground">General</span>
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
               <Checkbox
@@ -77,7 +77,10 @@ export function SearchFilters({
                   })
                 }
               />
-              <Label htmlFor="verified-only" className="cursor-pointer hover:text-white text-sm">
+              <Label
+                htmlFor="verified-only"
+                className="cursor-pointer hover:text-foreground text-sm"
+              >
                 Verified Only
               </Label>
             </div>
@@ -102,7 +105,7 @@ export function SearchFilters({
                   })
                 }
               />
-              <Label htmlFor="no-explicit" className="cursor-pointer hover:text-white text-sm">
+              <Label htmlFor="no-explicit" className="cursor-pointer hover:text-foreground text-sm">
                 No Explicit Content
               </Label>
             </div>
@@ -114,9 +117,7 @@ export function SearchFilters({
       {isSectionVisible('track') &&
         (!search.filters?.categories || search.filters.categories.includes('track')) && (
           <div className="flex flex-col gap-3" data-testid="filter-section-track">
-            <span className="text-xs font-semibold uppercase text-muted-foreground">
-              Track Filters
-            </span>
+            <span className="text-xs font-semibold text-muted-foreground">Track Filters</span>
             <div className="space-y-2">
               <div className="text-xs text-muted-foreground flex justify-between">
                 <span>Duration (s)</span>
@@ -158,9 +159,7 @@ export function SearchFilters({
       {isSectionVisible('album') &&
         (!search.filters?.categories || search.filters.categories.includes('album')) && (
           <div className="flex flex-col gap-3" data-testid="filter-section-album">
-            <span className="text-xs font-semibold uppercase text-muted-foreground">
-              Album Type
-            </span>
+            <span className="text-xs font-semibold text-muted-foreground">Album Type</span>
             <Select
               data-testid="filter-select-album-type"
               value={search.filters?.album?.type || 'none'}
@@ -180,7 +179,7 @@ export function SearchFilters({
                 })
               }
             >
-              <SelectTrigger className="w-full bg-stone-900 border-white/10">
+              <SelectTrigger className="w-full bg-surface border-foreground/10">
                 <SelectValue placeholder="All types" />
               </SelectTrigger>
               <SelectContent>

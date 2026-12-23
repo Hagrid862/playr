@@ -43,7 +43,7 @@ function RouteComponent() {
             <Link
               key={item.title}
               to={item.to}
-              className="flex flex-col items-center justify-center aspect-square rounded-lg bg-stone-900/40 border border-stone-800/60 hover:bg-stone-800/40 hover:border-stone-700 transition-all duration-300 group gap-8 text-center p-8 shadow-2xl hover:shadow-primary/5 hover:-translate-y-2"
+              className="flex flex-col items-center justify-center aspect-square rounded-lg bg-surface/40 border border-border/60 hover:bg-muted/40 hover:border-foreground/20 transition-all duration-300 group gap-8 text-center p-8 shadow-2xl hover:shadow-primary/5 hover:-translate-y-2"
             >
               <div
                 className={`p-8 rounded-lg ${item.color} group-hover:scale-110 transition-transform duration-300 shadow-inner`}
@@ -51,10 +51,10 @@ function RouteComponent() {
                 <item.icon size={80} weight="duotone" />
               </div>
               <div className="flex flex-col gap-3">
-                <span className="text-3xl font-bold text-stone-100 group-hover:text-white transition-colors">
+                <span className="text-3xl font-bold text-foreground group-hover:text-foreground transition-colors">
                   {item.title}
                 </span>
-                <span className="text-stone-400 text-base max-w-[240px] leading-relaxed">
+                <span className="text-muted-foreground text-base max-w-[240px] leading-relaxed">
                   {item.description}
                 </span>
               </div>

@@ -1,0 +1,20 @@
+import { format, isValid } from 'date-fns';
+
+/** Playback position or track length as `m:ss`. */
+export function formatDuration(seconds: number): string {
+  const total = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
+  return `${Math.floor(total / 60)}:${(total % 60).toString().padStart(2, '0')}`;
+}
+
+/** Remaining time as `-m:ss`, or a placeholder while the length is unknown. */
+export function formatTimeLeft(time: number, total: number): string {
+  if (!Number.isFinite(time) || !Number.isFinite(total) || total <= 0) return '--:--';
+  return `-${formatDuration(total - time)}`;
+}
+
+/** The single user-facing date format, e.g. `Mar 5, 2026`. Returns null for missing or bad input. */
+export function formatDate(value: Date | string | null | undefined): string | null {
+  if (value == null) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return isValid(date) ? format(date, 'MMM d, yyyy') : null;
+}

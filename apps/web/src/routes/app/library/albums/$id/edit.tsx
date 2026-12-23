@@ -147,7 +147,7 @@ function EditAlbumComponent() {
       <div className="-mx-4 flex max-lg:h-full min-h-0 w-[calc(100%+2rem)] min-w-0 flex-col gap-6 overflow-y-auto px-4 pb-6 md:pb-8 lg:h-[calc(100dvh-15rem)] lg:max-h-[calc(100dvh-15rem)] lg:min-h-[calc(100dvh-15rem)] lg:px-6 xl:px-8">
         <div className="mx-auto flex w-full min-w-0 max-w-[1920px] flex-col gap-6 animate-pulse">
           <div className="h-10 rounded-lg bg-muted/40" />
-          <div className="h-48 rounded-2xl bg-muted/30 md:h-40" />
+          <div className="h-48 rounded-xl bg-muted/30 md:h-40" />
           <div className="h-32 rounded-xl bg-muted/30" />
         </div>
       </div>

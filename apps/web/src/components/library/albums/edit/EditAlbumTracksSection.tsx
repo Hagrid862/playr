@@ -351,7 +351,7 @@ export function EditAlbumTracksSection({
       ) : null}
 
       <div className="space-y-2">
-        <h3 className="text-sm font-medium">Audio files</h3>
+        <h3 className="heading-group">Audio files</h3>
         <p className="text-xs text-muted-foreground">
           New files are uploaded when you click Save changes at the bottom.
         </p>
@@ -374,7 +374,7 @@ export function EditAlbumTracksSection({
           <Separator />
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-medium">New tracks ({stagedTracks.length})</h3>
+              <h3 className="heading-group">New tracks ({stagedTracks.length})</h3>
               <Button type="button" variant="ghost" size="sm" onClick={clearStagedTracks}>
                 Clear staged
               </Button>
@@ -431,7 +431,7 @@ export function EditAlbumTracksSection({
       <Separator />
 
       <div className="flex flex-col gap-4">
-        <h3 className="text-sm font-medium">Album tracks ({sortedExistingActive.length})</h3>
+        <h3 className="heading-group">Album tracks ({sortedExistingActive.length})</h3>
         {!allowEmptyArtistList && stagedTracks.length === 0 && sortedExistingActive.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             Load library artists or add a new artist from a track’s artist picker.

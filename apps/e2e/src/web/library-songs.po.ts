@@ -41,7 +41,7 @@ export class LibrarySongsPage {
   async deleteTrackFromContextMenu(title: string) {
     await this.openTrackContextMenu(title);
     await this.page.getByRole("menuitem", { name: "Delete" }).click();
-    const dialog = this.page.getByRole("dialog");
+    const dialog = this.page.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Delete Track" }).click();
   }

@@ -1,9 +1,9 @@
 import { MediaCard } from '@/components/library/MediaCard';
-import { Spinner } from '@/components/ui/spinner';
 import { useLibraryArtists } from '@/hooks/api/library-artists/useLibraryArtists';
 import { useLibraryStore } from '@/stores/library.store';
 import { UserIcon } from '@phosphor-icons/react';
 import { createFileRoute } from '@tanstack/react-router';
+import { CardGridSkeleton } from '@/components/app/LoadingSkeletons';
 
 export const Route = createFileRoute('/app/library/artists/')({
   component: RouteComponent,
@@ -19,21 +19,16 @@ function RouteComponent() {
 
   const renderContent = () => {
     if (isInitialLoading) {
-      return (
-        <div className="flex h-[400px] flex-col items-center justify-center gap-4">
-          <Spinner className="size-8 text-primary" />
-          <p className="text-muted-foreground animate-pulse">Fetching your artists...</p>
-        </div>
-      );
+      return <CardGridSkeleton label="Fetching your artists..." shape="circle" />;
     }
 
     if (artists.length === 0) {
       return (
-        <div className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl p-12 text-center backdrop-blur-sm">
-          <div className="mb-6 rounded-full bg-stone-800/50 p-6 ring-1 ring-white/5">
+        <div className="flex min-h-[400px] flex-col items-center justify-center rounded-xl p-12 text-center backdrop-blur-sm">
+          <div className="mb-6 rounded-full bg-muted/50 p-6 ring-1 ring-foreground/5">
             <UserIcon className="size-12 text-muted-foreground" weight="duotone" />
           </div>
-          <h3 className="mb-2 text-xl font-semibold text-white">No artists found</h3>
+          <h3 className="heading-section mb-2 text-foreground">No artists found</h3>
           <p className="mb-8 max-w-sm text-muted-foreground leading-relaxed">
             Your library is empty. Add your first artist to get started.
           </p>
@@ -53,7 +48,9 @@ function RouteComponent() {
             link={`/app/library/artists/${artist.id}`}
             coverStyle="circle"
             subtitleAlign="left"
-            placeholderIcon={<UserIcon className="size-1/2 text-stone-400" weight="duotone" />}
+            placeholderIcon={
+              <UserIcon className="size-1/2 text-muted-foreground" weight="duotone" />
+            }
           />
         ))}
       </div>

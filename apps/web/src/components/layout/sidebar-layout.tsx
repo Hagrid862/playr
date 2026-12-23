@@ -61,11 +61,11 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
               className={cn(
                 'flex items-center justify-center',
                 isMobile &&
-                  'fixed bottom-16 left-3 right-3 h-16 bg-stone-900/95 backdrop-blur-md rounded-lg border border-white/10 shadow-xl shadow-black/30 cursor-pointer active:scale-[0.98] z-[99999]',
+                  'fixed bottom-16 left-3 right-3 h-16 bg-surface/95 backdrop-blur-md rounded-lg border border-foreground/10 shadow-xl shadow-black/30 cursor-pointer active:scale-[0.98] z-[99999]',
                 isMobile && isPlayerExpanded && 'opacity-0 pointer-events-none z-[-1]',
                 !isMobile &&
                   !isLarge &&
-                  'absolute bottom-2 left-3 right-3 h-16 bg-stone-900/95 backdrop-blur-md rounded-lg border border-white/10 shadow-xl shadow-black/30 z-[99999]',
+                  'absolute bottom-2 left-3 right-3 h-16 bg-surface/95 backdrop-blur-md rounded-lg border border-foreground/10 shadow-xl shadow-black/30 z-[99999]',
                 !isMobile && !isLarge && isPlayerExpanded && 'opacity-0 pointer-events-none z-[-1]',
                 isLarge &&
                   'absolute bottom-2 left-0 right-0 h-16 py-1 px-2 max-w-[calc(100vw-2rem)] min-[800px]:max-w-250 mx-auto',
@@ -87,9 +87,9 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
             {isDesktop ? (
               <div
                 className={cn(
-                  'bg-stone-900 transition-all duration-500 ease-apple flex flex-col shadow-2xl overflow-hidden my-2 rounded-xl origin-right',
+                  'bg-surface transition-all duration-500 ease-apple flex flex-col shadow-2xl overflow-hidden my-2 rounded-xl origin-right',
                   isQueueOpen
-                    ? 'w-[360px] mr-2 border border-white/10 opacity-100 blur-0'
+                    ? 'w-[360px] mr-2 border border-foreground/10 opacity-100 blur-0'
                     : 'w-0 mr-0 border-none opacity-50 blur-xs',
                 )}
                 style={{ height: 'calc(100vh - 1rem)' }}
@@ -103,7 +103,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
                 <SheetContent
                   side="right"
                   showCloseButton={false}
-                  className="w-full sm:w-[360px] p-0 bg-stone-900 border-l border-white/10 text-white z-[70]"
+                  className="w-full sm:w-[360px] p-0 bg-surface border-l border-foreground/10 text-foreground z-[70]"
                 >
                   <div className="w-full h-full relative overflow-hidden">
                     <QueueLyricsView />

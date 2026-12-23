@@ -428,7 +428,7 @@ describe('PlayerMobile', () => {
         <PlayerMobile formatTime={formatTime} formatTimeLeft={formatTimeLeft} compact={false} />,
       );
       const shuffleBtn = screen.getByRole('button', { name: 'Toggle Shuffle' });
-      expect(shuffleBtn.className).toContain('text-emerald-400');
+      expect(shuffleBtn.className).toContain('text-emerald-700');
     });
 
     it('shows emerald color for active repeat', () => {
@@ -444,7 +444,7 @@ describe('PlayerMobile', () => {
         <PlayerMobile formatTime={formatTime} formatTimeLeft={formatTimeLeft} compact={false} />,
       );
       const repeatBtn = screen.getByRole('button', { name: 'Toggle Repeat' });
-      expect(repeatBtn.className).toContain('text-emerald-400');
+      expect(repeatBtn.className).toContain('text-emerald-700');
     });
 
     it('shows emerald filled star when track is favorited', () => {
@@ -458,7 +458,7 @@ describe('PlayerMobile', () => {
 
       customRender(<PlayerMobile formatTime={formatTime} formatTimeLeft={formatTimeLeft} />);
       const favBtn = screen.getByRole('button', { name: 'Favorite' });
-      expect(favBtn.className).toContain('text-emerald-400');
+      expect(favBtn.className).toContain('text-emerald-700');
     });
   });
 

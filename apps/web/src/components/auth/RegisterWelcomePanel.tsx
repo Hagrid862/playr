@@ -19,7 +19,7 @@ export function RegisterWelcomePanel() {
   return (
     <div className="hidden lg:flex lg:w-1/2 bg-linear-to-br from-primary/20 via-primary/10 to-background p-8 flex-col justify-center items-center text-center">
       <HandWavingIcon className="size-16 text-primary mb-6" weight="duotone" />
-      <h2 className="text-3xl font-bold mb-4">Welcome to Playr!</h2>
+      <h2 className="heading-page mb-4">Welcome to Playr!</h2>
       <p className="text-muted-foreground text-lg mb-8">
         The best place to share, discover, and connect through music.
       </p>

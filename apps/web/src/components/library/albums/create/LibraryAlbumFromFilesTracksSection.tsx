@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import type { BulkTrackItem } from '@/lib/types/library';
@@ -8,6 +9,7 @@ import { BulkTrackCard } from '../../tracks/bulk/BulkTrackCard';
 import { LIBRARY_ALBUM_GENRE_CREATE_VALUE } from './libraryAlbumGenreConstants';
 
 import type { ZodGenreInfer } from '@repo/contracts';
+import { ConfirmDialog } from '@/components/app/ConfirmDialog';
 
 interface LibraryAlbumFromFilesTracksSectionProps {
   tracks: BulkTrackItem[];
@@ -45,14 +47,21 @@ export function LibraryAlbumFromFilesTracksSection({
   onClearTracks,
   onRequestCreateGenre,
 }: LibraryAlbumFromFilesTracksSectionProps) {
+  const [isConfirmingClear, setIsConfirmingClear] = useState(false);
+
   return (
     <>
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-medium">
+          <h3 className="heading-group">
             {tracks.length} track{tracks.length !== 1 ? 's' : ''} ready
           </h3>
-          <Button type="button" variant="ghost" size="sm" onClick={onClearTracks}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setIsConfirmingClear(true)}
+          >
             Clear tracks
           </Button>
         </div>
@@ -116,6 +125,17 @@ export function LibraryAlbumFromFilesTracksSection({
           </div>
         </>
       )}
+      <ConfirmDialog
+        open={isConfirmingClear}
+        onOpenChange={setIsConfirmingClear}
+        title="Remove all tracks?"
+        description="The selected files and the details you entered for them will be discarded."
+        confirmLabel="Remove all"
+        onConfirm={() => {
+          setIsConfirmingClear(false);
+          onClearTracks();
+        }}
+      />
     </>
   );
 }

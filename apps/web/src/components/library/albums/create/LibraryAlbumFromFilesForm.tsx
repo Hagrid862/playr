@@ -464,7 +464,7 @@ export function LibraryAlbumFromFilesForm({
               )}
 
               <div className="space-y-2">
-                <h3 className="text-sm font-medium">Audio files</h3>
+                <h3 className="heading-group">Audio files</h3>
                 <AlbumAudioDropCard
                   fileInputRef={fileInputRef}
                   onAddFiles={addFiles}

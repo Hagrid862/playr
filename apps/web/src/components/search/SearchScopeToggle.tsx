@@ -33,7 +33,7 @@ export function SearchScopeToggle({ className, size = 'default' }: SearchScopeTo
       <div
         data-testid="search-scope-toggle"
         className={cn(
-          'flex items-center bg-stone-900 border border-white/10 rounded-lg p-1',
+          'flex items-center bg-surface border border-foreground/10 rounded-lg p-1',
           sizeClasses.container,
           className,
         )}
@@ -41,6 +41,7 @@ export function SearchScopeToggle({ className, size = 'default' }: SearchScopeTo
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
+              aria-label="Search your library"
               variant="secondary"
               size={sizeClasses.btnSize}
               data-testid="scope-toggle-library"

@@ -17,6 +17,8 @@ import { SearchViewType } from '@/stores/search-preferences.store';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { Fragment } from 'react';
+import { formatDuration } from '@/lib/format-time';
+import { clickableFocusClass, clickableProps } from '@/lib/clickable-props';
 
 export type { SearchResultsData, SearchResultsResponse };
 
@@ -33,12 +35,6 @@ export interface SearchResultsProps {
   showTopResult?: boolean;
 }
 
-function formatDuration(seconds: number) {
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
-  return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
-}
-
 export function SearchResults({
   data,
   viewType = 'grid',
@@ -51,7 +47,7 @@ export function SearchResults({
   if (results.length === 0) {
     return (
       <div className="p-12 text-center" data-testid="search-results-empty">
-        <MagnifyingGlassIcon className="mx-auto h-12 w-12 text-stone-700 mb-4" />
+        <MagnifyingGlassIcon className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
         <p className="text-lg font-medium">No results found</p>
         <p className="text-muted-foreground mt-1">Try adjusting your search or filters</p>
       </div>
@@ -113,14 +109,15 @@ export function SearchResults({
       <div
         key={`${result.type}-${result.id}`}
         data-testid={`search-result-row-${result.id}`}
-        onClick={() => handleItemClick(result)}
+        {...clickableProps(() => handleItemClick(result))}
         className={cn(
-          'group flex items-center gap-4 p-4 rounded-xl transition-all active:scale-[1] cursor-pointer hover:bg-stone-900/40 hover:scale-[1.01]',
+          clickableFocusClass,
+          'group flex items-center gap-4 p-4 rounded-xl transition-all active:scale-[1] cursor-pointer hover:bg-surface/40 hover:scale-[1.01]',
         )}
       >
         <div
           className={cn(
-            'h-16 w-16 bg-stone-800 overflow-hidden flex-shrink-0 aspect-square shadow-sm',
+            'h-16 w-16 bg-muted overflow-hidden flex-shrink-0 aspect-square shadow-sm',
             result.type === 'artist' ? 'rounded-full' : 'rounded-lg',
           )}
         >
@@ -132,16 +129,20 @@ export function SearchResults({
             />
           ) : (
             <div className="h-full w-full flex items-center justify-center">
-              {result.type === 'artist' && <MicrophoneStageIcon className="text-stone-600" />}
-              {result.type === 'album' && <DiscIcon className="text-stone-600" />}
-              {result.type === 'track' && <MusicNoteIcon className="text-stone-600" />}
-              {result.type === 'playlist' && <PlaylistIcon className="text-stone-600" />}
-              {result.type === 'genre' && <MagnifyingGlassIcon className="text-stone-600" />}
+              {result.type === 'artist' && (
+                <MicrophoneStageIcon className="text-muted-foreground/70" />
+              )}
+              {result.type === 'album' && <DiscIcon className="text-muted-foreground/70" />}
+              {result.type === 'track' && <MusicNoteIcon className="text-muted-foreground/70" />}
+              {result.type === 'playlist' && <PlaylistIcon className="text-muted-foreground/70" />}
+              {result.type === 'genre' && (
+                <MagnifyingGlassIcon className="text-muted-foreground/70" />
+              )}
             </div>
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-lg font-semibold truncate group-hover:text-white transition-colors">
+          <div className="text-lg font-semibold truncate group-hover:text-foreground transition-colors">
             {result.name}
           </div>
           <div className="text-sm text-muted-foreground flex items-center gap-2 truncate">
@@ -152,19 +153,19 @@ export function SearchResults({
               </span>
             )}
             {result.type === 'track' && result.explicit === true && (
-              <span className="flex items-center justify-center size-3.5 bg-stone-500 text-[10px] font-bold text-stone-950 rounded-[2px] shrink-0">
+              <span className="flex items-center justify-center size-3.5 bg-muted-foreground text-[10px] font-bold text-background rounded-[2px] shrink-0">
                 E
               </span>
             )}
             {result.type === 'track' && result.duration && (
               <>
-                <span className="h-1 w-1 rounded-full bg-white/20 shrink-0" />
+                <span className="h-1 w-1 rounded-full bg-foreground/20 shrink-0" />
                 <span className="tabular-nums shrink-0">{formatDuration(result.duration)}</span>
               </>
             )}
             {(result.type === 'track' || result.type === 'album') && result.authors?.length > 0 && (
               <>
-                <span className="h-1 w-1 rounded-full bg-white/20 shrink-0" />
+                <span className="h-1 w-1 rounded-full bg-foreground/20 shrink-0" />
                 <div className="flex items-center gap-1 truncate">
                   {result.authors.map((author, idx) => (
                     <Fragment key={author.id}>
@@ -172,7 +173,7 @@ export function SearchResults({
                       <Link
                         to="/app/library/artists/$id"
                         params={{ id: author.id }}
-                        className="hover:text-white transition-colors cursor-pointer relative z-10 truncate"
+                        className="hover:text-foreground transition-colors cursor-pointer relative z-10 truncate"
                         onClick={(e) => e.stopPropagation()}
                       >
                         {author.name}
@@ -193,14 +194,15 @@ export function SearchResults({
       <div
         key={`${result.type}-${result.id}`}
         data-testid={`search-result-grid-${result.id}`}
-        onClick={() => handleItemClick(result)}
+        {...clickableProps(() => handleItemClick(result))}
         className={cn(
-          'group relative p-2 rounded-lg overflow-hidden transition-all duration-150 transform h-full hover:scale-[1.02] active:scale-[1.00] hover:bg-stone-800/30 active:bg-stone-800/45 cursor-pointer',
+          clickableFocusClass,
+          'group relative p-2 rounded-lg overflow-hidden transition-all duration-150 transform h-full hover:scale-[1.02] active:scale-[1.00] hover:bg-muted/30 active:bg-muted/45 cursor-pointer',
         )}
       >
         <div
           className={cn(
-            'w-full bg-stone-800 overflow-hidden aspect-square shadow-lg mb-4',
+            'w-full bg-muted overflow-hidden aspect-square shadow-lg mb-4',
             result.type === 'artist' ? 'rounded-full' : 'rounded-lg',
           )}
         >
@@ -213,19 +215,25 @@ export function SearchResults({
           ) : (
             <div className="h-full w-full flex items-center justify-center">
               {result.type === 'artist' && (
-                <MicrophoneStageIcon size={40} className="text-stone-600" />
+                <MicrophoneStageIcon size={40} className="text-muted-foreground/70" />
               )}
-              {result.type === 'album' && <DiscIcon size={40} className="text-stone-600" />}
-              {result.type === 'track' && <MusicNoteIcon size={40} className="text-stone-600" />}
-              {result.type === 'playlist' && <PlaylistIcon size={40} className="text-stone-600" />}
+              {result.type === 'album' && (
+                <DiscIcon size={40} className="text-muted-foreground/70" />
+              )}
+              {result.type === 'track' && (
+                <MusicNoteIcon size={40} className="text-muted-foreground/70" />
+              )}
+              {result.type === 'playlist' && (
+                <PlaylistIcon size={40} className="text-muted-foreground/70" />
+              )}
               {result.type === 'genre' && (
-                <MagnifyingGlassIcon size={40} className="text-stone-600" />
+                <MagnifyingGlassIcon size={40} className="text-muted-foreground/70" />
               )}
             </div>
           )}
         </div>
         <div className="space-y-1">
-          <div className="font-bold truncate group-hover:text-white transition-colors">
+          <div className="font-bold truncate group-hover:text-foreground transition-colors">
             {result.name}
           </div>
           <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-1.5 min-w-0">
@@ -236,19 +244,19 @@ export function SearchResults({
               </span>
             )}
             {result.type === 'track' && result.explicit === true && (
-              <span className="flex items-center justify-center size-3.5 bg-stone-500 text-[10px] font-bold text-stone-950 rounded-[2px] shrink-0">
+              <span className="flex items-center justify-center size-3.5 bg-muted-foreground text-[10px] font-bold text-background rounded-[2px] shrink-0">
                 E
               </span>
             )}
             {result.type === 'track' && result.duration && (
               <>
-                <span className="h-1 w-1 rounded-full bg-white/20 shrink-0" />
+                <span className="h-1 w-1 rounded-full bg-foreground/20 shrink-0" />
                 <span className="tabular-nums shrink-0">{formatDuration(result.duration)}</span>
               </>
             )}
             {(result.type === 'track' || result.type === 'album') && result.authors?.length > 0 && (
               <>
-                <span className="h-1 w-1 rounded-full bg-white/20 shrink-0" />
+                <span className="h-1 w-1 rounded-full bg-foreground/20 shrink-0" />
                 <div className="flex items-center gap-1 truncate max-w-full">
                   {result.authors.map((author, idx) => (
                     <Fragment key={author.id}>
@@ -256,7 +264,7 @@ export function SearchResults({
                       <Link
                         to="/app/library/artists/$id"
                         params={{ id: author.id }}
-                        className="hover:text-white transition-colors cursor-pointer relative z-10 truncate"
+                        className="hover:text-foreground transition-colors cursor-pointer relative z-10 truncate"
                         onClick={(e) => e.stopPropagation()}
                       >
                         {author.name}
@@ -276,19 +284,18 @@ export function SearchResults({
     <div className="flex flex-col gap-6" data-testid="search-results">
       {topResult && (
         <div className="flex flex-col gap-2" data-testid="search-results-best-match">
-          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-            Best Match
-          </h3>
+          <h3 className="heading-group text-muted-foreground">Best Match</h3>
           <div
             data-testid="search-result-best-match-card"
-            onClick={() => handleItemClick(topResult)}
+            {...clickableProps(() => handleItemClick(topResult))}
             className={cn(
-              'p-6 bg-white/5 border border-white/10 rounded-2xl flex items-center gap-6 transition-all transform shadow-lg hover:bg-white/10 hover:scale-[1.01] active:scale-[1.00] cursor-pointer',
+              clickableFocusClass,
+              'p-6 bg-foreground/5 border border-foreground/10 rounded-xl flex items-center gap-6 transition-all transform shadow-lg hover:bg-foreground/10 hover:scale-[1.01] active:scale-[1.00] cursor-pointer',
             )}
           >
             <div
               className={cn(
-                'h-24 w-24 bg-stone-800 overflow-hidden flex-shrink-0 aspect-square shadow-md',
+                'h-24 w-24 bg-muted overflow-hidden flex-shrink-0 aspect-square shadow-md',
                 topResult.type === 'artist' ? 'rounded-full' : 'rounded-lg',
               )}
             >
@@ -301,17 +308,19 @@ export function SearchResults({
               ) : (
                 <div className="h-full w-full flex items-center justify-center">
                   {topResult.type === 'artist' && (
-                    <MicrophoneStageIcon size={32} className="text-stone-600" />
+                    <MicrophoneStageIcon size={32} className="text-muted-foreground/70" />
                   )}
-                  {topResult.type === 'album' && <DiscIcon size={32} className="text-stone-600" />}
+                  {topResult.type === 'album' && (
+                    <DiscIcon size={32} className="text-muted-foreground/70" />
+                  )}
                   {topResult.type === 'track' && (
-                    <MusicNoteIcon size={32} className="text-stone-600" />
+                    <MusicNoteIcon size={32} className="text-muted-foreground/70" />
                   )}
                   {topResult.type === 'playlist' && (
-                    <PlaylistIcon size={32} className="text-stone-600" />
+                    <PlaylistIcon size={32} className="text-muted-foreground/70" />
                   )}
                   {topResult.type === 'genre' && (
-                    <MagnifyingGlassIcon size={32} className="text-stone-600" />
+                    <MagnifyingGlassIcon size={32} className="text-muted-foreground/70" />
                   )}
                 </div>
               )}
@@ -319,14 +328,14 @@ export function SearchResults({
             <div className="min-w-0 flex-1">
               <div className="text-3xl font-bold truncate">{topResult.name}</div>
               <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground truncate">
-                <span className="inline-block px-2 py-0.5 bg-white/10 rounded text-xs uppercase font-medium tracking-wider text-white shrink-0">
+                <span className="inline-block px-2 py-0.5 bg-foreground/10 rounded-md text-xs font-medium text-foreground shrink-0">
                   {topResult.type === 'album'
                     ? topResult.albumType?.toLowerCase() || 'album'
                     : topResult.type}
                 </span>
                 {topResult.type === 'track' && topResult.duration && (
                   <>
-                    <span className="h-1 w-1 rounded-full bg-white/20 shrink-0" />
+                    <span className="h-1 w-1 rounded-full bg-foreground/20 shrink-0" />
                     <span className="tabular-nums shrink-0">
                       {formatDuration(topResult.duration)}
                     </span>
@@ -335,7 +344,7 @@ export function SearchResults({
                 {(topResult.type === 'track' || topResult.type === 'album') &&
                   topResult.authors?.length > 0 && (
                     <>
-                      <span className="h-1 w-1 rounded-full bg-white/20 shrink-0" />
+                      <span className="h-1 w-1 rounded-full bg-foreground/20 shrink-0" />
                       <div className="flex items-center gap-1 truncate">
                         {topResult.authors.map((author, idx) => (
                           <Fragment key={author.id}>
@@ -343,7 +352,7 @@ export function SearchResults({
                             <Link
                               to="/app/library/artists/$id"
                               params={{ id: author.id }}
-                              className="hover:text-white transition-colors relative z-10 truncate"
+                              className="hover:text-foreground transition-colors relative z-10 truncate"
                               onClick={(e) => e.stopPropagation()}
                             >
                               {author.name}
@@ -361,11 +370,7 @@ export function SearchResults({
 
       {remainingResults.length > 0 && (
         <div className="flex flex-col gap-2" data-testid="search-results-remaining">
-          {topResult && (
-            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-              More Results
-            </h3>
-          )}
+          {topResult && <h3 className="heading-group text-muted-foreground mb-2">More Results</h3>}
 
           {/* Desktop/Tablet View */}
           <div

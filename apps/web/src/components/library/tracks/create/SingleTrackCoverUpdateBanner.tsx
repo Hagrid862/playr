@@ -57,7 +57,7 @@ export function SingleTrackCoverUpdateBanner({
                 </span>
               </div>
               <div className="flex items-center gap-2 text-muted-foreground/40">
-                <span className="text-[10px] font-medium uppercase tracking-wider">Expand</span>
+                <span className="text-xs font-medium">Expand</span>
                 <CaretDownIcon size={14} />
               </div>
             </motion.div>
@@ -73,7 +73,7 @@ export function SingleTrackCoverUpdateBanner({
               <div className="flex flex-col gap-8">
                 <div className="flex items-start justify-between gap-5">
                   <div className="flex items-start gap-5">
-                    <div className="mt-1 flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 shadow-inner">
+                    <div className="mt-1 flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 shadow-inner">
                       <ImageIcon size={24} className="text-primary" weight="duotone" />
                     </div>
                     <div className="space-y-1">
@@ -87,6 +87,7 @@ export function SingleTrackCoverUpdateBanner({
                     </div>
                   </div>
                   <Button
+                    aria-label="Minimize"
                     type="button"
                     variant="ghost"
                     size="icon"
@@ -104,7 +105,7 @@ export function SingleTrackCoverUpdateBanner({
                         type="button"
                         onClick={() => handleSelect(false)}
                         className={cn(
-                          'group relative flex aspect-square w-full max-w-[160px] items-center justify-center overflow-hidden rounded-2xl border bg-muted/30 transition-all duration-300 hover:border-primary/30 hover:scale-101',
+                          'group relative flex aspect-square w-full max-w-[160px] items-center justify-center overflow-hidden rounded-xl border bg-muted/30 transition-all duration-300 hover:border-primary/30 hover:scale-101',
                           !useTrackCover &&
                             'ring-2 ring-primary ring-offset-4 ring-offset-background shadow-xl shadow-primary/10 hover:scale-100 hover:border-muted',
                         )}
@@ -118,7 +119,7 @@ export function SingleTrackCoverUpdateBanner({
                         ) : (
                           <div className="flex flex-col items-center gap-2">
                             <ImageIcon size={32} className="text-muted-foreground/30" />
-                            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/50">
+                            <span className="text-xs font-medium text-muted-foreground/50">
                               Empty
                             </span>
                           </div>
@@ -127,9 +128,7 @@ export function SingleTrackCoverUpdateBanner({
                           <div className="pointer-events-none absolute inset-0 bg-primary/5" />
                         )}
                       </button>
-                      <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/50">
-                        Current
-                      </span>
+                      <span className="text-xs font-medium text-muted-foreground/50">Current</span>
                     </div>
 
                     <div className="flex shrink-0 items-center justify-center">
@@ -143,7 +142,7 @@ export function SingleTrackCoverUpdateBanner({
                         type="button"
                         onClick={() => handleSelect(true)}
                         className={cn(
-                          'group relative flex aspect-square w-full max-w-[160px] items-center justify-center overflow-hidden rounded-2xl border bg-muted/30 transition-all duration-300 hover:border-primary/30 hover:scale-101',
+                          'group relative flex aspect-square w-full max-w-[160px] items-center justify-center overflow-hidden rounded-xl border bg-muted/30 transition-all duration-300 hover:border-primary/30 hover:scale-101',
                           useTrackCover &&
                             'ring-2 ring-primary ring-offset-4 ring-offset-background shadow-xl shadow-primary/10 hover:scale-100 hover:border-muted',
                         )}
@@ -157,9 +156,7 @@ export function SingleTrackCoverUpdateBanner({
                           <div className="pointer-events-none absolute inset-0 bg-primary/5" />
                         )}
                       </button>
-                      <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/50">
-                        New
-                      </span>
+                      <span className="text-xs font-medium text-muted-foreground/50">New</span>
                     </div>
                   </div>
                 </div>

@@ -106,7 +106,7 @@ describe('Search page result flow', () => {
     renderSearchPage('/app/search?query=abc&page=3');
     await screen.findByText('Page 3 of 3');
 
-    await user.click(screen.getByRole('button', { name: 'Toggle sort direction' }));
+    await user.click(screen.getByRole('button', { name: /Sort (ascending|descending)/ }));
 
     await waitFor(() => expect(lastRequest()).toMatchObject({ page: 1, orderBy: {} }));
   });

@@ -80,7 +80,7 @@ export function PlaylistLibraryCard({ playlist }: { playlist: LibraryPlaylistLis
           <div
             className={cn(
               'group/playlist relative rounded-lg p-2 transition-all duration-150',
-              'hover:bg-stone-800/30 hover:scale-[1.02] active:scale-100 active:bg-stone-800/45',
+              'hover:bg-muted/30 hover:scale-[1.02] active:scale-100 active:bg-muted/45',
             )}
           >
             <Link
@@ -88,14 +88,14 @@ export function PlaylistLibraryCard({ playlist }: { playlist: LibraryPlaylistLis
               params={{ playlistId: playlist.id }}
               className="block cursor-pointer"
             >
-              <div className="aspect-square w-full overflow-hidden rounded bg-stone-800">
+              <div className="aspect-square w-full overflow-hidden rounded-md bg-muted">
                 {isFavorites ? (
                   <FavoritesPlaylistCover />
                 ) : coverUrl ? (
                   <img src={coverUrl} alt={playlist.name} className="size-full object-cover" />
                 ) : (
                   <div className="flex size-full items-center justify-center">
-                    <PlaylistIcon className="size-1/2 text-stone-400" weight="duotone" />
+                    <PlaylistIcon className="size-1/2 text-muted-foreground" weight="duotone" />
                   </div>
                 )}
               </div>

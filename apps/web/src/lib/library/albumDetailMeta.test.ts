@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   albumTypeDisplayName,
   buildGenreMiddleSegment,
-  formatAlbumReleaseDateSegment,
   genreNamesFromAlbumGenres,
 } from './albumDetailMeta';
 
@@ -67,22 +66,5 @@ describe('albumTypeDisplayName', () => {
 
   it('falls back to Album when value does not match any enum member', () => {
     expect(albumTypeDisplayName('not-an-album-type' as AlbumType)).toBe('Album');
-  });
-});
-
-describe('formatAlbumReleaseDateSegment', () => {
-  it('returns null for missing or invalid', () => {
-    expect(formatAlbumReleaseDateSegment(null)).toBeNull();
-    expect(formatAlbumReleaseDateSegment(undefined)).toBeNull();
-    expect(formatAlbumReleaseDateSegment('not-a-date')).toBeNull();
-  });
-
-  it('formats ISO strings', () => {
-    expect(formatAlbumReleaseDateSegment('2024-06-15T12:00:00.000Z')).toMatch(/Jun/);
-    expect(formatAlbumReleaseDateSegment('2024-06-15T12:00:00.000Z')).toMatch(/2024/);
-  });
-
-  it('returns null for an invalid Date instance', () => {
-    expect(formatAlbumReleaseDateSegment(new Date(Number.NaN))).toBeNull();
   });
 });

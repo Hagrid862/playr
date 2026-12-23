@@ -116,9 +116,7 @@ function SearchPage() {
             <div className="flex-1 flex flex-col items-center justify-center gap-6">
               <div className="w-full max-w-md">
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-                    Recent Searches
-                  </h2>
+                  <h2 className="heading-group text-muted-foreground">Recent Searches</h2>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -133,10 +131,10 @@ function SearchPage() {
                     <button
                       key={item}
                       onClick={() => navigate({ search: { query: item, page: 1 } })}
-                      className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-stone-900/40 transition-colors text-left w-full text-sm"
+                      className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-surface/40 transition-colors text-left w-full text-sm"
                     >
                       <MagnifyingGlassIcon className="text-muted-foreground w-4 h-4" />
-                      <span className="text-white">{item}</span>
+                      <span className="text-foreground">{item}</span>
                     </button>
                   ))}
                 </div>
@@ -187,14 +185,14 @@ function SearchPage() {
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-xl max-h-[85vh] flex flex-col p-0 gap-0">
-                <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b border-white/5">
+                <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b border-foreground/5">
                   <DialogTitle>Search Filters</DialogTitle>
                 </DialogHeader>
 
                 <div className="flex-1 overflow-y-auto p-6 space-y-8 touch-pan-y">
                   <div className={cn('space-y-8', !isPlayerExpanded ? 'pb-48' : 'pb-8')}>
                     <div className="space-y-4">
-                      <h4 className="text-sm font-medium text-muted-foreground">Categories</h4>
+                      <h4 className="heading-group text-muted-foreground">Categories</h4>
                       <SearchCategoryFilters
                         selectedCategories={(search.filters?.categories as SearchCategory[]) ?? []}
                         onToggle={toggleCategory}
@@ -202,16 +200,14 @@ function SearchPage() {
                       />
                     </div>
 
-                    <div className="pt-6 border-t border-white/5 space-y-4">
-                      <h4 className="text-sm font-medium text-muted-foreground">
-                        Additional Filters
-                      </h4>
+                    <div className="pt-6 border-t border-foreground/5 space-y-4">
+                      <h4 className="heading-group text-muted-foreground">Additional Filters</h4>
                       <SearchFilters search={search} navigate={navigate} />
                     </div>
 
                     {/* Mobile-only: Sort  controls */}
-                    <div className="md:hidden pt-6 border-t border-white/5 space-y-4">
-                      <h4 className="text-sm font-medium text-muted-foreground">Sort </h4>
+                    <div className="md:hidden pt-6 border-t border-foreground/5 space-y-4">
+                      <h4 className="heading-group text-muted-foreground">Sort </h4>
 
                       {/* Sort controls */}
                       <div className="flex items-center gap-2">
@@ -231,7 +227,7 @@ function SearchPage() {
                             })
                           }
                         >
-                          <SelectTrigger className="flex-1 bg-stone-900 border-white/10 h-9 text-xs rounded-lg">
+                          <SelectTrigger className="flex-1 bg-surface border-foreground/10 h-9 text-xs rounded-lg">
                             <SelectValue placeholder="Sort by" />
                           </SelectTrigger>
                           <SelectContent>
@@ -244,9 +240,14 @@ function SearchPage() {
                           </SelectContent>
                         </Select>
                         <Button
+                          aria-label={
+                            search.orderBy?.direction === 'desc'
+                              ? 'Sort ascending'
+                              : 'Sort descending'
+                          }
                           variant="outline"
                           size="icon"
-                          className="h-9 w-9 rounded-lg border-white/10 shrink-0"
+                          className="h-9 w-9 rounded-lg border-foreground/10 shrink-0"
                           onClick={() =>
                             navigate({
                               search: (prev: SearchQuery) =>
@@ -275,7 +276,7 @@ function SearchPage() {
               </DialogContent>
             </Dialog>
 
-            <div className="h-4 w-px bg-white/10 mx-1 hidden md:block" />
+            <div className="h-4 w-px bg-foreground/10 mx-1 hidden md:block" />
 
             <SearchCategoryFilters
               selectedCategories={(search.filters?.categories as SearchCategory[]) ?? []}
@@ -284,8 +285,10 @@ function SearchPage() {
             />
 
             <div className="hidden md:flex items-center gap-2 ml-auto">
-              <div className="hidden sm:flex items-center gap-1 bg-stone-900 border border-white/10 rounded-xl p-1 h-9">
+              <div className="hidden sm:flex items-center gap-1 bg-surface border border-foreground/10 rounded-xl p-1 h-9">
                 <Button
+                  aria-label="List view"
+                  aria-pressed={viewType === 'row'}
                   variant={viewType === 'row' ? 'secondary' : 'ghost'}
                   size="icon"
                   className="h-7 w-7 rounded-lg"
@@ -294,6 +297,8 @@ function SearchPage() {
                   <ListIcon weight={viewType === 'row' ? 'fill' : 'regular'} size={16} />
                 </Button>
                 <Button
+                  aria-label="Grid view"
+                  aria-pressed={viewType === 'grid'}
                   variant={viewType === 'grid' ? 'secondary' : 'ghost'}
                   size="icon"
                   className="h-7 w-7 rounded-lg"
@@ -303,9 +308,9 @@ function SearchPage() {
                 </Button>
               </div>
 
-              <div className="h-4 w-px bg-white/10 mx-1 hidden sm:block" />
+              <div className="h-4 w-px bg-foreground/10 mx-1 hidden sm:block" />
 
-              <span className="text-[10px] font-bold uppercase text-muted-foreground whitespace-nowrap hidden md:inline">
+              <span className="text-xs font-medium text-muted-foreground whitespace-nowrap hidden md:inline">
                 Sort
               </span>
               <Select
@@ -324,7 +329,7 @@ function SearchPage() {
                   })
                 }
               >
-                <SelectTrigger className="w-28 bg-stone-900 border-white/10 h-9 text-xs rounded-lg">
+                <SelectTrigger className="w-28 bg-surface border-foreground/10 h-9 text-xs rounded-lg">
                   <SelectValue placeholder="Sort by" />
                 </SelectTrigger>
                 <SelectContent>
@@ -337,10 +342,12 @@ function SearchPage() {
                 </SelectContent>
               </Select>
               <Button
+                aria-label={
+                  search.orderBy?.direction === 'desc' ? 'Sort ascending' : 'Sort descending'
+                }
                 variant="outline"
                 size="icon"
-                className="h-9 w-9 rounded-lg border-white/10"
-                aria-label="Toggle sort direction"
+                className="h-9 w-9 rounded-lg border-foreground/10"
                 onClick={() =>
                   navigate({
                     search: (prev: SearchQuery) =>
@@ -371,28 +378,28 @@ function SearchPage() {
             viewType === 'grid' ? (
               <div className="grid grid-cols-3 lg:grid-cols-6 gap-2">
                 {[...Array(12)].map((_, i) => (
-                  <div key={i} className="flex flex-col gap-3 p-4 bg-stone-900/50 rounded-2xl">
-                    <Skeleton className="w-full aspect-square rounded-xl bg-stone-800" />
-                    <Skeleton className="h-4 w-2/3 bg-stone-800" />
-                    <Skeleton className="h-3 w-1/3 bg-stone-800" />
+                  <div key={i} className="flex flex-col gap-3 p-4 bg-surface/50 rounded-xl">
+                    <Skeleton className="w-full aspect-square rounded-xl" />
+                    <Skeleton className="h-4 w-2/3" />
+                    <Skeleton className="h-3 w-1/3" />
                   </div>
                 ))}
               </div>
             ) : (
               <div className="flex flex-col gap-4">
                 {[...Array(6)].map((_, i) => (
-                  <div key={i} className="flex items-center gap-4 p-4 bg-stone-900/50 rounded-xl">
-                    <Skeleton className="h-16 w-16 rounded-lg bg-stone-800 shrink-0" />
+                  <div key={i} className="flex items-center gap-4 p-4 bg-surface/50 rounded-xl">
+                    <Skeleton className="h-16 w-16 rounded-lg shrink-0" />
                     <div className="flex-1 space-y-2">
-                      <Skeleton className="h-5 w-1/4 bg-stone-800" />
-                      <Skeleton className="h-4 w-1/6 bg-stone-800" />
+                      <Skeleton className="h-5 w-1/4" />
+                      <Skeleton className="h-4 w-1/6" />
                     </div>
                   </div>
                 ))}
               </div>
             )
           ) : error ? (
-            <div className="p-8 text-center border border-white/5 rounded-2xl bg-stone-900/20">
+            <div className="p-8 text-center border border-foreground/5 rounded-xl bg-surface/20">
               <p className="text-destructive font-medium">Failed to load search results</p>
               <p className="text-sm text-muted-foreground mt-1">{error.message}</p>
             </div>

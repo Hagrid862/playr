@@ -40,13 +40,13 @@ export function MediaCard({
 }) {
   const params = routeParams ?? { id };
   const className =
-    'group/artist relative block p-2 rounded-lg overflow-hidden transition-all transition-150 transform hover:scale-[1.02] active:scale-[1.00] hover:bg-stone-800/30 active:bg-stone-800/45 cursor-pointer';
+    'group/artist relative block p-2 rounded-lg overflow-hidden transition-all transition-150 transform hover:scale-[1.02] active:scale-[1.00] hover:bg-muted/30 active:bg-muted/45 cursor-pointer';
 
   const content = (
     <>
       <div
         className={cn(
-          'aspect-square w-full overflow-hidden bg-stone-800',
+          'aspect-square w-full overflow-hidden bg-muted',
           coverStyle === 'circle' ? 'rounded-full' : 'rounded',
         )}
       >
@@ -56,7 +56,9 @@ export function MediaCard({
           <img src={coverUrl} alt={title} className="size-full object-cover" />
         ) : (
           <div className="flex size-full items-center justify-center">
-            {placeholderIcon ?? <DiscIcon className="size-1/2 text-stone-400" weight="duotone" />}
+            {placeholderIcon ?? (
+              <DiscIcon className="size-1/2 text-muted-foreground" weight="duotone" />
+            )}
           </div>
         )}
       </div>

@@ -50,10 +50,7 @@ export function SubHeader({
         )}
         <div className="flex items-center gap-3 min-w-0">
           {typeof title === 'string' ? (
-            <h2
-              className="text-lg font-semibold text-stone-200 truncate"
-              data-testid="sub-header-title"
-            >
+            <h2 className="heading-section text-foreground truncate" data-testid="sub-header-title">
               {title}
             </h2>
           ) : (

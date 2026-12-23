@@ -2,11 +2,11 @@ import { PlaylistEditHero } from '@/components/playlists/PlaylistEditHero';
 import { PlaylistEditTrackList } from '@/components/playlists/PlaylistEditTrackList';
 import { usePlaylistEditDraft } from '@/components/playlists/playlist-edit-draft.context';
 import { Separator } from '@/components/ui/separator';
-import { Spinner } from '@/components/ui/spinner';
 import { PlaylistSystemRole } from '@repo/contracts';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
+import { DetailPageSkeleton } from '@/components/app/LoadingSkeletons';
 
 export const Route = createFileRoute('/app/playlists/$playlistId/edit')({
   component: RouteComponent,
@@ -26,12 +26,7 @@ function RouteComponent() {
   }, [detail, navigate, playlistId]);
 
   if (isLoading || !detail) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-4">
-        <Spinner className="size-8" />
-        <p className="text-muted-foreground animate-pulse">Loading playlist…</p>
-      </div>
-    );
+    return <DetailPageSkeleton label="Loading playlist…" />;
   }
 
   if (detail.systemRole === PlaylistSystemRole.favorites) {
@@ -39,12 +34,7 @@ function RouteComponent() {
   }
 
   if (!initialSnapshot) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-4">
-        <Spinner className="size-8" />
-        <p className="text-muted-foreground animate-pulse">Loading playlist…</p>
-      </div>
-    );
+    return <DetailPageSkeleton label="Loading playlist…" />;
   }
 
   return (

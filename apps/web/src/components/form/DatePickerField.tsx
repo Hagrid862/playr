@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon } from '@phosphor-icons/react';
-import { format } from 'date-fns';
+import { formatDate } from '@/lib/format-time';
 import { useId } from 'react';
 import { blurAfterClick } from '@/lib/blur-after-click';
 
@@ -46,7 +46,7 @@ export function DatePickerField({
             onBlur={(e) => blurAfterClick(e.currentTarget, onBlur)}
           >
             <CalendarIcon className="size-4 mr-2" />
-            {value ? format(value, 'PPP') : <span>Pick a date</span>}
+            {value ? formatDate(value) : <span>Pick a date</span>}
           </div>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">

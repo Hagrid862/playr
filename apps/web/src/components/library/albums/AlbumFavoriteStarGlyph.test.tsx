@@ -11,7 +11,7 @@ describe('AlbumFavoriteStarGlyph', () => {
     expect(svg).toHaveAttribute('width', '24');
     expect(svg).toHaveAttribute('height', '24');
     // Outline star check (regular weight is default, not fill)
-    expect(svg).not.toHaveClass('text-emerald-400');
+    expect(svg).not.toHaveClass('text-emerald-700');
   });
 
   it('renders outline star with menuSize is true', () => {
@@ -34,7 +34,7 @@ describe('AlbumFavoriteStarGlyph', () => {
     const svg = span?.querySelector('svg');
     expect(svg).toBeInTheDocument();
     expect(svg).toHaveAttribute('width', '24');
-    expect(svg).toHaveClass('text-emerald-400');
+    expect(svg).toHaveClass('text-emerald-700');
 
     // Slash element
     const slash = span?.querySelector('span');

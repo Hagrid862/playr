@@ -2,6 +2,7 @@ import { DatePickerField, TextAreaField, TextField } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import type { FormData } from './useCreateAlbumForm';
 import { CameraIcon, MusicNotesIcon, TrashIcon } from '@phosphor-icons/react';
+import { clickableProps } from '@/lib/clickable-props';
 
 interface CreateAlbumDetailsProps {
   formData: FormData;
@@ -35,18 +36,19 @@ export function CreateAlbumDetails({
               src={previewUrl}
               alt=""
               aria-hidden="true"
-              className="absolute inset-0 size-40 rounded-2xl object-cover blur-lg opacity-35 scale-100 translate-y-4 saturate-150 pointer-events-none"
+              className="absolute inset-0 size-40 rounded-xl object-cover blur-lg opacity-35 scale-100 translate-y-4 saturate-150 pointer-events-none"
             />
           )}
           <div
-            className="group relative flex size-40 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-stone-700/60 bg-stone-900 shadow-xl transition-all hover:border-primary/50"
-            onClick={onCoverClick}
+            className="group relative flex size-40 cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-foreground/12 bg-surface shadow-xl transition-all hover:border-primary/50 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            {...clickableProps(onCoverClick)}
+            aria-label={previewUrl ? 'Change cover' : 'Upload cover'}
           >
             {previewUrl ? (
               <img
                 src={previewUrl}
                 alt={formData.name || 'Cover Preview'}
-                className="size-full rounded-[13px] object-cover transition-opacity group-hover:opacity-60"
+                className="size-full rounded-[10px] object-cover transition-opacity group-hover:opacity-60"
               />
             ) : (
               <MusicNotesIcon
@@ -55,10 +57,10 @@ export function CreateAlbumDetails({
                 weight="duotone"
               />
             )}
-            <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[13px] bg-stone-950/60 opacity-0 transition-opacity group-hover:opacity-100">
+            <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[10px] bg-background/60 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
               <div className="flex flex-col items-center gap-1.5">
-                <CameraIcon size={22} className="text-white" />
-                <span className="text-[9px] font-bold text-white uppercase tracking-widest">
+                <CameraIcon size={22} className="text-foreground" />
+                <span className="text-xs font-medium text-foreground">
                   {previewUrl ? 'Change Cover' : 'Upload Cover'}
                 </span>
               </div>
@@ -72,15 +74,13 @@ export function CreateAlbumDetails({
             size="sm"
             type="button"
             onClick={onRemoveImage}
-            className="text-xs text-muted-foreground hover:text-red-400 gap-1"
+            className="text-xs text-muted-foreground hover:text-red-700 dark:hover:text-red-400 gap-1"
           >
             <TrashIcon size={12} />
             Remove
           </Button>
         ) : (
-          <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest">
-            Artwork
-          </span>
+          <span className="text-xs text-muted-foreground font-medium">Artwork</span>
         )}
       </div>
 

@@ -103,7 +103,7 @@ export function MobileBottomNav() {
   return (
     <nav
       data-testid="mobile-bottom-nav"
-      className="fixed bottom-0 left-0 right-0 z-[99999] bg-stone-900/95 backdrop-blur-sm border-t border-white/10 md:hidden"
+      className="fixed bottom-0 left-0 right-0 z-[99999] bg-surface/95 backdrop-blur-sm border-t border-foreground/10 md:hidden"
     >
       <div className="flex items-center justify-around h-14 px-2">
         {navItems.map((item) => (
@@ -114,7 +114,7 @@ export function MobileBottomNav() {
             data-testid={`nav-item-${item.label.toLowerCase()}`}
             className={cn(
               'flex flex-col items-center justify-center gap-1 p-2 rounded-lg transition-colors',
-              isActive(item.root) ? 'text-primary' : 'text-white/70 hover:text-white',
+              isActive(item.root) ? 'text-primary' : 'text-foreground/70 hover:text-foreground',
             )}
           >
             {item.icon}

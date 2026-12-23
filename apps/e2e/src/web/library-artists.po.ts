@@ -14,7 +14,6 @@ export class LibraryArtistsPage {
   readonly createArtistCancelButton: Locator;
 
   // Artist detail page
-  readonly artistDetailName: Locator;
   readonly playButton: Locator;
   readonly shuffleButton: Locator;
   readonly moreOptionsButton: Locator;
@@ -46,7 +45,6 @@ export class LibraryArtistsPage {
     this.createArtistCancelButton = page.getByRole("link", { name: "Cancel" });
 
     // Artist detail
-    this.artistDetailName = page.locator("h2.text-xl.md\\:text-2xl.font-bold");
     this.shuffleButton = page.getByRole("button", {
       name: "Shuffle",
       exact: true,
@@ -137,7 +135,11 @@ export class LibraryArtistsPage {
   }
 
   async expectArtistDetailPage(name: string) {
-    await expect(this.artistDetailName).toHaveText(name, { timeout: 10000 });
+    // The sub header repeats the name, so look for the page's own heading
+    const heading = this.page
+      .getByRole("heading", { level: 2, name, exact: true })
+      .and(this.page.locator(":not([data-testid='sub-header-title'])"));
+    await expect(heading).toBeVisible({ timeout: 10000 });
   }
 
   async openMoreOptionsMenu() {

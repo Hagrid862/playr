@@ -193,7 +193,7 @@ export function SearchInput({
         <Button
           variant="ghost"
           size="default"
-          className="h-10 w-10 border border-white/10 bg-stone-900/50"
+          className="h-10 w-10 border border-foreground/10 bg-surface/50"
           onClick={onMobileToggle}
           aria-label="Open search"
         >
@@ -247,11 +247,11 @@ export function SearchInput({
                 }
                 onSearchComplete?.();
               }}
-              className="flex items-center gap-3 w-full p-2 hover:bg-white/5 rounded-lg transition-colors text-left group"
+              className="flex items-center gap-3 w-full p-2 hover:bg-foreground/5 rounded-lg transition-colors text-left group"
             >
               <div
                 className={cn(
-                  'h-10 w-10 bg-stone-800 overflow-hidden flex-shrink-0 aspect-square',
+                  'h-10 w-10 bg-muted overflow-hidden flex-shrink-0 aspect-square',
                   result.type === 'artist' ? 'rounded-full' : 'rounded-lg',
                 )}
               >
@@ -263,12 +263,12 @@ export function SearchInput({
                   />
                 ) : (
                   <div className="h-full w-full flex items-center justify-center">
-                    <MagnifyingGlassIcon className="text-stone-600" />
+                    <MagnifyingGlassIcon className="text-muted-foreground/70" />
                   </div>
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium truncate group-hover:text-white transition-colors">
+                <div className="text-sm font-medium truncate group-hover:text-foreground transition-colors">
                   {result.name}
                 </div>
                 <div className="text-xs text-muted-foreground capitalize">{result.type}</div>
@@ -288,7 +288,7 @@ export function SearchInput({
               setIsOpen(false);
               handleSearch();
             }}
-            className="text-xs text-muted-foreground hover:text-white transition-colors w-full text-center py-1"
+            className="text-xs text-muted-foreground hover:text-foreground transition-colors w-full text-center py-1"
           >
             See all results for "{query}"
           </button>
@@ -313,7 +313,7 @@ export function SearchInput({
               onClick={() => handleSearch()}
               aria-label="Search"
               className={cn(
-                'absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-white transition-colors z-10 outline-none focus-visible:text-white',
+                'absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors z-10 outline-none focus-visible:text-foreground',
                 size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4',
               )}
             >
@@ -345,9 +345,9 @@ export function SearchInput({
               (currentScope === 'all' ? 'Search on Playr...' : 'Search in your library...')
             }
             className={cn(
-              'pl-9 bg-stone-900/50 border-white/10 focus:bg-stone-900 transition-all',
+              'pl-9 bg-surface/50 border-foreground/10 focus:bg-surface transition-all',
               size === 'sm' ? 'h-8 text-xs pl-8' : 'h-10 text-sm',
-              mobileExpanded && 'bg-stone-900 border-white/20',
+              mobileExpanded && 'bg-surface border-foreground/20',
               showClearButton || isFetching
                 ? size === 'sm'
                   ? 'pr-8'
@@ -366,7 +366,7 @@ export function SearchInput({
               onClick={handleClear}
               aria-label="Clear search"
               className={cn(
-                'absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-white transition-colors z-10 outline-none focus-visible:text-white',
+                'absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors z-10 outline-none focus-visible:text-foreground',
                 size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4',
               )}
               data-testid="search-input-clear"
@@ -388,7 +388,7 @@ export function SearchInput({
           {showDropdown && (
             <div
               data-testid="search-input-dropdown"
-              className="absolute top-full left-0 right-0 mt-2 bg-stone-900 border border-white/10 shadow-2xl rounded-lg z-[100] overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+              className="absolute top-full left-0 right-0 mt-2 bg-surface border border-foreground/10 shadow-2xl rounded-lg z-[100] overflow-hidden animate-in fade-in zoom-in-95 duration-200"
             >
               <div className="p-2 min-h-[40px]">{renderSuggestions()}</div>
             </div>

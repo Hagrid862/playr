@@ -56,7 +56,7 @@ export function Home() {
     <div className="flex flex-col gap-8 pb-8">
       <RecentlyPlayedRefresh enabled={historyEnabled} />
       <header className="px-4 py-6">
-        <h1 className="text-3xl font-bold text-stone-100">
+        <h1 className="heading-page text-foreground">
           {getGreeting()}, {user?.firstName ?? 'Guest'}
         </h1>
       </header>
@@ -83,7 +83,7 @@ export function Home() {
                   routeParams={{ playlistId: playlist.id }}
                   coverSlot={isFavorites ? <FavoritesPlaylistCover /> : undefined}
                   placeholderIcon={
-                    <PlaylistIcon className="size-1/2 text-stone-400" weight="duotone" />
+                    <PlaylistIcon className="size-1/2 text-muted-foreground" weight="duotone" />
                   }
                 />
               </div>
@@ -123,7 +123,7 @@ export function Home() {
                 link="/app/library/artists/$id"
                 coverStyle="circle"
                 placeholderIcon={
-                  <UsersThreeIcon className="size-1/2 text-stone-400" weight="duotone" />
+                  <UsersThreeIcon className="size-1/2 text-muted-foreground" weight="duotone" />
                 }
               />
             </div>
@@ -150,7 +150,7 @@ export function Home() {
                     navigate({ to: '/app/library/albums/$id', params: { id: item.albumId } })
                   }
                   placeholderIcon={
-                    <DiscIcon className="size-1/2 text-stone-400" weight="duotone" />
+                    <DiscIcon className="size-1/2 text-muted-foreground" weight="duotone" />
                   }
                   subtitle={
                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
@@ -159,7 +159,7 @@ export function Home() {
                           <Link
                             to="/app/library/artists/$id"
                             params={{ id: a.id }}
-                            className="hover:text-stone-200 relative z-10"
+                            className="hover:text-foreground/90 relative z-10"
                             onClick={(e) => e.stopPropagation()}
                           >
                             {a.name}
@@ -208,7 +208,7 @@ function TrackGrid({ tracks, onPlay }: { tracks: ZodTrack[]; onPlay: (track: Zod
               routeParams={{ id: track.albumId ?? '' }}
               onClick={() => onPlay(track)}
               placeholderIcon={
-                <MusicNotesIcon className="size-1/2 text-stone-400" weight="duotone" />
+                <MusicNotesIcon className="size-1/2 text-muted-foreground" weight="duotone" />
               }
               subtitle={
                 <div className="flex flex-wrap items-center gap-1.5 min-w-0">
@@ -217,7 +217,7 @@ function TrackGrid({ tracks, onPlay }: { tracks: ZodTrack[]; onPlay: (track: Zod
                       <Link
                         to="/app/library/artists/$id"
                         params={{ id: a.id }}
-                        className="hover:text-stone-200 relative z-10"
+                        className="hover:text-foreground/90 relative z-10"
                         onClick={(e) => e.stopPropagation()}
                       >
                         {a.name}
@@ -227,11 +227,11 @@ function TrackGrid({ tracks, onPlay }: { tracks: ZodTrack[]; onPlay: (track: Zod
                   ))}
                   {album && (
                     <>
-                      <span className="h-1 w-1 rounded-full bg-white/20 shrink-0" />
+                      <span className="h-1 w-1 rounded-full bg-foreground/20 shrink-0" />
                       <Link
                         to="/app/library/albums/$id"
                         params={{ id: album.id }}
-                        className="hover:text-stone-200 relative z-10 truncate"
+                        className="hover:text-foreground/90 relative z-10 truncate"
                         onClick={(e) => e.stopPropagation()}
                       >
                         {album.name}
@@ -264,15 +264,15 @@ function HomeSection({
   return (
     <section className="px-4">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold text-stone-200">{title}</h2>
+        <h2 className="heading-section text-foreground">{title}</h2>
       </div>
       {isLoading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {[...Array(6)].map((_, i) => (
             <div key={i} className="flex flex-col gap-2">
-              <Skeleton className="aspect-square w-full rounded-lg bg-stone-800" />
-              <Skeleton className="h-4 w-3/4 bg-stone-800" />
-              <Skeleton className="h-3 w-1/2 bg-stone-800" />
+              <Skeleton className="aspect-square w-full rounded-lg" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-3 w-1/2" />
             </div>
           ))}
         </div>

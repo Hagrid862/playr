@@ -142,6 +142,8 @@ describe('LibraryAlbumFromFilesTracksSection', () => {
     it('calls onClearTracks when Clear tracks is clicked', async () => {
       customRender(<LibraryAlbumFromFilesTracksSection {...defaultProps} />);
       fireEvent.click(screen.getByRole('button', { name: /Clear tracks/i }));
+      expect(mockOnClearTracks).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Remove all' }));
       expect(mockOnClearTracks).toHaveBeenCalled();
     });
 

@@ -1,14 +1,6 @@
 import { MediaCard } from '@/components/library/MediaCard';
 import { SongCard } from '@/components/library/SongCard';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDeleteLibraryTrack } from '@/hooks/api/library-tracks/useDeleteLibraryTrack';
@@ -24,6 +16,7 @@ import { DiscIcon } from '@phosphor-icons/react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/app/ConfirmDialog';
 
 export const Route = createFileRoute('/app/library/genres/$genreId')({
   component: GenreDetail,
@@ -138,17 +131,17 @@ function GenreDetail() {
   return (
     <div className="flex min-h-0 flex-col gap-8 px-4 pb-40 max-md:pb-[max(10rem,calc(6.5rem+env(safe-area-inset-bottom,0px)))] md:px-6 md:pb-40 md:pt-8">
       <div className="flex flex-col gap-2">
-        <h2 className="text-4xl font-black tracking-tight">{genre?.name}</h2>
+        <h2 className="heading-page">{genre?.name}</h2>
         <p className="text-muted-foreground">{countsSubtitle}</p>
       </div>
 
       {/* Albums Section */}
       <section className="flex flex-col gap-4">
-        <h3 className="px-2 text-xl font-bold tracking-tight">Albums</h3>
+        <h3 className="heading-section px-2">Albums</h3>
         {isAlbumsLoading ? (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {[...Array(6)].map((_, i) => (
-              <Skeleton key={i} className="aspect-square rounded-lg bg-accent/50" />
+              <Skeleton key={i} className="aspect-square rounded-lg" />
             ))}
           </div>
         ) : albums.length > 0 ? (
@@ -191,7 +184,7 @@ function GenreDetail() {
       {/* Songs — same structure as album detail track list */}
       <div className="flex flex-col gap-6 px-0 pb-4 md:px-2 md:pb-6">
         <div className="flex flex-wrap items-center justify-between gap-2 px-2 md:px-0">
-          <h3 className="text-xl font-bold text-white/90">Songs</h3>
+          <h3 className="heading-section text-foreground">Songs</h3>
           {tracksHasMore ? (
             <Button
               variant="outline"
@@ -208,11 +201,11 @@ function GenreDetail() {
         {isTracksLoading ? (
           <div className="flex flex-col gap-2 px-2">
             {[...Array(10)].map((_, i) => (
-              <Skeleton key={i} className="h-14 w-full rounded-lg bg-accent/50" />
+              <Skeleton key={i} className="h-14 w-full rounded-lg" />
             ))}
           </div>
         ) : rawTracks.length === 0 ? (
-          <div className="py-12 flex flex-col items-center justify-center border border-dashed border-border/40 rounded-2xl bg-stone-900/10">
+          <div className="py-12 flex flex-col items-center justify-center border border-dashed border-border/40 rounded-xl bg-surface/10">
             <p className="text-muted-foreground text-sm font-medium">No songs in this genre.</p>
           </div>
         ) : (
@@ -224,24 +217,24 @@ function GenreDetail() {
                 <div key={group.albumId} className="flex flex-col gap-2">
                   <div className="flex items-center gap-3 px-4 py-2 first:mt-0">
                     {group.coverUrl ? (
-                      <div className="relative size-10 shrink-0 overflow-hidden rounded ring-1 ring-white/10">
+                      <div className="relative size-10 shrink-0 overflow-hidden rounded-md ring-1 ring-foreground/10">
                         <img src={group.coverUrl} alt="" className="size-full object-cover" />
                       </div>
                     ) : (
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded bg-stone-800 ring-1 ring-white/10">
-                        <DiscIcon className="size-5 text-stone-400" weight="duotone" />
+                      <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted ring-1 ring-foreground/10">
+                        <DiscIcon className="size-5 text-muted-foreground" weight="duotone" />
                       </div>
                     )}
                     <Link
                       to="/app/library/albums/$id"
                       params={{ id: group.albumId }}
-                      className="min-w-0 text-sm font-bold uppercase tracking-widest text-white/70 transition-colors hover:text-primary"
+                      className="min-w-0 text-sm font-medium text-foreground/70 transition-colors hover:text-primary"
                     >
                       <span className="line-clamp-2">{group.title}</span>
                     </Link>
                   </div>
 
-                  <div className="mb-2 grid grid-cols-[3rem_1fr_auto] gap-4 border-b border-white/5 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                  <div className="mb-2 grid grid-cols-[3rem_1fr_auto] gap-4 border-b border-foreground/5 px-4 py-2 text-xs font-medium text-muted-foreground">
                     <div className="text-center">#</div>
                     <div>Title</div>
                     <div className="pr-2">Time</div>
@@ -282,7 +275,7 @@ function GenreDetail() {
               );
             })}
             {tracksHasMore ? (
-              <div className="flex justify-center border-t border-white/5 pt-6 pb-2">
+              <div className="flex justify-center border-t border-foreground/5 pt-6 pb-2">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -298,30 +291,22 @@ function GenreDetail() {
         )}
       </div>
 
-      <Dialog open={!!trackToDelete} onOpenChange={(open) => !open && setTrackToDelete(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete Track</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to delete{' '}
-              <span className="font-semibold text-foreground">{trackToDelete?.title}</span>? This
-              action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setTrackToDelete(null)}
-              disabled={isDeletingTrack}
-            >
-              Cancel
-            </Button>
-            <Button variant="destructive" onClick={handleDeleteTrack} disabled={isDeletingTrack}>
-              {isDeletingTrack ? 'Deleting...' : 'Delete Track'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={!!trackToDelete}
+        onOpenChange={(open) => !open && setTrackToDelete(null)}
+        title="Delete Track"
+        description={
+          <>
+            Are you sure you want to delete{' '}
+            <span className="font-semibold text-foreground">{trackToDelete?.title}</span>? This
+            action cannot be undone.
+          </>
+        }
+        confirmLabel="Delete Track"
+        pendingLabel="Deleting..."
+        isPending={isDeletingTrack}
+        onConfirm={handleDeleteTrack}
+      />
     </div>
   );
 }

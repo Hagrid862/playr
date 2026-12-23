@@ -100,7 +100,7 @@ export function AppSidebar() {
   };
 
   const getLinkClassName = (rootPath: string) =>
-    isModuleActive(rootPath) ? 'bg-accent text-primary' : 'text-white hover:text-primary';
+    isModuleActive(rootPath) ? 'bg-accent text-primary' : 'text-foreground hover:text-primary';
 
   // Sidebar always uses 'icon' collapsible mode.
   // On large screens (>=1200px), the SidebarProvider allows toggling via SidebarTrigger.
@@ -253,9 +253,9 @@ export function AppSidebar() {
                       to="/app/playlists/$playlistId"
                       params={{ playlistId: pin.playlist.id }}
                       activeProps={{ className: 'bg-accent text-primary' }}
-                      className="text-white hover:text-primary"
+                      className="text-foreground hover:text-primary"
                     >
-                      <span className="flex size-4 shrink-0 items-center justify-center overflow-hidden rounded bg-stone-800">
+                      <span className="flex size-4 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
                         {pin.playlist.systemRole === PlaylistSystemRole.favorites ? (
                           <StarIcon className="text-muted-foreground" />
                         ) : pin.playlist.cover?.url ? (
