@@ -45,11 +45,7 @@ function PlaylistsLayout() {
   usePersistentNavigation('playlists', '/app/playlists');
   const location = useLocation();
   const segments = location.pathname.split('/').filter(Boolean);
-  const isIndex =
-    segments.length === 3 &&
-    segments[0] === 'app' &&
-    segments[1] === 'library' &&
-    segments[2] === 'artists';
+  const isIndex = segments.join('/') === 'app/playlists';
   const isCreate = segments.includes('create');
   const isEdit = segments.includes('edit');
   const playlistId =

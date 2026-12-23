@@ -1,3 +1,4 @@
+import { useBackNavigation } from '@/hooks/use-back-navigation';
 import { EditTrackForm } from '@/components/library/tracks/edit/EditTrackForm';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,7 @@ export const Route = createFileRoute('/app/library/albums/$id/songs/$songId/edit
 
 function EditTrackPage() {
   const { id: albumId, songId } = Route.useParams();
+  const goBack = useBackNavigation();
   const queryClient = useQueryClient();
 
   const {
@@ -48,7 +50,7 @@ function EditTrackPage() {
     return (
       <div className="flex flex-col items-center justify-center gap-4 p-8">
         <p className="text-destructive">Failed to load track</p>
-        <Button variant="outline" onClick={() => window.history.back()}>
+        <Button variant="outline" onClick={goBack}>
           Go Back
         </Button>
       </div>

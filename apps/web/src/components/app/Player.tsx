@@ -1,23 +1,16 @@
 import { useMediaQuery } from '@/hooks/use-media-query';
-import {
-  emitCurrentTimeSync,
-  firePlaybackCommand,
-  isPlaybackSyncConnected,
-} from '@/lib/playback/sync/playback-sync';
-import { usePlayerStore } from '@/stores/player-store/player.store';
+import { LARGE_SCREEN_QUERY, PHONE_QUERY } from '@/lib/breakpoints';
+import { useCommitSeek } from '@/hooks/use-commit-seek';
 import { PlayerActions } from './player/PlayerActions';
 import { PlayerControls } from './player/PlayerControls';
 import { PlayerMobile } from './player/PlayerMobile';
 import { PlayerTrackInfo } from './player/PlayerTrackInfo';
 import { usePlayerAudio } from './player/use-player-audio';
 
-const MOBILE_BREAKPOINT = '(max-width: 767px)';
-const LARGE_BREAKPOINT = '(min-width: 1200px)';
-
 export function AppPlayer() {
-  const isMobile = useMediaQuery(MOBILE_BREAKPOINT);
-  const isLargeScreen = useMediaQuery(LARGE_BREAKPOINT);
-  const { currentTrack, playbackVersion } = usePlayerStore();
+  const isMobile = useMediaQuery(PHONE_QUERY);
+  const isLargeScreen = useMediaQuery(LARGE_SCREEN_QUERY);
+  const commitSeek = useCommitSeek();
   const {
     audioRef,
     handleTimeUpdate,
@@ -34,14 +27,6 @@ export function AppPlayer() {
     if (audioRef.current) {
       audioRef.current.currentTime = time;
     }
-  };
-
-  const handleSeekCommit = (time: number) => {
-    if (!isPlaybackSyncConnected() || !currentTrack || playbackVersion === 0) {
-      return;
-    }
-
-    firePlaybackCommand(emitCurrentTimeSync(time), 'emitCurrentTimeSync');
   };
 
   return (
@@ -68,7 +53,7 @@ export function AppPlayer() {
             formatTime={formatTime}
             formatTimeLeft={formatTimeLeft}
             onSeek={handleSeek}
-            onSeekCommit={handleSeekCommit}
+            onSeekCommit={commitSeek}
             showMp3StreamBadge={isMp3FormatFallback}
           />
 

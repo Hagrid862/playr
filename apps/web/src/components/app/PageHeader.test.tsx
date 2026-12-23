@@ -10,6 +10,7 @@ vi.mock('@tanstack/react-router', () => ({
   useRouter: () => ({
     history: {
       back: mockBack,
+      canGoBack: () => true,
     },
   }),
   useSearch: () => ({}),

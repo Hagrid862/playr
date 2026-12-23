@@ -15,11 +15,14 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
 
 describe('SubHeader', () => {
   const mockBack = vi.fn();
+  const mockNavigate = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(useRouter).mockReturnValue({
-      history: { back: mockBack },
+      history: { back: mockBack, canGoBack: () => true },
+      navigate: mockNavigate,
+      state: { location: { pathname: '/app/library/albums/a1' } },
     } as any);
   });
 
@@ -44,6 +47,20 @@ describe('SubHeader', () => {
     const backButton = await screen.findByTestId('sub-header-back');
     fireEvent.click(backButton);
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it('navigates to the parent page when there is no history to go back to', async () => {
+    vi.mocked(useRouter).mockReturnValue({
+      history: { back: mockBack, canGoBack: () => false },
+      navigate: mockNavigate,
+      state: { location: { pathname: '/app/library/albums/a1' } },
+    } as any);
+
+    customRenderWithRouter(<SubHeader title="Title" showBackButton={true} />);
+    fireEvent.click(await screen.findByTestId('sub-header-back'));
+
+    expect(mockBack).not.toHaveBeenCalled();
+    expect(mockNavigate).toHaveBeenCalledWith({ to: '/app/library/albums', replace: true });
   });
 
   it('calls onBackClick if provided instead of default back navigation', async () => {

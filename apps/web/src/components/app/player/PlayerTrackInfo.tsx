@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';
+import { SEEK_KEY_STEP } from '@/hooks/use-commit-seek';
 import { cn } from '@/lib/utils';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import { MusicNotesIcon, SparkleIcon } from '@phosphor-icons/react';
@@ -136,6 +137,12 @@ export function PlayerTrackInfo({
           value={currentTime}
           max={duration || 100}
           showThumb={false}
+          aria-label="Seek"
+          aria-valuetext={`${formatTime(currentTime)} of ${formatTime(duration)}`}
+          keyboardStep={SEEK_KEY_STEP}
+          onKeyboardCommit={onSeekCommit}
+          onFocus={() => setIsHoveringSlider(true)}
+          onBlur={() => setIsHoveringSlider(false)}
           onMouseEnter={() => setIsHoveringSlider(true)}
           onMouseLeave={() => setIsHoveringSlider(false)}
           onPointerDown={() => setIsDraggingSlider(true)}

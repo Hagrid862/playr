@@ -130,7 +130,9 @@ describe('PlayerMobile', () => {
         }),
       );
 
-      customRender(<PlayerMobile formatTime={formatTime} formatTimeLeft={formatTimeLeft} />);
+      customRender(
+        <PlayerMobile formatTime={formatTime} formatTimeLeft={formatTimeLeft} compact={false} />,
+      );
       expect(formatTime).toHaveBeenCalledWith(60);
       expect(formatTimeLeft).toHaveBeenCalledWith(60, 180);
     });
@@ -291,7 +293,7 @@ describe('PlayerMobile', () => {
       expect(screen.getByRole('slider')).toBeInTheDocument();
     });
 
-    it('renders artist name and time in compact mode', () => {
+    it('renders only the artists under the title in compact mode', () => {
       vi.mocked(usePlayerStore).mockReturnValue(
         buildState({
           currentTrack: playbackTrackFixture('1', { artists: ['Artist Alpha', 'Artist Beta'] }),
@@ -307,10 +309,27 @@ describe('PlayerMobile', () => {
       expect(
         screen.getByText((content) => content.includes('Artist Alpha, Artist Beta')),
       ).toBeInTheDocument();
-      // Use a more flexible matcher since the text is broken up by spans and spaces
-      expect(
-        screen.getByText((content) => content.includes('0:45') && content.includes('-2:15')),
-      ).toBeInTheDocument();
+      // The progress line replaces the times, which did not fit next to the names
+      expect(screen.queryByText(/0:45/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('opening the full player', () => {
+    it('opens it from the cover and title control', () => {
+      const setPlayerExpanded = vi.fn();
+      vi.mocked(usePlayerStore).mockReturnValue(
+        buildState({ currentTrack: playbackTrackFixture('1'), setPlayerExpanded }),
+      );
+
+      customRender(<PlayerMobile formatTime={formatTime} formatTimeLeft={formatTimeLeft} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Open player: Test Song' }));
+
+      expect(setPlayerExpanded).toHaveBeenCalledWith(true);
+    });
+
+    it('is disabled when nothing is selected', () => {
+      customRender(<PlayerMobile formatTime={formatTime} formatTimeLeft={formatTimeLeft} />);
+      expect(screen.getByRole('button', { name: 'Open player' })).toBeDisabled();
     });
   });
 

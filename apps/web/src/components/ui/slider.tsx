@@ -13,6 +13,10 @@ interface SliderProps extends Omit<
   onChange?: (value: number) => void;
   onPointerDown?: () => void;
   onPointerUp?: () => void;
+  /** Distance of one arrow key press; defaults to `step`. */
+  keyboardStep?: number;
+  /** Called after a key press changed the value (pointer changes end in `onPointerUp`). */
+  onKeyboardCommit?: (value: number) => void;
 }
 
 export function Slider({
@@ -24,6 +28,8 @@ export function Slider({
   onChange,
   onPointerDown,
   onPointerUp,
+  keyboardStep = step,
+  onKeyboardCommit,
   className,
   ...props
 }: SliderProps) {
@@ -53,11 +59,11 @@ export function Slider({
       switch (e.key) {
         case 'ArrowLeft':
         case 'ArrowDown':
-          nextValue = Math.max(min, steppedValue - step);
+          nextValue = Math.max(min, steppedValue - keyboardStep);
           break;
         case 'ArrowRight':
         case 'ArrowUp':
-          nextValue = Math.min(max, steppedValue + step);
+          nextValue = Math.min(max, steppedValue + keyboardStep);
           break;
         case 'Home':
           nextValue = min;
@@ -69,9 +75,11 @@ export function Slider({
           return;
       }
       e.preventDefault();
-      onChange?.(Math.min(max, Math.max(min, nextValue)));
+      const clamped = Math.min(max, Math.max(min, nextValue));
+      onChange?.(clamped);
+      onKeyboardCommit?.(clamped);
     },
-    [value, min, max, step, onChange],
+    [value, min, max, step, keyboardStep, onChange, onKeyboardCommit],
   );
 
   const handlePointerDown = (e: React.PointerEvent) => {
@@ -100,7 +108,7 @@ export function Slider({
       role="slider"
       aria-valuemin={min}
       aria-valuemax={max}
-      aria-valuenow={value}
+      aria-valuenow={Math.round(value)}
       tabIndex={0}
       className={cn(
         'relative flex items-center w-full h-4 group cursor-pointer touch-none select-none',

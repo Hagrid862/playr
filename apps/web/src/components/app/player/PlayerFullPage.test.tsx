@@ -45,6 +45,7 @@ vi.mock('sonner', () => ({
 }));
 
 vi.mock('framer-motion', () => ({
+  useReducedMotion: () => false,
   AnimatePresence: ({ children }: PropsWithChildren) => <>{children}</>,
   motion: {
     div: ({ children, ...props }: PropsWithChildren<Record<string, unknown>>) => (
@@ -117,6 +118,39 @@ describe('PlayerFullPage', () => {
     });
   });
 
+  describe('dialog behaviour', () => {
+    it('is a named dialog that takes focus', () => {
+      customRender(<PlayerFullPage />);
+      expect(screen.getByRole('dialog', { name: 'Full player' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Close player' })).toHaveFocus();
+    });
+
+    // It takes focus while still below the screen; scrolling to it would hide its own header
+    it('moves focus in and out without scrolling the page', () => {
+      const opener = document.body.appendChild(document.createElement('button'));
+      opener.focus();
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+
+      const { unmount } = customRender(<PlayerFullPage />);
+      unmount();
+
+      expect(focus.mock.calls).toEqual([[{ preventScroll: true }], [{ preventScroll: true }]]);
+      expect(opener).toHaveFocus();
+      focus.mockRestore();
+      opener.remove();
+    });
+
+    it('closes on Escape', () => {
+      const setPlayerExpanded = vi.fn();
+      vi.mocked(usePlayerStore).mockReturnValue(buildState({ setPlayerExpanded }));
+
+      customRender(<PlayerFullPage />);
+      fireEvent.keyDown(window, { key: 'Escape' });
+
+      expect(setPlayerExpanded).toHaveBeenCalledWith(false);
+    });
+  });
+
   describe('rendering', () => {
     it('renders header with Now Playing label and close button', () => {
       customRender(<PlayerFullPage />);
@@ -172,6 +206,20 @@ describe('PlayerFullPage', () => {
       customRender(<PlayerFullPage />);
       const img = screen.getByRole('presentation');
       expect(img).toHaveAttribute('src', 'http://example.com/cover-art.jpg');
+    });
+
+    it('puts the blurred cover behind the player', () => {
+      vi.mocked(usePlayerStore).mockReturnValue(
+        buildState({
+          currentTrack: playbackTrackFixture('1', { albumArt: 'http://example.com/cover.jpg' }),
+        }),
+      );
+
+      customRender(<PlayerFullPage />);
+      expect(screen.getByTestId('player-backdrop').querySelector('img')).toHaveAttribute(
+        'src',
+        'http://example.com/cover.jpg',
+      );
     });
 
     it('renders MusicNotes placeholder when no cover', () => {

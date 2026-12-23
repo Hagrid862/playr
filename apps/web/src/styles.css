@@ -4,6 +4,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Phones held sideways: not enough height to stack things */
+@custom-variant short (@media (max-height: 500px) and (orientation: landscape));
+
 body {
   @apply m-0;
   font-family:
