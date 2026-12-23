@@ -127,11 +127,13 @@ test.describe("Home: from guest screen to first listen", () => {
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/\/app\/library\/albums\/create/);
 
+      // Listen before tabbing there: Playwright starts intercepting file pickers in
+      // the background, and a key press right after can get ahead of it.
+      const fileChooser = page.waitForEvent("filechooser");
       await tabTo(
         page,
         page.getByRole("button", { name: /Click here or drop audio files/ }),
       );
-      const fileChooser = page.waitForEvent("filechooser");
       await page.keyboard.press("Enter");
       await fileChooser;
     });
