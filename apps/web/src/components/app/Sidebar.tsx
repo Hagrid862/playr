@@ -28,13 +28,12 @@ import {
   SquaresFourIcon,
   StarIcon,
 } from '@phosphor-icons/react';
-import { PlaylistSystemRole } from '@repo/db';
+import { PlaylistSystemRole, type LibraryPlaylistPinRowSchema } from '@repo/contracts';
 import { useLibraryPlaylistPins } from '@/hooks/api/library-playlists/useLibraryPlaylistPins';
 import { useLogout } from '@/hooks/api/auth/useLogout';
 import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { getSessionSignal } from '@/lib/session-boundary';
 import { useSearchPreferencesStore } from '@/stores/search-preferences.store';
-import type { LibraryPlaylistPinRowSchema } from '@repo/contracts';
 import { z } from 'zod';
 import { useMediaQuery } from '@/hooks/use-media-query';
 

@@ -1,4 +1,4 @@
-import { GenreKind } from "@repo/db";
+import { GenreKind } from "../../database";
 import { z } from "zod";
 import { createApiResponseSchema } from "../../api";
 

@@ -188,10 +188,11 @@ export function CompactSearch({
                           search: (prev: any) => ({
                             ...prev,
                             query: result.name,
+                            page: 1,
                             filters: {
                               ...prev.filters,
                               categories: [result.type],
-                              visibility: currentScope === 'library' ? 'private' : 'public',
+                              visibility: currentScope === 'library' ? 'private' : undefined,
                             },
                           }),
                         });

@@ -12,8 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import type { ZodGenreInfer } from '@repo/contracts';
-import { AlbumType } from '@repo/db';
+import { type ZodGenreInfer, AlbumType } from '@repo/contracts';
 import { Link } from '@tanstack/react-router';
 import { CameraIcon, MusicNotesIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';

@@ -1,5 +1,5 @@
 import { randBetweenDate, randPastDate, randUuid } from "@ngneat/falso";
-import { RefreshToken } from "@repo/db";
+import { type RefreshTokenModel as RefreshToken } from "@repo/contracts";
 
 export function refreshTokenBuilder(
   overrides?: Partial<RefreshToken>,

@@ -1,6 +1,6 @@
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
-import { SearchQueryImpl } from '../impl/search.query';
-import { SearchService } from '../../services/search.service';
+import { SearchQueryImpl } from '@/features/search/queries/impl/search.query';
+import { SearchService } from '@/features/search/services/search.service';
 import { SearchResultsResponse } from '@repo/contracts';
 
 type searchData = SearchResultsResponse['data'];

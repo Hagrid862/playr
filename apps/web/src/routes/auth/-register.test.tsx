@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouteComponent } from './register';
 import { userBuilder, emailAddressBuilder } from '@repo/testing';
-import { EmailStatus } from '@repo/db';
+import { EmailStatus } from '@repo/contracts';
 import React from 'react';
 
 // Mock hooks

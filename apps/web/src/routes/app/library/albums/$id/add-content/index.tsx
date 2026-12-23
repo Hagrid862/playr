@@ -1,5 +1,11 @@
 import { AlbumAudioDropCard } from '@/components/library/albums/create/AlbumAudioDropCard';
 import { CreateLibraryGenreNameModal } from '@/components/library/albums/create/CreateLibraryGenreNameModal';
+import { AlbumImportReportView } from '@/components/library/albums/import/AlbumImportReportView';
+import {
+  getAlbumImportMessage,
+  useAlbumImport,
+  type AlbumImportRequest,
+} from '@/components/library/albums/import/useAlbumImport';
 import { LibraryAlbumFromFilesTracksSection } from '@/components/library/albums/create/LibraryAlbumFromFilesTracksSection';
 import { makeLocalPendingGenreId } from '@/components/library/albums/create/pendingLibraryGenre';
 import { CoverSelectionBanner } from '@/components/library/tracks/bulk/CoverSelectionBanner';
@@ -9,13 +15,8 @@ import { Button } from '@/components/ui/button';
 import { GlobalDropzone } from '@/components/ui/GlobalDropzone';
 import { Separator } from '@/components/ui/separator';
 import { useLibraryAlbum } from '@/hooks/api/library-albums/useLibraryAlbum';
-import { useUploadLibraryAlbumCover } from '@/hooks/api/library-albums/useUploadLibraryAlbumCover';
 import { useLibraryGenres } from '@/hooks/api/library-genres/useLibraryGenres';
-import { useCreateLibraryGenre } from '@/hooks/api/library-genres/useCreateLibraryGenre';
-import { useBulkCreateLibraryTracks } from '@/hooks/api/library-tracks/useBulkCreateLibraryTracks';
 import { UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';
-import { getStorageQuotaErrorToastMessage } from '@/lib/storage-quota-error';
-import type { BulkTrackItem } from '@/lib/types/library';
 import type { ZodAlbumInfer, ZodGenreInfer } from '@repo/contracts';
 import { CircleNotchIcon, DiscIcon, InfoIcon, UploadSimpleIcon } from '@phosphor-icons/react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
@@ -54,9 +55,7 @@ function AddContentPage() {
 
 function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
   const navigate = useNavigate();
-  const { mutateAsync: bulkCreateTracks, isPending: isBulkPending } = useBulkCreateLibraryTracks();
-  const { mutateAsync: uploadCover, isPending: isCoverPending } = useUploadLibraryAlbumCover();
-  const { mutateAsync: createLibraryGenre } = useCreateLibraryGenre();
+  const { run: runImport, report, isImporting } = useAlbumImport();
 
   const { data: genresResponse, isLoading: isLoadingGenres } = useLibraryGenres({
     page: 1,
@@ -91,38 +90,23 @@ function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
     [activeGenreCreationCallback],
   );
 
-  const onSubmitTracks = useCallback(
-    async (tracks: BulkTrackItem[], selectedCover: File | null) => {
-      setSubmitError(null);
-      try {
-        if (selectedCover) {
-          await uploadCover({ id: album.id, file: selectedCover });
-        }
-        await bulkCreateTracks({
-          album,
-          tracks,
-          pendingGenres,
-          createLibraryGenre,
-        });
-        toast.success(
-          selectedCover
-            ? `Uploaded ${tracks.length} track${tracks.length !== 1 ? 's' : ''} and updated album cover`
-            : `Successfully uploaded ${tracks.length} track${tracks.length !== 1 ? 's' : ''}`,
-        );
-        navigate({ to: '/app/library/albums/$id', params: { id: album.id } });
-      } catch (error) {
-        console.error(error);
-        const message = getStorageQuotaErrorToastMessage(
-          error,
-          'Failed to upload tracks. Please try again.',
-        );
-        setSubmitError(message);
-        toast.error(message);
-        throw error;
-      }
-    },
-    [album, bulkCreateTracks, createLibraryGenre, navigate, pendingGenres, uploadCover],
-  );
+  const submitImport = async (request: AlbumImportRequest) => {
+    setSubmitError(null);
+    const failed = await runImport(request);
+    if (failed) {
+      const message = getAlbumImportMessage(failed);
+      setSubmitError(message);
+      toast.error(message);
+      return;
+    }
+    const count = request.tracks.length;
+    toast.success(
+      request.cover
+        ? `Uploaded ${count} track${count !== 1 ? 's' : ''} and updated album cover`
+        : `Successfully uploaded ${count} track${count !== 1 ? 's' : ''}`,
+    );
+    navigate({ to: '/app/library/albums/$id', params: { id: album.id } });
+  };
 
   const {
     tracks,
@@ -136,7 +120,10 @@ function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
     removeTrack,
     clearAll,
     handleSubmit,
-  } = useBulkTrackUpload({ album, onSubmit: onSubmitTracks });
+  } = useBulkTrackUpload({
+    album,
+    onSubmit: (selected, cover) => submitImport({ album, tracks: selected, cover, pendingGenres }),
+  });
 
   const usedGenreIdsFromTracks = useMemo(() => {
     const used = new Set<string>();
@@ -157,7 +144,18 @@ function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
     (t) => !t.title.trim() || t.trackNumber < 1 || t.diskNumber < 1,
   );
   const isFormValid = tracks.length > 0 && !hasInvalidTracks && !isLoadingGenres;
-  const isSubmitting = isBulkPending || isCoverPending;
+  const isSubmitting = isImporting;
+
+  // Once a track exists the form no longer matches the server; show what is saved instead.
+  if (report && Object.keys(report.progress.trackIds).length > 0) {
+    return (
+      <AlbumImportReportView
+        report={report}
+        isRetrying={isImporting}
+        onRetry={() => submitImport(report.request)}
+      />
+    );
+  }
 
   return (
     <div className="-mx-4 flex max-lg:h-full min-h-0 w-[calc(100%+2rem)] min-w-0 flex-col gap-6 overflow-y-auto px-4 pb-6 md:pb-8 lg:h-[calc(100dvh-15rem)] lg:max-h-[calc(100dvh-15rem)] lg:min-h-[calc(100dvh-15rem)] lg:px-6 xl:px-8">

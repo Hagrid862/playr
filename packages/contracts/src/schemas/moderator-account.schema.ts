@@ -1,4 +1,4 @@
-import { type ModeratorAccount } from "@repo/db";
+import { type ModeratorAccountModel as ModeratorAccount } from "../database";
 import z from "zod";
 import { zodDateTime, zodDateTimeNullable } from "../utils/zod-datetime";
 

@@ -3,3 +3,6 @@ alwaysApply: true
 ---
 
 If you modify dependencies (package.json), Dockerfiles, or other files that require a rebuild, DO NOT run dev commands. Instead, rebuild the Docker images and restart containers to apply changes and reinstall dependencies by running:
+
+- Development stack (`docker-compose.yml`), which installs dependencies when a container starts: `docker compose up -d --force-recreate api web`
+- Production images (`docker-compose.prod.yml`), after Dockerfile changes: `docker compose -f docker-compose.prod.yml up -d --build --wait`

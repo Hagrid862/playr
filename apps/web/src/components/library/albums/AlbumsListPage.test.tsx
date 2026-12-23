@@ -1,10 +1,14 @@
 import { useLibraryAlbumsInfinite } from '@/hooks/api/library-albums/useLibraryAlbumsInfinite';
 import { UNKNOWN_ALBUM_LABEL, UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';
-import type { GetLibraryAlbumsResponse, ZodAlbum } from '@repo/contracts';
+import {
+  type GetLibraryAlbumsResponse,
+  type ZodAlbum,
+  AlbumSystemKind,
+  AlbumType,
+} from '@repo/contracts';
 import { albumBuilder, artistBuilder } from '@repo/testing';
 import { customRender } from '@repo/testing/web';
 import { screen, within } from '@testing-library/react';
-import { AlbumSystemKind, AlbumType } from '@repo/db';
 import type { InfiniteData } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AlbumsListPage } from './AlbumsListPage';

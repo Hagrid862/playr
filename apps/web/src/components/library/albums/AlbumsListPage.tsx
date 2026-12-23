@@ -6,8 +6,7 @@ import { useInfiniteScrollFetch } from '@/hooks/useInfiniteScrollFetch';
 import { LIBRARY_SCROLL_CLEAR_PLAYER_CLASS } from '@/lib/app-player-layout';
 import { UNKNOWN_ALBUM_LABEL, UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';
 import { cn } from '@/lib/utils';
-import type { ZodAlbum } from '@repo/contracts';
-import { AlbumSystemKind } from '@repo/db';
+import { type ZodAlbum, AlbumSystemKind } from '@repo/contracts';
 import { DiscIcon } from '@phosphor-icons/react';
 import { useMemo } from 'react';
 

@@ -78,7 +78,7 @@ describe('UpdateLibraryTrackHandler', () => {
 
     const result = await handler.execute(command);
 
-    expect(result).toEqual(updatedTrack);
+    expect(result).toEqual({ ...updatedTrack, sourceSha256: undefined });
     expect(trackRepository.getByIdForOwner).toHaveBeenCalledWith(trackId, userId);
 
     // Check update payload structure (artistIds Connect/Disconnect logic)
@@ -103,7 +103,7 @@ describe('UpdateLibraryTrackHandler', () => {
     );
     const result = await handler.execute(commandNoArtists);
 
-    expect(result).toEqual(updatedTrack);
+    expect(result).toEqual({ ...updatedTrack, sourceSha256: undefined });
     expect(trackRepository.update).toHaveBeenCalledWith(
       trackId,
       expect.objectContaining({

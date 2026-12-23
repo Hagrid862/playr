@@ -1,4 +1,4 @@
-import { type CommunityProfile } from "@repo/db";
+import { type CommunityProfileModel as CommunityProfile } from "../database";
 import z from "zod";
 import { zodDateTime, zodDateTimeNullable } from "../utils/zod-datetime";
 import { ArtistSchema, type ZodArtist } from "./artist.schema";

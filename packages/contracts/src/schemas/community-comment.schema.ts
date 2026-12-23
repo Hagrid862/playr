@@ -1,4 +1,4 @@
-import { type CommunityComment } from "@repo/db";
+import { type CommunityCommentModel as CommunityComment } from "../database";
 import z from "zod";
 import { zodDateTime, zodDateTimeNullable } from "../utils/zod-datetime";
 

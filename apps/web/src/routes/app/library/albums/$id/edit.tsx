@@ -11,8 +11,7 @@ import { useCreateLibraryGenre } from '@/hooks/api/library-genres/useCreateLibra
 import { useBulkCreateLibraryTracks } from '@/hooks/api/library-tracks/useBulkCreateLibraryTracks';
 import { useDeleteLibraryTrack } from '@/hooks/api/library-tracks/useDeleteLibraryTrack';
 import { useUpdateLibraryTrack } from '@/hooks/api/library-tracks/useUpdateLibraryTrack';
-import type { UpdateLibraryAlbumRequest } from '@repo/contracts';
-import { AlbumSystemKind } from '@repo/db';
+import { type UpdateLibraryAlbumRequest, AlbumSystemKind } from '@repo/contracts';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { getStorageQuotaErrorToastMessage } from '@/lib/storage-quota-error';
 import { useCallback, useState } from 'react';
@@ -100,12 +99,18 @@ function EditAlbumComponent() {
         }
 
         if (newTracksResolved.length > 0) {
-          await bulkCreateTracks({
+          const { failures } = await bulkCreateTracks({
             album,
             tracks: newTracksResolved,
             pendingGenres: extras?.pendingGenres,
             createLibraryGenre,
           });
+          const failed = Object.values(failures);
+          if (failed.length > 0) {
+            throw new Error(
+              `${failed.length} of ${newTracksResolved.length} new files were not saved: ${failed[0]}`,
+            );
+          }
         }
 
         toast.success('Album saved');

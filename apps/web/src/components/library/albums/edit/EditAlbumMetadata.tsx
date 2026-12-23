@@ -1,9 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { DatePickerField, SelectField } from '@/components/form';
-import { AlbumType } from '@repo/db';
+import { AlbumType, type ZodGenreInfer } from '@repo/contracts';
 import { XIcon } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
-import type { ZodGenreInfer } from '@repo/contracts';
 
 import { LibraryAlbumArtistPicker } from '../create/LibraryAlbumArtistPicker';
 import { LibraryAlbumGenrePicker } from '../create/LibraryAlbumGenrePicker';

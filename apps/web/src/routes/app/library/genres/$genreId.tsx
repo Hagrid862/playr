@@ -16,6 +16,7 @@ import { useLibraryAlbumsInfinite } from '@/hooks/api/library-albums/useLibraryA
 import { useLibraryGenre } from '@/hooks/api/library-genres/useLibraryGenre';
 import { useLibraryTracksInfinite } from '@/hooks/api/library-tracks/useLibraryTracksInfinite';
 import { UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';
+import { getTrackAudioState } from '@/lib/library/trackAudioState';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import type { ZodLibraryAlbumInfer, ZodTrack } from '@repo/contracts';
@@ -248,13 +249,7 @@ function GenreDetail() {
 
                   <div className="flex flex-col">
                     {group.tracks.map((track, i) => {
-                      const isProcessing =
-                        track.audioFiles?.some(
-                          (f) => f.status === 'pending' || f.status === 'processing',
-                        ) ?? false;
-                      const isFailed =
-                        (track.audioFiles?.length ?? 0) > 0 &&
-                        track.audioFiles?.every((f) => f.status === 'failed') === true;
+                      const { isProcessing, isFailed } = getTrackAudioState(track);
 
                       return (
                         <SongCard

@@ -14,6 +14,9 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { AlbumSchema, ZodAlbum } from '@repo/contracts';
 import { CreateLibraryAlbumCommand } from '../impl/create-library-album.command';
 
+const haveSameIds = (left: string[], right: string[]) =>
+  left.length === right.length && left.every((id) => right.includes(id));
+
 @CommandHandler(CreateLibraryAlbumCommand)
 export class CreateLibraryAlbumHandler implements ICommandHandler<CreateLibraryAlbumCommand> {
   constructor(
@@ -58,9 +61,50 @@ export class CreateLibraryAlbumHandler implements ICommandHandler<CreateLibraryA
     }
 
     const album = await this.unitOfWork.runInTransaction(async () => {
-      const existingAlbum = await this.albumRepository.getByNameForOwner(request.name, userId);
+      // Two identical requests must not both find the name free.
+      await this.unitOfWork.lock('album-name', `${userId}:${request.name}`);
+      const existingAlbum = await this.albumRepository.getByNameForOwner(request.name, userId, {
+        include: {
+          artists: true,
+          genres: true,
+          tracks: {
+            where: { deletedAt: null },
+            select: {
+              sourceSha256: true,
+              audioFiles: { where: { isOriginal: true }, select: { contentSha256: true } },
+            },
+          },
+        },
+      });
 
       if (existingAlbum) {
+        const files = new Set(request.fileSha256s);
+        const holdsOnly = existingAlbum.tracks.every((track) =>
+          track.audioFiles.length > 0
+            ? track.audioFiles.some((audio) => files.has(audio.contentSha256 ?? ''))
+            : files.has(track.sourceSha256 ?? ''),
+        );
+        // The same request again, after an import that stopped part way.
+        const isRepeat =
+          holdsOnly &&
+          existingAlbum.type === request.type &&
+          (existingAlbum.description ?? '') === (request.description ?? '') &&
+          existingAlbum.releaseDate?.getTime() ===
+            (request.releaseDate ? new Date(request.releaseDate).getTime() : undefined) &&
+          haveSameIds(
+            existingAlbum.artists.map((artist) => artist.id),
+            dedupedArtistIds,
+          ) &&
+          haveSameIds(
+            existingAlbum.genres.map((genre) => genre.genreId),
+            uniqueGenreIds ?? [],
+          );
+
+        if (isRepeat) {
+          // The tracks were only read to compare, and lack the fields of a response.
+          const { tracks: _compared, ...repeated } = existingAlbum;
+          return repeated;
+        }
         throw new ConflictException('This album name is already taken');
       }
 

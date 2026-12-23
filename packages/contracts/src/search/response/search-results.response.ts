@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Visibility, AlbumType } from "@repo/db";
+import { Visibility, AlbumType } from "../../database";
 import {
   SearchFiltersSchema,
   SearchOrderBySchema,

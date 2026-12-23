@@ -22,7 +22,6 @@
     "format:check": "prettier --check \"src/**/*.{ts,tsx,js,jsx}\""
   },
   "dependencies": {
-    "@repo/db": "workspace:*",
     "zod": "^4.6.6"
   },
   "devDependencies": {

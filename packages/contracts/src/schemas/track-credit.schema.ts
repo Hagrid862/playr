@@ -1,4 +1,4 @@
-import { CreditRole, type TrackCredit } from "@repo/db";
+import { CreditRole, type TrackCreditModel as TrackCredit } from "../database";
 import z from "zod";
 import { zodDateTime } from "../utils/zod-datetime";
 import { TrackSchema, type ZodTrack } from "./track.schema";

@@ -1,4 +1,4 @@
-import { type LibraryAlbum } from "@repo/db";
+import { type LibraryAlbumModel as LibraryAlbum } from "../database";
 import z from "zod";
 import { zodDateTime, zodDateTimeNullable } from "../utils/zod-datetime";
 import { AlbumSchema, type ZodAlbum } from "./album.schema";

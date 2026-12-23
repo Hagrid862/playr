@@ -23,9 +23,6 @@ export default defineConfig({
       '@repo/contracts': fileURLToPath(
         new URL('../../packages/contracts/src/index.ts', import.meta.url),
       ),
-      '@repo/db': fileURLToPath(
-        new URL('../../packages/db/src/generated/prisma/browser.ts', import.meta.url),
-      ),
     },
   },
   test: {

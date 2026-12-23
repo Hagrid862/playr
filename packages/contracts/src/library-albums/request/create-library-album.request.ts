@@ -1,8 +1,9 @@
-import { AlbumType } from "@repo/db";
+import { AlbumType } from "../../database";
 import { z } from "zod";
 import { zodDateTimeNullable } from "../../utils";
 import { libraryAlbumCreateArtistIdsSchema } from "../../utils/artist-ids";
 import { libraryGenreIdsSchema } from "../../utils/genre-ids";
+import { sha256HexSchema } from "../../utils/sha256";
 import { zodRequiredString } from "../../utils/zod-shared";
 
 export const CreateLibraryAlbumRequestSchema = z.object({
@@ -22,6 +23,11 @@ export const CreateLibraryAlbumRequestSchema = z.object({
   releaseDate: zodDateTimeNullable(),
   /** Optional initial genres (system + this library's custom). */
   genreIds: libraryGenreIdsSchema.optional(),
+  /**
+   * The audio files about to be imported. An album of this name that holds nothing but
+   * these files is the same import sent again, and is returned instead of refused.
+   */
+  fileSha256s: z.array(sha256HexSchema).max(1000).optional(),
 });
 
 export type CreateLibraryAlbumRequest = z.infer<

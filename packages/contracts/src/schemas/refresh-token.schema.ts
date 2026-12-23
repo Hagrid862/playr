@@ -1,4 +1,4 @@
-import { type RefreshToken } from "@repo/db";
+import { type RefreshTokenModel as RefreshToken } from "../database";
 import z from "zod";
 import { zodDateTime, zodDateTimeNullable } from "../utils/zod-datetime";
 

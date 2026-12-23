@@ -11,8 +11,8 @@ import {
   AudioQuality,
   FileBucket,
   ProcessingStatus,
-  type AudioFile,
-} from "@repo/db";
+  type AudioFileModel as AudioFile,
+} from "@repo/contracts";
 
 export function audioFileBuilder(overrides?: Partial<AudioFile>): AudioFile {
   const format = rand([
@@ -46,6 +46,7 @@ export function audioFileBuilder(overrides?: Partial<AudioFile>): AudioFile {
     channels: null,
     isOriginal: true,
     waveformJson: null,
+    contentSha256: null,
     trackId: randUuid(),
     quality: AudioQuality.original,
     status: ProcessingStatus.pending,

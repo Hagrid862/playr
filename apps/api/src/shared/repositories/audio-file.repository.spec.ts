@@ -77,6 +77,7 @@ describe('AudioFileRepository', () => {
     channels: 2,
     isOriginal: true,
     waveformJson: null,
+    contentSha256: null,
     trackId: 'track-1',
     quality: AudioQuality.original,
     status: ProcessingStatus.complete,

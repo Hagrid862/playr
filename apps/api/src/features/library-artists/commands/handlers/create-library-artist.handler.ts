@@ -48,6 +48,8 @@ export class CreateLibraryArtistHandler implements ICommandHandler<CreateLibrary
     }
 
     const artist = await this.unitOfWork.runInTransaction(async () => {
+      // Two identical requests must not both find the name free.
+      await this.unitOfWork.lock('artist-name', `${userId}:${request.name}`);
       const existingArtist = await this.artistRepository.getByNameForOwner(request.name, userId);
 
       if (existingArtist) {

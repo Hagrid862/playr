@@ -1,5 +1,4 @@
-import type { UpdateLibraryAlbumRequest } from "@repo/contracts";
-import { AlbumType } from "@repo/db";
+import { type UpdateLibraryAlbumRequest, AlbumType } from "@repo/contracts";
 
 const DEFAULT_UPDATE_LIBRARY_ALBUM_REQUEST = {
   name: "",

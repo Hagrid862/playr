@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import type { PlaybackDevice, PlaybackState } from '@repo/contracts';
 import { userBuilder } from '@repo/testing/builders';
-import { PrismaServiceMock } from '@repo/testing/nestjs';
+import { PrismaServiceMock } from '../src/testing/prisma-service.mock';
 import { TokenService } from '../src/features/auth/services/token.service';
 import { PlaybackGateway } from '../src/features/playback/playback.gateway';
 import type { FakePlaybackRedis } from './fake-playback-redis';

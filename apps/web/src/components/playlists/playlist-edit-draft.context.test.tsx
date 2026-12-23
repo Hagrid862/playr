@@ -3,10 +3,9 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { DragEndEvent } from '@dnd-kit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlaylistEditDraftProvider, usePlaylistEditDraft } from './playlist-edit-draft.context';
-import { PlaylistSystemRole } from '@repo/db';
+import { PlaylistSystemRole, type PlaylistTrackSort } from '@repo/contracts';
 import { toast } from 'sonner';
 import { ApiError } from '@/lib/api-error';
-import type { PlaylistTrackSort } from '@repo/contracts';
 
 // Mock mutations
 const updatePlaylistMock = vi.fn();

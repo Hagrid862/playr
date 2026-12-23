@@ -1,5 +1,5 @@
 import { randBetweenDate, randPastDate, randUuid } from "@ngneat/falso";
-import { type LibraryAlbum } from "@repo/db";
+import { type LibraryAlbumModel as LibraryAlbum } from "@repo/contracts";
 
 export function libraryAlbumBuilder(
   overrides?: Partial<LibraryAlbum>,

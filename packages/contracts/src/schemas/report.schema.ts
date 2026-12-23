@@ -1,4 +1,4 @@
-import { ReportStatus, type Report } from "@repo/db";
+import { ReportStatus, type ReportModel as Report } from "../database";
 import z from "zod";
 import { zodDateTime, zodDateTimeNullable } from "../utils/zod-datetime";
 

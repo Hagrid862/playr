@@ -1,4 +1,4 @@
-import { AlbumType } from '@repo/db';
+import { AlbumType } from '@repo/contracts';
 import { format, isValid } from 'date-fns';
 
 /** Album–genre join rows as returned on `Album.genres`. */

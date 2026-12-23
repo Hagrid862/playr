@@ -7,6 +7,7 @@ import { PlayerPage } from "./player.po";
 import { RegistrationPage } from "./registration.po";
 import { getOtpFromMailhog } from "./mailhog.helper";
 import { VerifyEmailPage } from "./verify-email.po";
+import { secondTestAudio } from "./test-data.helper";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -144,11 +145,7 @@ test.describe("Playback Functionality", () => {
       expect(albumId).toBeTruthy();
 
       await page.goto(`/app/library/albums/${albumId}/add-content`);
-      const dummyAudioPath = path.resolve(
-        __dirname,
-        "../../ui-tests/assets/test-audio.mp3",
-      );
-      await page.setInputFiles('input[type="file"]', dummyAudioPath);
+      await page.setInputFiles('input[type="file"]', secondTestAudio());
       await page.waitForTimeout(500);
       await expect(
         page.getByText(

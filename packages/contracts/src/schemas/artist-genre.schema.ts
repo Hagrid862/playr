@@ -1,4 +1,4 @@
-import { type ArtistGenre } from "@repo/db";
+import { type ArtistGenreModel as ArtistGenre } from "../database";
 import z from "zod";
 import { zodDateTime } from "../utils/zod-datetime";
 import { ArtistSchema, type ZodArtist } from "./artist.schema";

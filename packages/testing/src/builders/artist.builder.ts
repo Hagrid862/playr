@@ -6,7 +6,7 @@ import {
   randSinger,
   randUuid,
 } from "@ngneat/falso";
-import { Visibility, type Artist } from "@repo/db";
+import { Visibility, type ArtistModel as Artist } from "@repo/contracts";
 
 export function artistBuilder(overrides?: Partial<Artist>): Artist {
   const visibility = rand([

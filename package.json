@@ -20,7 +20,7 @@
     "docker:test:down:prod": "docker compose -f docker-compose.prod.yml -f docker-compose.test.yml --profile extras down",
     "test:coverage": "turbo run test:coverage",
     "prisma:generate": "turbo run prisma:generate",
-    "prisma:migrate": "turbo run prisma:migrate",
+    "prisma:migrate": "pnpm --filter @repo/db prisma:migrate",
     "prisma:reset": "turbo run prisma:reset",
     "prisma:push": "turbo run prisma:push",
     "prisma:studio": "turbo run prisma:studio"

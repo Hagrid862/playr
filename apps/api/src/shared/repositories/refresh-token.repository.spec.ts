@@ -566,6 +566,23 @@ describe('RefreshTokenRepository', () => {
     });
   });
 
+  describe('revokeActiveByToken', () => {
+    it.each([
+      [1, true],
+      [0, false],
+    ])('should report %i updated rows as %s', async (count, expected) => {
+      mockPrismaClient.refreshToken.updateMany.mockResolvedValue({ count });
+      const revokedAt = new Date();
+
+      await expect(repository.revokeActiveByToken('token123', revokedAt)).resolves.toBe(expected);
+
+      expect(mockPrismaClient.refreshToken.updateMany).toHaveBeenCalledWith({
+        where: { token: 'token123', revokedAt: null, deletedAt: null },
+        data: { revokedAt },
+      });
+    });
+  });
+
   describe('revokeAllBySessionId', () => {
     it('should revoke all refresh tokens by session id', async () => {
       mockPrismaClient.refreshToken.updateMany.mockResolvedValue({ count: 3 });

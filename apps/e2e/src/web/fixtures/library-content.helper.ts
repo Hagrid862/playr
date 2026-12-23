@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { DashboardPage } from "../dashboard.po";
 import { LibraryArtistsPage } from "../library-artists.po";
-import { TEST_AUDIO_PATH } from "../test-data.helper";
+import { secondTestAudio, TEST_AUDIO_PATH } from "../test-data.helper";
 
 export interface LibrarySeedResult {
   artistName: string;
@@ -179,7 +179,7 @@ export async function addSecondTrackToAlbum(
   await page.goto(`/app/library/albums/${albumId}/add-content`);
   await page
     .locator('input[type="file"][accept="audio/*"]')
-    .setInputFiles(TEST_AUDIO_PATH);
+    .setInputFiles(secondTestAudio());
   await page.waitForTimeout(500);
   await expect(
     page.getByText(

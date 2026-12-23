@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { DiscIcon, UsersThreeIcon, PlaylistIcon, MusicNotesIcon } from '@phosphor-icons/react';
 import { useAuthStore } from '@/stores/auth.store';
 import { ReactNode } from 'react';
-import { PlaylistSystemRole } from '@repo/db';
+import { PlaylistSystemRole } from '@repo/contracts';
 import { FavoritesPlaylistCover } from '@/components/playlists/FavoritesPlaylistCover';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';

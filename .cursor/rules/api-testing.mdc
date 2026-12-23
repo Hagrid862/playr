@@ -19,7 +19,7 @@ globs: ["**/*.spec.ts", "**/*.int-spec.ts"]
 ## File Naming and Config
 
 - Unit: `**/*.spec.ts` → `vitest.config.mts`
-- Integration: `integration/**/*.int-spec.ts` → `vitest.config.integration.mts`
+- Integration: `integration/**/*.int-spec.ts` → `integration/vitest.config.ts`
 
 ## Unit Test Structure
 

@@ -9,8 +9,7 @@ import {
 } from '@/hooks/api/library-playlists/useLibraryPlaylistMutations';
 import { useLibraryPlaylistDetail } from '@/hooks/api/library-playlists/useLibraryPlaylistDetail';
 import { useLibraryPlaylists } from '@/hooks/api/library-playlists/useLibraryPlaylists';
-import type { GetLibraryPlaylistDetailResponse } from '@repo/contracts';
-import { PlaylistSystemRole } from '@repo/db';
+import { type GetLibraryPlaylistDetailResponse, PlaylistSystemRole } from '@repo/contracts';
 import { useNavigate } from '@tanstack/react-router';
 import {
   createContext,

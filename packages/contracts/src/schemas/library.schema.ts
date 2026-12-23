@@ -1,4 +1,4 @@
-import { type Library } from "@repo/db";
+import { type LibraryModel as Library } from "../database";
 import z from "zod";
 import { zodDateTime, zodDateTimeNullable } from "../utils/zod-datetime";
 import {

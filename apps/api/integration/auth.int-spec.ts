@@ -8,7 +8,7 @@ import {
   sessionBuilder,
   userBuilder,
 } from '@repo/testing/builders';
-import { PrismaServiceMock } from '@repo/testing/nestjs';
+import { PrismaServiceMock } from '../src/testing/prisma-service.mock';
 import request from 'supertest';
 import { vi } from 'vitest';
 import { setupJwtAuthPrismaMocks } from './jwt-auth-prisma-setup';
@@ -383,12 +383,7 @@ describe('AuthController (Integration)', () => {
       );
 
       // Mock rotation (revoking old, creating new)
-      prismaMock.client.refreshToken.update.mockResolvedValue(
-        refreshTokenBuilder({
-          token: signedToken,
-          sessionId,
-        }),
-      );
+      prismaMock.client.refreshToken.updateMany.mockResolvedValue({ count: 1 });
       prismaMock.client.refreshToken.create.mockResolvedValue(
         refreshTokenBuilder({
           token: signedToken,
