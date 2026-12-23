@@ -5,6 +5,8 @@ import {
   extractCoverFromAudioFile,
   extractMetadataFromAudioFile,
 } from '@/lib/audio/audio-metadata';
+import { getImportFileHashes } from '@/lib/crypto/sha256HexFromBlob';
+import { endSession } from '@/lib/session-boundary';
 import { customRender } from '@repo/testing/web';
 import {
   CreateLibraryGenreResponseSchema,
@@ -49,6 +51,11 @@ vi.mock('./useLibraryAlbumFromFilesForm', async (importOriginal) => {
 vi.mock('@/hooks/api/library-artists/requests/checkLibraryArtistNameAvailability', () => ({
   checkLibraryArtistNameAvailability: vi.fn(),
 }));
+
+vi.mock('@/lib/crypto/sha256HexFromBlob', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/crypto/sha256HexFromBlob')>();
+  return { ...actual, getImportFileHashes: vi.fn(actual.getImportFileHashes) };
+});
 
 vi.mock('@/lib/audio/audio-metadata', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/audio/audio-metadata')>();
@@ -328,6 +335,50 @@ describe('LibraryAlbumFromFilesForm', () => {
       expect(navigateMock).toHaveBeenCalled();
       expect(toast.success).toHaveBeenCalledWith('Successfully created album and uploaded 1 track');
     });
+  });
+
+  const submitWithSlowHashing = async () => {
+    let finishHashing!: () => void;
+    vi.mocked(getImportFileHashes).mockImplementationOnce(
+      () => new Promise((resolve) => (finishHashing = () => resolve(['a'.repeat(64)]))),
+    );
+    const user = userEvent.setup();
+    renderForm({ cancelTo: '/back' });
+
+    const audioInput = document.querySelector('input[accept="audio/*"]') as HTMLInputElement;
+    await user.upload(audioInput, new File(['x'], 'song.mp3', { type: 'audio/mp3' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText(/album title/i)).toHaveValue('From Meta');
+    });
+    await user.click(screen.getByRole('button', { name: /create album.*upload/i }));
+    return { user, finishHashing: () => finishHashing() };
+  };
+
+  it('creates one album when the form is submitted again while files are hashed', async () => {
+    const { user, finishHashing } = await submitWithSlowHashing();
+
+    const button = screen.getByRole('button', { name: /preparing/i });
+    expect(button).toBeDisabled();
+    await user.click(button);
+    finishHashing();
+
+    await waitFor(() => expect(navigateMock).toHaveBeenCalled());
+    expect(createAlbumMock).toHaveBeenCalledTimes(1);
+    expect(bulkTracksMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('creates nothing when the account changes while files are hashed', async () => {
+    const { finishHashing } = await submitWithSlowHashing();
+
+    endSession();
+    finishHashing();
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /create album.*upload/i })).toBeEnabled(),
+    );
+    expect(createAlbumMock).not.toHaveBeenCalled();
+    expect(bulkTracksMock).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('shows what was saved and retries without creating the album again', async () => {

@@ -6,6 +6,7 @@ import { useLibraryArtists } from '@/hooks/api/library-artists/useLibraryArtists
 import { useCreateLibraryGenre } from '@/hooks/api/library-genres/useCreateLibraryGenre';
 import { useLibraryGenres } from '@/hooks/api/library-genres/useLibraryGenres';
 import { getImportFileHashes } from '@/lib/crypto/sha256HexFromBlob';
+import { getSessionSignal } from '@/lib/session-boundary';
 import { getStorageQuotaErrorToastMessage } from '@/lib/storage-quota-error';
 import { useLibraryStore } from '@/stores/library.store';
 import type { ZodAlbumInfer, ZodGenreInfer } from '@repo/contracts';
@@ -259,6 +260,10 @@ export function LibraryAlbumFromFilesForm({
     }
   }, [manualAlbumCoverPreviewUrl, removeManualAlbumCover, setSelectedCoverTrackId]);
 
+  // The mutations are not pending yet while files are hashed, so the form tracks the whole submit.
+  const [isPreparing, setIsPreparing] = useState(false);
+  const isPreparingRef = useRef(false);
+
   const progressStep = isCreatingArtist
     ? 'Creating artist...'
     : isCreatingGenre
@@ -269,11 +274,16 @@ export function LibraryAlbumFromFilesForm({
           ? 'Uploading cover...'
           : isUploadingTracks
             ? `Uploading ${tracks.length} track${tracks.length !== 1 ? 's' : ''}...`
-            : null;
+            : isPreparing
+              ? 'Preparing...'
+              : null;
 
   const submitImport = useCallback(
     async (request: AlbumImportRequest) => {
+      const session = getSessionSignal();
       const failed = await runImport(request);
+      // Logged out or switched account: nothing to say to whoever is here now
+      if (session.aborted) return;
       if (failed) {
         toast.error(getAlbumImportMessage(failed));
         return;
@@ -297,7 +307,11 @@ export function LibraryAlbumFromFilesForm({
     async (e: React.FormEvent) => {
       e.preventDefault();
       setSubmitError(null);
-      if (!isFormValid || !libraryId) return;
+      if (!isFormValid || !libraryId || isPreparingRef.current) return;
+      isPreparingRef.current = true;
+      setIsPreparing(true);
+      // Everything below belongs to the account that submitted the form
+      const session = getSessionSignal();
 
       // What follows takes a while too, and the upload is lost if the page is left now
       beginImport({ tracks, cover: coverFileForUpload });
@@ -313,6 +327,7 @@ export function LibraryAlbumFromFilesForm({
             let artistId = createdArtistIdsRef.current.get(aid);
             if (!artistId) {
               const createdArtist = await createLibraryArtist({ name: pending.name.trim() });
+              session.throwIfAborted();
               if (!createdArtist.data) {
                 throw new Error('Failed to create artist');
               }
@@ -333,6 +348,7 @@ export function LibraryAlbumFromFilesForm({
               throw new Error('Genre name is missing');
             }
             const createdGenre = await createLibraryGenre({ name: pendingGenre.name.trim() });
+            session.throwIfAborted();
             if (!createdGenre.data) {
               throw new Error('Failed to create genre');
             }
@@ -344,6 +360,8 @@ export function LibraryAlbumFromFilesForm({
 
         let album = savedAlbumRef.current;
         if (!album) {
+          const fileSha256s = await getImportFileHashes(tracks.map((track) => track.file));
+          session.throwIfAborted();
           const created = await createAlbum({
             name: formData.name,
             description: formData.description,
@@ -351,8 +369,9 @@ export function LibraryAlbumFromFilesForm({
             artistIds: resolvedAlbumArtistIds,
             releaseDate: formData.releaseDate,
             genreIds: resolvedGenreIds.length > 0 ? resolvedGenreIds : undefined,
-            fileSha256s: await getImportFileHashes(tracks.map((track) => track.file)),
+            fileSha256s,
           });
+          session.throwIfAborted();
           if (!created.data) throw new Error('Failed to create album');
           album = created.data;
           savedAlbumRef.current = album;
@@ -367,9 +386,17 @@ export function LibraryAlbumFromFilesForm({
         });
       } catch (error) {
         abortImport();
+        if (session.aborted) {
+          savedAlbumRef.current = null;
+          createdArtistIdsRef.current.clear();
+          return;
+        }
         const message = getStorageQuotaErrorToastMessage(error, 'Failed to create album');
         setSubmitError(message);
         toast.error(message);
+      } finally {
+        isPreparingRef.current = false;
+        setIsPreparing(false);
       }
     },
     [
@@ -390,7 +417,8 @@ export function LibraryAlbumFromFilesForm({
     ],
   );
 
-  const isSubmitting = isCreatingArtist || isCreatingGenre || isCreatingAlbum || isImporting;
+  const isSubmitting =
+    isPreparing || isCreatingArtist || isCreatingGenre || isCreatingAlbum || isImporting;
   const isProcessing = isScanningMetadata || isScanningCovers;
   const processingMessage =
     isScanningMetadata && isScanningCovers
