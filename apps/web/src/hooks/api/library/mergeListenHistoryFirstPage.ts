@@ -82,14 +82,23 @@ export function applyListenHistoryFirstPageMerge(
 /**
  * Fetches page 1 and merges into the infinite-query cache.
  * Skips updates when the newest listen-history id is unchanged.
+ *
+ * `changed` is true when the newest listen differs from an already cached one; an empty cache is
+ * not a change, because a first load still in flight may overwrite this page with an older one.
  */
 export async function mergeListenHistoryFirstPage(
   queryClient: QueryClient,
   limit: number,
-): Promise<void> {
+): Promise<{ changed: boolean; headTrackId: string | undefined }> {
   const fresh = await getListenHistory({ page: 1, limit });
   const key = listenHistoryInfiniteQueryKey(limit);
+  const head = fresh.data?.items[0];
+  const previous = queryClient.getQueryData<InfiniteData<GetListenHistoryResponse>>(key);
+  const changed = previous !== undefined && head?.id !== previous.pages[0]?.data?.items[0]?.id;
+  // A refetch that started before the listen was saved must not replace the new page 1.
+  if (changed) await queryClient.cancelQueries({ queryKey: key, exact: true });
   queryClient.setQueryData<InfiniteData<GetListenHistoryResponse>>(key, (old) =>
     applyListenHistoryFirstPageMerge(old, fresh),
   );
+  return { changed, headTrackId: head?.track?.id };
 }

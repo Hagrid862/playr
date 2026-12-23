@@ -62,6 +62,16 @@ test.describe("Listen History Workflow", () => {
     ).toBeVisible({ timeout: 20000 });
   });
 
+  test("should show played track in Recently Played on Home", async () => {
+    await page.goto("/app");
+    const recentlyPlayed = page.locator("section").filter({
+      has: page.getByRole("heading", { name: "Recently Played", exact: true }),
+    });
+    await expect(recentlyPlayed.getByText(trackName)).toBeVisible({
+      timeout: 20000,
+    });
+  });
+
   test("should clear listen history", async () => {
     await page.goto("/app/library/overview");
     const queueButton = page.getByRole("button", {
@@ -79,5 +89,21 @@ test.describe("Listen History Workflow", () => {
     await expect(page.getByText("No listening history")).toBeVisible({
       timeout: 15000,
     });
+
+    const historyResponse = page.waitForResponse(
+      (response) =>
+        response.request().method() === "GET" &&
+        new URL(response.url()).pathname.endsWith("/history") &&
+        response.ok(),
+      { timeout: 15000 },
+    );
+    await page.goto("/app");
+    await historyResponse;
+    await expect(
+      page.getByRole("heading", { name: /^Good (morning|afternoon|evening)/ }),
+    ).toBeVisible({ timeout: 15000 });
+    await expect(
+      page.getByRole("heading", { name: "Recently Played", exact: true }),
+    ).toHaveCount(0);
   });
 });

@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RefreshToken, Session } from '@repo/db';
 import { refreshTokenBuilder, sessionBuilder, userBuilder } from '@repo/testing/builders';
-import { PrismaServiceMock } from '@repo/testing/nestjs';
+import { PrismaServiceMock } from '../src/testing/prisma-service.mock';
 import request from 'supertest';
 import { vi } from 'vitest';
 import { TokenService } from '../src/features/auth/services/token.service';
