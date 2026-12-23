@@ -485,4 +485,15 @@ export class RefreshTokenRepository {
     });
     return rows;
   }
+  /**
+   * Permanently deletes refresh tokens revoked before the cutoff (rotated or logged out).
+   * @param cutoff Tokens revoked earlier than this instant are removed.
+   * @returns Number of deleted rows.
+   */
+  async deleteRevokedBefore(cutoff: Date): Promise<number> {
+    const result = await this.prisma.client.refreshToken.deleteMany({
+      where: { revokedAt: { not: null, lt: cutoff } },
+    });
+    return result.count;
+  }
 }

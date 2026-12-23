@@ -356,13 +356,15 @@ export class SessionRepository {
   }
   /**
    * Permanently deletes expired or revoked sessions.
+   * @param cutoff Only sessions expired/revoked before this instant are removed (default: now).
+   *   Pass a past date to keep a retention window. Refresh tokens go with the session (cascade).
    * @returns The resulting record after the write operation.
    * @warning Permanently deletes records, including soft-deleted rows.
    */
-  async deleteExpired(): Promise<number> {
+  async deleteExpired(cutoff: Date = new Date()): Promise<number> {
     const result = await this.prisma.client.session.deleteMany({
       where: {
-        OR: [{ expiresAt: { lt: new Date() } }, { revokedAt: { not: null } }],
+        OR: [{ expiresAt: { lt: cutoff } }, { revokedAt: { not: null, lt: cutoff } }],
       },
     });
     return result.count;

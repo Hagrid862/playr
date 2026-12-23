@@ -144,6 +144,9 @@ export class PlaybackGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     }
     const userId = client.data.user.user.id as string;
     await client.join(`user:${userId}`);
+    if (client.data.user.sessionId) {
+      await client.join(`session:${client.data.user.sessionId as string}`);
+    }
     await this.playbackDeviceRegistry.registerOrUpdateDevice(userId, {
       deviceId: client.data.playbackDeviceId as string,
       deviceName: client.data.playbackDeviceName as string,
@@ -175,6 +178,11 @@ export class PlaybackGateway implements OnGatewayInit, OnGatewayConnection, OnGa
       const err = error instanceof Error ? error : new Error(String(error));
       this.logger.warn(`Playback disconnect pause failed for user ${userId}: ${err.message}`);
     }
+  }
+
+  /** Force-closes every socket authenticated with the given session (logout/reset/reuse). */
+  disconnectSession(sessionId: string): void {
+    this.server?.in(`session:${sessionId}`).disconnectSockets(true);
   }
 
   /** Emit full playback state to every socket in `user:<userId>` (e.g. after library-track delete). */

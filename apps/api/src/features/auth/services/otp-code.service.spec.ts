@@ -62,7 +62,7 @@ describe('OtpCodeService', () => {
 
     it('should throw InternalServerErrorException if redis fails', async () => {
       hashingService.hash.mockResolvedValue('hashed-otp');
-      redis.set.mockRejectedValue(new Error('Redis error'));
+      redis.set.mockResolvedValueOnce('OK').mockRejectedValue(new Error('Redis error'));
 
       await expect(service.generateOTPCode(mockEmailAddress, 'emailVerification')).rejects.toThrow(
         InternalServerErrorException,
@@ -80,7 +80,7 @@ describe('OtpCodeService', () => {
 
     it('should throw InternalServerErrorException if redis fails with a non-Error object', async () => {
       hashingService.hash.mockResolvedValue('hashed-otp');
-      redis.set.mockRejectedValue('String error');
+      redis.set.mockResolvedValueOnce('OK').mockRejectedValue('String error');
 
       await expect(service.generateOTPCode(mockEmailAddress, 'emailVerification')).rejects.toThrow(
         InternalServerErrorException,
@@ -94,6 +94,17 @@ describe('OtpCodeService', () => {
         undefined,
         'OtpCodeService',
       );
+    });
+  });
+
+  describe('generateOTPCode cooldown', () => {
+    it('rejects with 429 when a code was sent within the cooldown window', async () => {
+      redis.set.mockResolvedValue(null);
+
+      await expect(
+        service.generateOTPCode(mockEmailAddress, 'passwordReset'),
+      ).rejects.toMatchObject({ status: 429 });
+      expect(hashingService.hash).not.toHaveBeenCalled();
     });
   });
 
@@ -141,13 +152,36 @@ describe('OtpCodeService', () => {
 
     it('should return false if OTP does not match', async () => {
       redis.set.mockResolvedValue('OK');
-      redis.get.mockResolvedValue(hashedOtp);
+      redis.get.mockImplementation(async (k) => (k.includes(':attempts:') ? null : hashedOtp));
+      redis.incr.mockResolvedValue(1);
       hashingService.compare.mockResolvedValue(false);
 
       const result = await service.verifyOTPCode(mockEmailAddress, otp, 'emailVerification');
 
       expect(result).toBe(false);
+      expect(redis.incr).toHaveBeenCalledWith(
+        `otp:attempts:emailVerification:${mockEmailAddress.email}`,
+      );
       expect(redis.del).not.toHaveBeenCalled();
+    });
+
+    it('should invalidate the code after too many wrong attempts', async () => {
+      redis.set.mockResolvedValue('OK');
+      redis.get.mockImplementation(async (k) => (k.includes(':attempts:') ? '4' : hashedOtp));
+      redis.incr.mockResolvedValue(5);
+      hashingService.compare.mockResolvedValue(false);
+
+      expect(await service.verifyOTPCode(mockEmailAddress, otp, 'emailVerification')).toBe(false);
+      expect(redis.del).toHaveBeenCalledWith(`otp:emailVerification:${mockEmailAddress.email}`);
+    });
+
+    it('should reject even a correct code once attempts are exhausted', async () => {
+      redis.set.mockResolvedValue('OK');
+      redis.get.mockImplementation(async (k) => (k.includes(':attempts:') ? '5' : hashedOtp));
+      hashingService.compare.mockResolvedValue(true);
+
+      expect(await service.verifyOTPCode(mockEmailAddress, otp, 'emailVerification')).toBe(false);
+      expect(hashingService.compare).not.toHaveBeenCalled();
     });
 
     it('should throw InternalServerErrorException and release lock on error', async () => {

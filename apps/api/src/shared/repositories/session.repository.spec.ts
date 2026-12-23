@@ -555,8 +555,22 @@ describe('SessionRepository', () => {
       expect(result).toBe(5);
       expect(mockPrismaClient.session.deleteMany).toHaveBeenCalledWith({
         where: {
-          OR: [{ expiresAt: { lt: expect.any(Date) } }, { revokedAt: { not: null } }],
+          OR: [
+            { expiresAt: { lt: expect.any(Date) } },
+            { revokedAt: { not: null, lt: expect.any(Date) } },
+          ],
         },
+      });
+    });
+
+    it('should honour an explicit retention cutoff', async () => {
+      mockPrismaClient.session.deleteMany.mockResolvedValue({ count: 0 });
+      const cutoff = new Date('2020-01-01');
+
+      await repository.deleteExpired(cutoff);
+
+      expect(mockPrismaClient.session.deleteMany).toHaveBeenCalledWith({
+        where: { OR: [{ expiresAt: { lt: cutoff } }, { revokedAt: { not: null, lt: cutoff } }] },
       });
     });
   });

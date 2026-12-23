@@ -81,6 +81,8 @@ export async function createIntegrationApp(
       get: vi.fn(),
       set: vi.fn().mockResolvedValue('OK'),
       del: vi.fn(),
+      incr: vi.fn().mockResolvedValue(1),
+      expire: vi.fn().mockResolvedValue(1),
       eval: vi.fn(),
       on: vi.fn(),
       quit: vi.fn().mockResolvedValue('OK'),

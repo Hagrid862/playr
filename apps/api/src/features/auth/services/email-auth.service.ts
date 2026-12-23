@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { OtpCodeService } from '@/features/auth/services/otp-code.service';
 import { MailService } from '@/shared/services/mail.service';
 import { EmailAddressRepository } from '@/shared/repositories/email-address.repository';
@@ -33,6 +33,10 @@ export class EmailAuthService {
 
       return emailSent;
     } catch (error) {
+      // Let rate-limit responses through so clients can show a wait message.
+      if (error instanceof HttpException && error.getStatus() === HttpStatus.TOO_MANY_REQUESTS) {
+        throw error;
+      }
       const details = error instanceof Error ? (error.stack ?? error.message) : String(error);
       this.logger.error('Failed to begin email verification flow', details);
       return false;

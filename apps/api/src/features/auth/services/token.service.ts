@@ -1,9 +1,11 @@
 import { AuthenticatedUser } from '@/common/types/auth.types';
 import { JwtPayload } from '@/common/types/jwt.types';
 import { UserRepository } from '@/shared/repositories/user.repository';
+import { parseDurationMs } from '@/common/utils/duration.util';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { createHash, randomUUID } from 'crypto';
 import { RefreshTokenRepository } from '../../../shared/repositories/refresh-token.repository';
 import { SessionRepository } from '../../../shared/repositories/session.repository';
 import { UnitOfWorkService } from '../../../shared/services/unit-of-work.service';
@@ -19,6 +21,19 @@ export class TokenService {
     private readonly unitOfWork: UnitOfWorkService,
   ) {}
 
+  /**
+   * Refresh tokens are stored as SHA-256 digests, so a database leak does not expose usable
+   * tokens. The JWT is high-entropy and signed, hence a fast unsalted hash is sufficient.
+   * Rows written before hashing was introduced do not match and force a fresh login.
+   */
+  static hashRefreshToken(token: string): string {
+    return createHash('sha256').update(token).digest('hex');
+  }
+
+  private isExpired(session: { expiresAt: Date | null }): boolean {
+    return !!session.expiresAt && session.expiresAt.getTime() <= Date.now();
+  }
+
   async generateAuthTokens(
     userId: string,
     username: string,
@@ -29,8 +44,11 @@ export class TokenService {
       let currentSessionId = sessionId;
 
       if (!currentSessionId) {
+        // Absolute session lifetime, from the same setting as the refresh JWT and the cookie.
+        const ttlMs = parseDurationMs(this.config.getOrThrow<string>('JWT_REFRESH_EXPIRES_IN'));
         const session = await this.sessionRepository.create({
           user: { connect: { id: userId } },
+          expiresAt: new Date(Date.now() + ttlMs),
         });
         currentSessionId = session.id;
       }
@@ -45,15 +63,20 @@ export class TokenService {
         this.jwtService.signAsync(payload, {
           secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
           expiresIn: this.config.getOrThrow<string>('JWT_REFRESH_EXPIRES_IN') as never,
+          // `iat` has one-second resolution: without a unique id, two tokens issued for the same
+          // session within a second are identical and collide on the unique token column.
+          jwtid: randomUUID(),
         }),
       ]);
 
       if (oldRefreshToken) {
-        await this.refreshTokenRepository.revokeByToken(oldRefreshToken);
+        await this.refreshTokenRepository.revokeByToken(
+          TokenService.hashRefreshToken(oldRefreshToken),
+        );
       }
 
       await this.refreshTokenRepository.create({
-        token: refreshToken,
+        token: TokenService.hashRefreshToken(refreshToken),
         session: { connect: { id: currentSessionId } },
       });
 
@@ -69,7 +92,9 @@ export class TokenService {
         secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
       });
 
-      const refreshTokenRecord = await this.refreshTokenRepository.getByToken(token);
+      const refreshTokenRecord = await this.refreshTokenRepository.getByToken(
+        TokenService.hashRefreshToken(token),
+      );
 
       if (!refreshTokenRecord || refreshTokenRecord.deletedAt) {
         throw new UnauthorizedException('Invalid token');
@@ -87,6 +112,10 @@ export class TokenService {
 
       if (!session || session.deletedAt || session.userId !== payload.sub) {
         throw new UnauthorizedException('Invalid token');
+      }
+
+      if (this.isExpired(session)) {
+        throw new UnauthorizedException('Session expired');
       }
 
       if (session.revokedAt) {
@@ -133,6 +162,9 @@ export class TokenService {
     const session = await this.sessionRepository.getById(payload.sessionId);
     if (!session || session.deletedAt || session.revokedAt || session.userId !== payload.sub) {
       throw new UnauthorizedException('Invalid token');
+    }
+    if (this.isExpired(session)) {
+      throw new UnauthorizedException('Session expired');
     }
 
     const user = await this.userRepository.getById(payload.sub);

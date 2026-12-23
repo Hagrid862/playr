@@ -15,6 +15,7 @@ describe('RefreshTokenInterceptor', () => {
 
   beforeEach(() => {
     configService = createMock<ConfigService>();
+    configService.getOrThrow.mockReturnValue('7d');
     interceptor = new RefreshTokenInterceptor(configService);
 
     response = createMock<Response>();

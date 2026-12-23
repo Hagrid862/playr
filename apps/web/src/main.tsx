@@ -1,3 +1,4 @@
+import { Toaster } from '@/components/ui/sonner';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
@@ -81,6 +82,8 @@ if (rootElement && !rootElement.innerHTML) {
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <TooltipProvider>
             <Root />
+            {/* Outside Root so messages raised while the session is restored are not lost. */}
+            <Toaster position="top-right" richColors closeButton />
           </TooltipProvider>
         </ThemeProvider>
       </QueryClientProvider>

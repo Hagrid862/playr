@@ -7,6 +7,7 @@ import { VerifyEmailForm } from '@/components/auth/VerifyEmailForm';
 import { z } from 'zod';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useResendTimer } from '@/hooks/use-resend-timer';
+import { ApiError } from '@/lib/api-error';
 import { SignOutIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button.tsx';
 import {
@@ -89,6 +90,11 @@ export function RouteComponent() {
       startResendTimer();
     } catch (err) {
       console.error('Failed to resend email verification code', err);
+      // A code was sent less than a minute ago: show the countdown (the toast comes from the
+      // mutation's shared error handling).
+      if (err instanceof ApiError && err.status === 429) {
+        startResendTimer();
+      }
     }
   };
 

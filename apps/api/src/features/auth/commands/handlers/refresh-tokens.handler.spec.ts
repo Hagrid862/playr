@@ -1,3 +1,4 @@
+import { EventBus } from '@nestjs/cqrs';
 import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { userBuilder } from '@repo/testing/builders';
@@ -26,6 +27,7 @@ describe('RefreshTokensHandler', () => {
         { provide: TokenService, useValue: tokenService },
         { provide: SessionRepository, useValue: sessionRepository },
         { provide: UserRepository, useValue: userRepository },
+        { provide: EventBus, useValue: createMock<EventBus>() },
       ],
     }).compile();
 

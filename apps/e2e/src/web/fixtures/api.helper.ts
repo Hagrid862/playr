@@ -35,48 +35,26 @@ async function browserApi<T>(
   const apiBase = await resolveApiBase(page);
   const result = await page.evaluate(
     async ({ apiBase, method, path, body }): Promise<BrowserApiResult<T>> => {
-      const readToken = (): Promise<string | null> =>
-        new Promise((resolve) => {
-          const request = indexedDB.open("keyval-store");
-          request.onsuccess = () => {
-            const db = request.result;
-            if (!db.objectStoreNames.contains("keyval")) {
-              db.close();
-              resolve(null);
-              return;
-            }
-            let tx: IDBTransaction;
-            try {
-              tx = db.transaction("keyval", "readonly");
-            } catch {
-              db.close();
-              resolve(null);
-              return;
-            }
-            const getReq = tx.objectStore("keyval").get("auth-storage");
-            getReq.onsuccess = () => {
-              db.close();
-              try {
-                const raw = getReq.result as
-                  | string
-                  | { state?: { accessToken?: string | null } };
-                const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-                resolve(parsed?.state?.accessToken ?? null);
-              } catch {
-                resolve(null);
-              }
-            };
-            getReq.onerror = () => {
-              db.close();
-              resolve(null);
-            };
-          };
-          request.onerror = () => resolve(null);
-        });
-
-      const token = await readToken();
+      // The app keeps the access token in memory only, so obtain one from the refresh cookie,
+      // under the same lock the app uses (the server rotates the cookie on every refresh).
+      const token = await navigator.locks.request(
+        "playr-auth-refresh",
+        async () => {
+          const res = await fetch(`${apiBase}/auth/refresh`, {
+            method: "POST",
+            credentials: "include",
+            keepalive: true,
+          });
+          return res.ok
+            ? ((await res.json()).data?.accessToken as string)
+            : null;
+        },
+      );
       if (!token) {
-        return { ok: false, error: "Missing access token in IndexedDB" };
+        return {
+          ok: false,
+          error: "Could not refresh the session for an API call",
+        };
       }
 
       const response = await fetch(`${apiBase}/${path}`, {
