@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { MagnifyingGlassIcon, WarningIcon } from '@phosphor-icons/react';
+import { MagnifyingGlassIcon, WarningIcon, XIcon } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { useSearchSuggestions } from '@/hooks/api/search/useSearchSuggestions';
 import { useLibrarySearchSuggestions } from '@/hooks/api/search/useLibrarySearchSuggestions';
@@ -99,9 +99,17 @@ export function CompactSearch({
     }
   };
 
+  const clearQuery = () => {
+    setQuery('');
+    setDebouncedQuery('');
+    inputRef.current?.focus();
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       handleSearch();
+    } else if (e.key === 'Escape') {
+      clearQuery();
     }
   };
 
@@ -148,6 +156,17 @@ export function CompactSearch({
             onFocus={() => setIsFocused(true)}
             onKeyDown={handleKeyDown}
           />
+        )}
+
+        {isExpanded && query.length > 0 && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            className="ml-1 shrink-0 rounded-sm text-muted-foreground hover:text-foreground"
+            onClick={clearQuery}
+          >
+            <XIcon className="size-3.5" />
+          </button>
         )}
 
         {isFetching && isExpanded && (

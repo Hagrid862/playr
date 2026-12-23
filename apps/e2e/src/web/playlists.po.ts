@@ -90,16 +90,14 @@ export class PlaylistsPage {
   }
 
   async shufflePlaylist() {
-    await this.page.getByRole("button", { name: "Shuffle" }).click();
+    await this.page
+      .getByTestId("detail-actions")
+      .getByRole("button", { name: "Shuffle" })
+      .click();
   }
 
   private playlistDetailActionsButton() {
-    // The "more" trigger has no accessible name: find it next to the labelled
-    // pin button in the header action group.
-    return this.page
-      .getByRole("button", { name: /(pin to|unpin from) sidebar/i })
-      .locator("..")
-      .locator('button[aria-haspopup="menu"]');
+    return this.page.getByRole("button", { name: "Playlist actions" });
   }
 
   async openEditFromMenu() {

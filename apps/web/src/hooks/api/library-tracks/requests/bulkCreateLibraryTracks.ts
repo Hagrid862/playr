@@ -1,6 +1,7 @@
 import { collectPendingGenreIdsFromBulkTracks } from '@/components/library/albums/resolvePendingGenresForSubmit';
 import { apiClient } from '@/lib/api-client';
 import { getImportFileHash } from '@/lib/crypto/sha256HexFromBlob';
+import { getSessionSignal } from '@/lib/session-boundary';
 import {
   getStorageQuotaErrorToastMessage,
   getStorageQuotaExceededDetails,
@@ -50,7 +51,13 @@ export interface BulkCreateLibraryTracksParams {
   createLibraryGenre?: (input: { name: string }) => Promise<{ data?: { id: string } }>;
   /** Filled in as the import goes. Pass the same object again to retry. */
   progress?: ImportProgress;
+  /** Reports the step under way, and how much of the audio has been sent. */
+  onProgress?: (progress: BulkUploadProgress) => void;
 }
+
+export type BulkUploadProgress =
+  | { phase: 'creating' }
+  | { phase: 'uploading'; percent: number | null };
 
 /**
  * Creates tracks a batch at a time and sends each batch's audio, one file per request, before
@@ -64,6 +71,7 @@ export const bulkCreateLibraryTracks = async ({
   pendingGenres,
   createLibraryGenre,
   progress = createImportProgress(),
+  onProgress,
 }: BulkCreateLibraryTracksParams): Promise<ImportProgress> => {
   const defaultArtistIds = explicitArtistIds?.length
     ? explicitArtistIds
@@ -72,6 +80,8 @@ export const bulkCreateLibraryTracks = async ({
     throw new Error('Album must have at least one artist');
   }
   progress.failures = {};
+  // Hashing and several requests take a while: nothing more may be sent once this account is gone.
+  const session = getSessionSignal();
 
   for (const localId of collectPendingGenreIdsFromBulkTracks(tracks)) {
     if (progress.genreIds[localId]) continue;
@@ -81,6 +91,7 @@ export const bulkCreateLibraryTracks = async ({
         'Tracks reference new genres that must be created first; pass pendingGenres and createLibraryGenre.',
       );
     }
+    session.throwIfAborted();
     const created = await createLibraryGenre({ name });
     if (!created.data?.id) {
       throw new Error('Failed to create genre');
@@ -107,6 +118,7 @@ export const bulkCreateLibraryTracks = async ({
       items.push(item);
     }
 
+    session.throwIfAborted();
     const response = await apiClient<BulkCreateLibraryTracksResponse>(
       `library/albums/${album.id}/tracks/bulk`,
       { method: 'POST', body: { tracks: items }, zodSchema: BulkCreateLibraryTracksResponseSchema },
@@ -132,7 +144,15 @@ export const bulkCreateLibraryTracks = async ({
   let room = Number.POSITIVE_INFINITY;
   let storageFull = '';
 
-  const uploadAudio = async (track: BulkTrackItem) => {
+  // The percentage covers every file this attempt still has to send.
+  const unsent = tracks.filter((track) => !progress.storedAudio[track.id]);
+  const totalBytes = unsent.reduce((sum, track) => sum + track.file.size, 0);
+  let handledBytes = 0;
+
+  const percentAt = (bytes: number) =>
+    totalBytes > 0 ? Math.min(100, Math.floor((bytes / totalBytes) * 100)) : null;
+
+  const sendAudio = async (track: BulkTrackItem) => {
     if (track.file.size > room) {
       progress.failures[track.id] = storageFull;
       return;
@@ -142,13 +162,33 @@ export const bulkCreateLibraryTracks = async ({
     formData.append('trackIds', JSON.stringify([progress.trackIds[track.id]]));
     formData.append('files', track.file);
 
+    // Nothing is measured until the first bytes of the first file have left.
+    onProgress?.({
+      phase: 'uploading',
+      percent: handledBytes > 0 ? percentAt(handledBytes) : null,
+    });
+    const onUploadProgress = (percent: number | null) =>
+      onProgress?.({
+        phase: 'uploading',
+        percent:
+          percent === null ? null : percentAt(handledBytes + (track.file.size * percent) / 100),
+      });
+
+    session.throwIfAborted();
     try {
       await apiClient<BulkUploadTrackAudioResponse>(
         `library/albums/${album.id}/tracks/bulk/audio`,
-        { method: 'POST', body: formData, zodSchema: BulkUploadTrackAudioResponseSchema },
+        {
+          method: 'POST',
+          body: formData,
+          zodSchema: BulkUploadTrackAudioResponseSchema,
+          ...(onProgress ? { onUploadProgress } : {}),
+        },
       );
       progress.storedAudio[track.id] = true;
     } catch (error) {
+      // An aborted upload is not the file's failure, and the files after it must not be sent.
+      session.throwIfAborted();
       const message = getStorageQuotaErrorToastMessage(error, 'Upload failed');
       progress.failures[track.id] = message;
       const quota = getStorageQuotaExceededDetails(error);
@@ -157,6 +197,11 @@ export const bulkCreateLibraryTracks = async ({
         storageFull = message;
       }
     }
+  };
+
+  const uploadAudio = async (track: BulkTrackItem) => {
+    await sendAudio(track);
+    handledBytes += track.file.size;
   };
 
   /** Records a refusal for lack of room. Any other error is not the track's alone. */
@@ -189,6 +234,10 @@ export const bulkCreateLibraryTracks = async ({
       await uploadAudio(track);
     }
   };
+
+  if (tracks.some((track) => !progress.trackIds[track.id])) {
+    onProgress?.({ phase: 'creating' });
+  }
 
   for (let start = 0; start < tracks.length; start += TRACKS_PER_REQUEST) {
     const batch = tracks.slice(start, start + TRACKS_PER_REQUEST);

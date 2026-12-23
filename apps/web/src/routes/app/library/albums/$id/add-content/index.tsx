@@ -1,4 +1,5 @@
 import { useBackNavigation } from '@/hooks/use-back-navigation';
+import { ImportStatusPanel } from '@/components/library/import-status/ImportStatusPanel';
 import { AlbumAudioDropCard } from '@/components/library/albums/create/AlbumAudioDropCard';
 import { CreateLibraryGenreNameModal } from '@/components/library/albums/create/CreateLibraryGenreNameModal';
 import { AlbumImportReportView } from '@/components/library/albums/import/AlbumImportReportView';
@@ -57,7 +58,13 @@ function AddContentPage() {
 
 function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
   const navigate = useNavigate();
-  const { run: runImport, report, isImporting } = useAlbumImport();
+  const {
+    run: runImport,
+    report,
+    status: importStatus,
+    redirectIfStillHere,
+    isImporting,
+  } = useAlbumImport();
 
   const { data: genresResponse, isLoading: isLoadingGenres } = useLibraryGenres({
     page: 1,
@@ -107,7 +114,9 @@ function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
         ? `Uploaded ${count} track${count !== 1 ? 's' : ''} and updated album cover`
         : `Successfully uploaded ${count} track${count !== 1 ? 's' : ''}`,
     );
-    navigate({ to: '/app/library/albums/$id', params: { id: album.id } });
+    redirectIfStillHere(() =>
+      navigate({ to: '/app/library/albums/$id', params: { id: album.id } }),
+    );
   };
 
   const {
@@ -153,6 +162,7 @@ function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
     return (
       <AlbumImportReportView
         report={report}
+        status={importStatus}
         isRetrying={isImporting}
         onRetry={() => submitImport(report.request)}
       />
@@ -276,6 +286,8 @@ function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
                 </>
               )}
             </div>
+
+            {importStatus ? <ImportStatusPanel status={importStatus} className="shrink-0" /> : null}
 
             <Separator className="shrink-0" />
 

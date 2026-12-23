@@ -7,23 +7,9 @@ import {
 } from '@repo/contracts';
 import { useSearch } from '@/hooks/api/search/useSearch';
 import { useLibrarySearch } from '@/hooks/api/search/useLibrarySearch';
-import {
-  SortAscendingIcon,
-  SortDescendingIcon,
-  SquaresFourIcon,
-  ListIcon,
-  MagnifyingGlassIcon,
-  FunnelIcon,
-} from '@phosphor-icons/react';
+import { MagnifyingGlassIcon, FunnelIcon, XIcon } from '@phosphor-icons/react';
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
@@ -34,6 +20,13 @@ import {
 import { SearchFilters } from '@/components/search/SearchFilters';
 import { SearchPagination } from '@/components/search/SearchPagination';
 import { SearchResults } from '@/components/search/SearchResults';
+import { SortControl, type SortDirection } from '@/components/search/SortControl';
+import { ViewToggle } from '@/components/search/ViewToggle';
+import {
+  countActiveFilters,
+  defaultSortDirection,
+  SEARCH_SORT_OPTIONS,
+} from '@/lib/search/search-options';
 import type { SearchResultsResponse } from '@repo/contracts';
 import { useAuthStore } from '@/stores/auth.store';
 import { useSearchPreferencesStore } from '@/stores/search-preferences.store';
@@ -171,6 +164,38 @@ function SearchPage() {
     });
   };
 
+  const sortField = search.orderBy?.field ?? 'relevance';
+  const sortDirection = search.orderBy?.direction ?? defaultSortDirection(sortField);
+  const setSort = (field: SearchOrderByField, direction: SortDirection) => {
+    navigate({
+      search: (prev: SearchQuery) =>
+        ({ ...prev, orderBy: { field, direction }, page: 1 }) as SearchQuery,
+    });
+  };
+  const sortProps = {
+    options: SEARCH_SORT_OPTIONS,
+    value: sortField,
+    direction: sortDirection,
+    onValueChange: (field: SearchOrderByField) => setSort(field, defaultSortDirection(field)),
+    onDirectionChange: (direction: SortDirection) => setSort(sortField, direction),
+  };
+
+  const activeFilterCount = countActiveFilters(search.filters);
+  /** Drops every filter but keeps the search scope (library or public). */
+  const clearFilters = () => {
+    navigate({
+      search: (prev: SearchQuery) =>
+        ({
+          ...prev,
+          page: 1,
+          filters: prev.filters?.visibility ? { visibility: prev.filters.visibility } : undefined,
+        }) as SearchQuery,
+    });
+  };
+  const clearSearch = () => {
+    navigate({ search: {} as SearchQuery });
+  };
+
   return (
     <div className="flex flex-col h-full w-full">
       <SubHeader
@@ -181,7 +206,7 @@ function SearchPage() {
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5">
                   <FunnelIcon size={14} />
-                  Filters
+                  Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-xl max-h-[85vh] flex flex-col p-0 gap-0">
@@ -205,71 +230,15 @@ function SearchPage() {
                       <SearchFilters search={search} navigate={navigate} />
                     </div>
 
-                    {/* Mobile-only: Sort  controls */}
-                    <div className="md:hidden pt-6 border-t border-foreground/5 space-y-4">
-                      <h4 className="heading-group text-muted-foreground">Sort </h4>
+                    {activeFilterCount > 0 ? (
+                      <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
+                        Clear filters
+                      </Button>
+                    ) : null}
 
-                      {/* Sort controls */}
-                      <div className="flex items-center gap-2">
-                        <Select
-                          value={search.orderBy?.field || 'relevance'}
-                          onValueChange={(val) =>
-                            navigate({
-                              search: (prev: SearchQuery) =>
-                                ({
-                                  ...prev,
-                                  page: 1,
-                                  orderBy: {
-                                    field: val as SearchOrderByField,
-                                    direction: prev.orderBy?.direction || 'asc',
-                                  },
-                                }) as SearchQuery,
-                            })
-                          }
-                        >
-                          <SelectTrigger className="flex-1 bg-surface border-foreground/10 h-9 text-xs rounded-lg">
-                            <SelectValue placeholder="Sort by" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="relevance">Relevance</SelectItem>
-                            <SelectItem value="name">Name</SelectItem>
-                            <SelectItem value="createdAt">Date Added</SelectItem>
-                            <SelectItem value="releaseDate">Release Date</SelectItem>
-                            <SelectItem value="duration">Duration</SelectItem>
-                            <SelectItem value="listenedCount">Listened</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <Button
-                          aria-label={
-                            search.orderBy?.direction === 'desc'
-                              ? 'Sort ascending'
-                              : 'Sort descending'
-                          }
-                          variant="outline"
-                          size="icon"
-                          className="h-9 w-9 rounded-lg border-foreground/10 shrink-0"
-                          onClick={() =>
-                            navigate({
-                              search: (prev: SearchQuery) =>
-                                ({
-                                  ...prev,
-                                  page: 1,
-                                  orderBy: {
-                                    field: (prev.orderBy?.field ||
-                                      'relevance') as SearchOrderByField,
-                                    direction: prev.orderBy?.direction === 'asc' ? 'desc' : 'asc',
-                                  },
-                                }) as SearchQuery,
-                            })
-                          }
-                        >
-                          {search.orderBy?.direction === 'desc' ? (
-                            <SortDescendingIcon size={16} />
-                          ) : (
-                            <SortAscendingIcon size={16} />
-                          )}
-                        </Button>
-                      </div>
+                    <div className="md:hidden pt-6 border-t border-foreground/5 space-y-4">
+                      <h4 className="heading-group text-muted-foreground">Sort</h4>
+                      <SortControl {...sortProps} triggerClassName="flex-1 w-full" />
                     </div>
                   </div>
                 </div>
@@ -285,94 +254,34 @@ function SearchPage() {
             />
 
             <div className="hidden md:flex items-center gap-2 ml-auto">
-              <div className="hidden sm:flex items-center gap-1 bg-surface border border-foreground/10 rounded-xl p-1 h-9">
-                <Button
-                  aria-label="List view"
-                  aria-pressed={viewType === 'row'}
-                  variant={viewType === 'row' ? 'secondary' : 'ghost'}
-                  size="icon"
-                  className="h-7 w-7 rounded-lg"
-                  onClick={() => setViewType('row')}
-                >
-                  <ListIcon weight={viewType === 'row' ? 'fill' : 'regular'} size={16} />
-                </Button>
-                <Button
-                  aria-label="Grid view"
-                  aria-pressed={viewType === 'grid'}
-                  variant={viewType === 'grid' ? 'secondary' : 'ghost'}
-                  size="icon"
-                  className="h-7 w-7 rounded-lg"
-                  onClick={() => setViewType('grid')}
-                >
-                  <SquaresFourIcon weight={viewType === 'grid' ? 'fill' : 'regular'} size={16} />
-                </Button>
-              </div>
+              <ViewToggle value={viewType} onChange={setViewType} className="hidden sm:flex" />
 
               <div className="h-4 w-px bg-foreground/10 mx-1 hidden sm:block" />
 
               <span className="text-xs font-medium text-muted-foreground whitespace-nowrap hidden md:inline">
                 Sort
               </span>
-              <Select
-                value={search.orderBy?.field || 'relevance'}
-                onValueChange={(val) =>
-                  navigate({
-                    search: (prev: SearchQuery) =>
-                      ({
-                        ...prev,
-                        page: 1,
-                        orderBy: {
-                          field: val as SearchOrderByField,
-                          direction: prev.orderBy?.direction || 'asc',
-                        },
-                      }) as SearchQuery,
-                  })
-                }
-              >
-                <SelectTrigger className="w-28 bg-surface border-foreground/10 h-9 text-xs rounded-lg">
-                  <SelectValue placeholder="Sort by" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="relevance">Relevance</SelectItem>
-                  <SelectItem value="name">Name</SelectItem>
-                  <SelectItem value="createdAt">Date Added</SelectItem>
-                  <SelectItem value="releaseDate">Release Date</SelectItem>
-                  <SelectItem value="duration">Duration</SelectItem>
-                  <SelectItem value="listenedCount">Listened</SelectItem>
-                </SelectContent>
-              </Select>
-              <Button
-                aria-label={
-                  search.orderBy?.direction === 'desc' ? 'Sort ascending' : 'Sort descending'
-                }
-                variant="outline"
-                size="icon"
-                className="h-9 w-9 rounded-lg border-foreground/10"
-                onClick={() =>
-                  navigate({
-                    search: (prev: SearchQuery) =>
-                      ({
-                        ...prev,
-                        page: 1,
-                        orderBy: {
-                          field: (prev.orderBy?.field || 'relevance') as SearchOrderByField,
-                          direction: prev.orderBy?.direction === 'asc' ? 'desc' : 'asc',
-                        },
-                      }) as SearchQuery,
-                  })
-                }
-              >
-                {search.orderBy?.direction === 'desc' ? (
-                  <SortDescendingIcon size={16} />
-                ) : (
-                  <SortAscendingIcon size={16} />
-                )}
-              </Button>
+              <SortControl {...sortProps} triggerClassName="w-28" />
             </div>
           </div>
         }
       />
       <div className="flex-1 p-4 flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 truncate text-sm text-muted-foreground">
+            Results for <span className="font-medium text-foreground">“{search.query}”</span>
+          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="shrink-0 gap-1.5 text-xs text-muted-foreground"
+            onClick={clearSearch}
+          >
+            <XIcon size={14} />
+            Clear search
+          </Button>
+        </div>
         <div className="flex-1">
           {isLoading ? (
             viewType === 'grid' ? (
@@ -409,6 +318,10 @@ function SearchPage() {
               viewType={viewType}
               isLibrarySearch={isLibrarySearch}
               showTopResult={page === 1}
+              query={search.query}
+              highlightBestMatch={sortField === 'relevance' && sortDirection === 'desc'}
+              onClearSearch={clearSearch}
+              onClearFilters={activeFilterCount > 0 ? clearFilters : undefined}
             />
           )}
         </div>

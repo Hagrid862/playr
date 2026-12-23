@@ -1,3 +1,4 @@
+import { useImportStatus } from '@/components/library/import-status/useImportStatus';
 import { useCreateLibraryGenre } from '@/hooks/api/library-genres/useCreateLibraryGenre';
 import { useUploadLibraryAlbumCover } from '@/hooks/api/library-albums/useUploadLibraryAlbumCover';
 import {
@@ -5,6 +6,7 @@ import {
   type ImportProgress,
 } from '@/hooks/api/library-tracks/requests/bulkCreateLibraryTracks';
 import { useBulkCreateLibraryTracks } from '@/hooks/api/library-tracks/useBulkCreateLibraryTracks';
+import { getSessionSignal } from '@/lib/session-boundary';
 import { getStorageQuotaErrorToastMessage } from '@/lib/storage-quota-error';
 import type { BulkTrackItem } from '@/lib/types/library';
 import type { ZodAlbumInfer } from '@repo/contracts';
@@ -47,6 +49,7 @@ export function useAlbumImport() {
   const coverSavedRef = useRef(false);
   const [report, setReport] = useState<AlbumImportReport | null>(null);
   const [isImporting, setIsImporting] = useState(false);
+  const { status, start, setCover, setTracks, fail, redirectIfStillHere } = useImportStatus();
 
   /** Resolves to `null` when everything is saved. */
   const run = async (request: AlbumImportRequest): Promise<AlbumImportReport | null> => {
@@ -54,7 +57,10 @@ export function useAlbumImport() {
     const progress = progressRef.current;
     let error: string | null = null;
     let coverError: string | null = null;
+    const session = getSessionSignal();
     setIsImporting(true);
+    start({ hasCover: Boolean(cover), trackCount: tracks.length });
+    if (coverSavedRef.current) setCover('done');
 
     try {
       if (tracks.length > 0) {
@@ -65,6 +71,7 @@ export function useAlbumImport() {
           pendingGenres,
           createLibraryGenre,
           progress,
+          onProgress: setTracks,
         });
       }
     } catch (cause) {
@@ -72,17 +79,28 @@ export function useAlbumImport() {
       error = getStorageQuotaErrorToastMessage(cause, 'Failed to create tracks');
     }
 
+    if (tracks.length > 0) {
+      if (error || Object.keys(progress.failures).length > 0) fail();
+      else setTracks({ phase: 'done' });
+    }
+
     // The cover goes last, so an import that saved no tracks leaves the album as it was.
     const everyTrackRefused =
       Object.keys(progress.failures).length > 0 && Object.keys(progress.trackIds).length === 0;
-    if (!error && !everyTrackRefused && cover && !coverSavedRef.current) {
+    if (!error && !everyTrackRefused && cover && !coverSavedRef.current && !session.aborted) {
+      setCover('uploading');
       try {
         await uploadCover({ id: album.id, file: cover });
         coverSavedRef.current = true;
+        setCover('done');
       } catch (cause) {
         console.error(cause);
+        setCover('failed');
         coverError = getStorageQuotaErrorToastMessage(cause, 'Failed to upload the cover');
       }
+    } else if (cover && !coverSavedRef.current) {
+      // Nothing is waiting for it any more, so leaving the page must not ask.
+      setCover('skipped');
     }
 
     const complete = !error && !coverError && Object.keys(progress.failures).length === 0;
@@ -106,7 +124,16 @@ export function useAlbumImport() {
 
   return {
     run,
+    /**
+     * For the work a caller does before it can `run` (creating the album and what it needs):
+     * shows the progress and asks before leaving. Call `abort` if that work fails.
+     */
+    begin: ({ tracks, cover }: Pick<AlbumImportRequest, 'tracks' | 'cover'>) =>
+      start({ hasCover: Boolean(cover), trackCount: tracks.length }),
+    abort: fail,
     report,
+    status,
+    redirectIfStillHere,
     isUploadingTracks,
     isUploadingCover,
     isImporting: isImporting || isUploadingTracks || isUploadingCover,

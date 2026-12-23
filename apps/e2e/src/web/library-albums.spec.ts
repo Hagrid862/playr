@@ -60,10 +60,10 @@ test.describe("Library Albums Workflow", () => {
     });
 
     await page.goto(`/app/library/albums/${albumId}`);
-    // The detail page shows the album name twice (sub-header and hero)
-    await expect(page.getByTestId("sub-header-title")).toHaveText(albumName, {
-      timeout: 10000,
-    });
+    const detailTitle = page
+      .getByTestId("detail-header")
+      .getByRole("heading", { level: 2 });
+    await expect(detailTitle).toHaveText(albumName, { timeout: 10000 });
     await albumsPage.playTrackOnDetail(trackName);
     await expect(playerPage.trackTitle).toHaveText(trackName, {
       timeout: 10000,
@@ -101,10 +101,9 @@ test.describe("Library Albums Workflow", () => {
     await page.getByLabel(/album title/i).clear();
     await page.getByLabel(/album title/i).fill(editedName);
     await albumsPage.saveAlbumEdit();
-    // The name is in both the sub header and the album header, assert the former
-    await expect(page.getByTestId("sub-header-title")).toHaveText(editedName, {
-      timeout: 15000,
-    });
+    await expect(
+      page.getByTestId("detail-header").getByRole("heading", { level: 2 }),
+    ).toHaveText(editedName, { timeout: 15000 });
   });
 
   test("should delete album from detail menu", async () => {

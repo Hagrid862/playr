@@ -11,6 +11,9 @@ import {
   DiscIcon,
   PlaylistIcon,
 } from '@phosphor-icons/react';
+import { EmptyState } from '@/components/app/EmptyState';
+import { Button } from '@/components/ui/button';
+import { pickBestMatch } from '@/lib/search/best-match';
 import { cn } from '@/lib/utils';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { SearchViewType } from '@/stores/search-preferences.store';
@@ -33,29 +36,57 @@ export interface SearchResultsProps {
   isLibrarySearch?: boolean;
   /** Later pages of the same search have no "top result". */
   showTopResult?: boolean;
+  /** The searched text, used to recognise an exact name. */
+  query?: string;
+  /** Off when the list is sorted by something other than relevance. */
+  highlightBestMatch?: boolean;
+  /** Ways out of an empty result list; each button shows only when its handler is given. */
+  onClearSearch?: () => void;
+  onClearFilters?: () => void;
 }
 
 export function SearchResults({
   data,
   viewType = 'grid',
   showTopResult = true,
+  query = '',
+  highlightBestMatch = true,
+  onClearSearch,
+  onClearFilters,
 }: SearchResultsProps) {
   const results = data?.results || [];
   const navigate = useNavigate();
   const { playTrack } = usePlayerStore();
 
   if (results.length === 0) {
+    const hasActions = Boolean(onClearFilters || onClearSearch);
     return (
-      <div className="p-12 text-center" data-testid="search-results-empty">
-        <MagnifyingGlassIcon className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
-        <p className="text-lg font-medium">No results found</p>
-        <p className="text-muted-foreground mt-1">Try adjusting your search or filters</p>
-      </div>
+      <EmptyState
+        data-testid="search-results-empty"
+        icon={MagnifyingGlassIcon}
+        title="No results found"
+        description={query ? `Nothing matches “${query}”.` : 'Try adjusting your search or filters'}
+      >
+        {hasActions ? (
+          <>
+            {onClearFilters ? (
+              <Button type="button" variant="outline" onClick={onClearFilters}>
+                Clear filters
+              </Button>
+            ) : null}
+            {onClearSearch ? (
+              <Button type="button" variant="ghost" onClick={onClearSearch}>
+                Clear search
+              </Button>
+            ) : null}
+          </>
+        ) : null}
+      </EmptyState>
     );
   }
 
-  const topResult = showTopResult && results[0].score >= 0.65 ? results[0] : null;
-  const remainingResults = topResult ? results.slice(1) : results;
+  const topResult = showTopResult && highlightBestMatch ? pickBestMatch(results, query) : null;
+  const remainingResults = topResult ? results.filter((result) => result !== topResult) : results;
 
   const handleItemClick = (result: SearchResultItem) => {
     switch (result.type) {

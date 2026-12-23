@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { apiClient } from '@/lib/api-client';
 import { ApiError } from '@/lib/api-error';
+import { endSession } from '@/lib/session-boundary';
 import type { BulkTrackItem } from '@/lib/types/library';
 import type { ZodAlbumInfer } from '@repo/contracts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -214,5 +215,59 @@ describe('bulkCreateLibraryTracks', () => {
     expect(creations()[0].body.tracks[0].fileSha256).toBe(
       createHash('sha256').update(bytes).digest('hex'),
     );
+  });
+
+  it('reports one percentage across all files', async () => {
+    const onProgress = vi.fn();
+    vi.mocked(apiClient).mockImplementation(async (endpoint, options) => {
+      if (endpoint.endsWith('/audio')) {
+        options?.onUploadProgress?.(null);
+        options?.onUploadProgress?.(50);
+        options?.onUploadProgress?.(100);
+        return { success: true } as never;
+      }
+      return { success: true, data: { tracks: [{ id: 'server-1' }, { id: 'server-2' }] } } as never;
+    });
+
+    await bulkCreateLibraryTracks({ album, tracks: [item(1), item(2)], onProgress });
+
+    expect(onProgress.mock.calls.map(([progress]) => progress)).toEqual([
+      { phase: 'creating' },
+      ...[null, null, 25, 50, 50, null, 75, 100].map((percent) => ({
+        phase: 'uploading',
+        percent,
+      })),
+    ]);
+  });
+
+  it.each([
+    ['while a file is being sent', (call: Call) => call.endpoint.endsWith('/audio')],
+    ['while the tracks are being created', (call: Call) => call.endpoint.endsWith('/tracks/bulk')],
+  ])('sends nothing more when the session ends %s', async (_, endsSession) => {
+    const progress = createImportProgress();
+    let sentBeforeEnd = 0;
+    server((call) => {
+      if (!endsSession(call) || sentBeforeEnd > 0) return undefined;
+      sentBeforeEnd = calls.length;
+      // Logging out or switching accounts aborts the request in flight.
+      endSession();
+      return new DOMException('The operation was aborted', 'AbortError');
+    });
+
+    await expect(
+      bulkCreateLibraryTracks({ album, tracks: [item(1), item(2)], progress }),
+    ).rejects.toMatchObject({ name: 'AbortError' });
+
+    expect(calls).toHaveLength(sentBeforeEnd);
+    expect(progress.failures).toEqual({});
+  });
+
+  it('sends nothing when the session ends while a file is being hashed', async () => {
+    const tracks = [item(1)];
+    const pending = bulkCreateLibraryTracks({ album, tracks });
+    endSession();
+
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    expect(calls).toEqual([]);
   });
 });

@@ -6,6 +6,7 @@ import { useLibraryArtists } from '@/hooks/api/library-artists/useLibraryArtists
 import { useCreateLibraryGenre } from '@/hooks/api/library-genres/useCreateLibraryGenre';
 import { useLibraryGenres } from '@/hooks/api/library-genres/useLibraryGenres';
 import { getImportFileHashes } from '@/lib/crypto/sha256HexFromBlob';
+import { getSessionSignal } from '@/lib/session-boundary';
 import { getStorageQuotaErrorToastMessage } from '@/lib/storage-quota-error';
 import { useLibraryStore } from '@/stores/library.store';
 import type { ZodAlbumInfer, ZodGenreInfer } from '@repo/contracts';
@@ -13,6 +14,7 @@ import { CircleNotchIcon, PlusCircleIcon, UploadSimpleIcon } from '@phosphor-ico
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { ImportStatusPanel } from '../../import-status/ImportStatusPanel';
 import { CoverSelectionBanner } from '../../tracks/bulk/CoverSelectionBanner';
 import { AlbumImportReportView } from '../import/AlbumImportReportView';
 import {
@@ -63,7 +65,11 @@ export function LibraryAlbumFromFilesForm({
   const { mutateAsync: createAlbum, isPending: isCreatingAlbum } = useCreateLibraryAlbum();
   const {
     run: runImport,
+    begin: beginImport,
+    abort: abortImport,
     report,
+    status: importStatus,
+    redirectIfStillHere,
     isImporting,
     isUploadingCover,
     isUploadingTracks,
@@ -254,6 +260,10 @@ export function LibraryAlbumFromFilesForm({
     }
   }, [manualAlbumCoverPreviewUrl, removeManualAlbumCover, setSelectedCoverTrackId]);
 
+  // The mutations are not pending yet while files are hashed, so the form tracks the whole submit.
+  const [isPreparing, setIsPreparing] = useState(false);
+  const isPreparingRef = useRef(false);
+
   const progressStep = isCreatingArtist
     ? 'Creating artist...'
     : isCreatingGenre
@@ -264,11 +274,16 @@ export function LibraryAlbumFromFilesForm({
           ? 'Uploading cover...'
           : isUploadingTracks
             ? `Uploading ${tracks.length} track${tracks.length !== 1 ? 's' : ''}...`
-            : null;
+            : isPreparing
+              ? 'Preparing...'
+              : null;
 
   const submitImport = useCallback(
     async (request: AlbumImportRequest) => {
+      const session = getSessionSignal();
       const failed = await runImport(request);
+      // Logged out or switched account: nothing to say to whoever is here now
+      if (session.aborted) return;
       if (failed) {
         toast.error(getAlbumImportMessage(failed));
         return;
@@ -281,16 +296,25 @@ export function LibraryAlbumFromFilesForm({
       );
       setPendingArtists([]);
       setPendingGenres([]);
-      navigate({ to: '/app/library/albums/$id', params: { id: request.album.id } });
+      redirectIfStillHere(() =>
+        navigate({ to: '/app/library/albums/$id', params: { id: request.album.id } }),
+      );
     },
-    [runImport, navigate, setPendingArtists],
+    [runImport, navigate, setPendingArtists, redirectIfStillHere],
   );
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
       setSubmitError(null);
-      if (!isFormValid || !libraryId) return;
+      if (!isFormValid || !libraryId || isPreparingRef.current) return;
+      isPreparingRef.current = true;
+      setIsPreparing(true);
+      // Everything below belongs to the account that submitted the form
+      const session = getSessionSignal();
+
+      // What follows takes a while too, and the upload is lost if the page is left now
+      beginImport({ tracks, cover: coverFileForUpload });
 
       try {
         const resolvedAlbumArtistIds: string[] = [];
@@ -303,6 +327,7 @@ export function LibraryAlbumFromFilesForm({
             let artistId = createdArtistIdsRef.current.get(aid);
             if (!artistId) {
               const createdArtist = await createLibraryArtist({ name: pending.name.trim() });
+              session.throwIfAborted();
               if (!createdArtist.data) {
                 throw new Error('Failed to create artist');
               }
@@ -323,6 +348,7 @@ export function LibraryAlbumFromFilesForm({
               throw new Error('Genre name is missing');
             }
             const createdGenre = await createLibraryGenre({ name: pendingGenre.name.trim() });
+            session.throwIfAborted();
             if (!createdGenre.data) {
               throw new Error('Failed to create genre');
             }
@@ -334,6 +360,8 @@ export function LibraryAlbumFromFilesForm({
 
         let album = savedAlbumRef.current;
         if (!album) {
+          const fileSha256s = await getImportFileHashes(tracks.map((track) => track.file));
+          session.throwIfAborted();
           const created = await createAlbum({
             name: formData.name,
             description: formData.description,
@@ -341,8 +369,9 @@ export function LibraryAlbumFromFilesForm({
             artistIds: resolvedAlbumArtistIds,
             releaseDate: formData.releaseDate,
             genreIds: resolvedGenreIds.length > 0 ? resolvedGenreIds : undefined,
-            fileSha256s: await getImportFileHashes(tracks.map((track) => track.file)),
+            fileSha256s,
           });
+          session.throwIfAborted();
           if (!created.data) throw new Error('Failed to create album');
           album = created.data;
           savedAlbumRef.current = album;
@@ -356,9 +385,18 @@ export function LibraryAlbumFromFilesForm({
           pendingGenres,
         });
       } catch (error) {
+        abortImport();
+        if (session.aborted) {
+          savedAlbumRef.current = null;
+          createdArtistIdsRef.current.clear();
+          return;
+        }
         const message = getStorageQuotaErrorToastMessage(error, 'Failed to create album');
         setSubmitError(message);
         toast.error(message);
+      } finally {
+        isPreparingRef.current = false;
+        setIsPreparing(false);
       }
     },
     [
@@ -373,11 +411,14 @@ export function LibraryAlbumFromFilesForm({
       createLibraryArtist,
       createLibraryGenre,
       createAlbum,
+      beginImport,
+      abortImport,
       submitImport,
     ],
   );
 
-  const isSubmitting = isCreatingArtist || isCreatingGenre || isCreatingAlbum || isImporting;
+  const isSubmitting =
+    isPreparing || isCreatingArtist || isCreatingGenre || isCreatingAlbum || isImporting;
   const isProcessing = isScanningMetadata || isScanningCovers;
   const processingMessage =
     isScanningMetadata && isScanningCovers
@@ -396,6 +437,7 @@ export function LibraryAlbumFromFilesForm({
     return (
       <AlbumImportReportView
         report={report}
+        status={importStatus}
         isRetrying={isImporting}
         onRetry={() => submitImport(report.request)}
       />
@@ -423,8 +465,8 @@ export function LibraryAlbumFromFilesForm({
         onSubmit={handleSubmit}
         className="flex w-full min-w-0 flex-col gap-6 lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-visible"
       >
-        <div className="flex w-full min-w-0 flex-col gap-6 lg:min-h-0 lg:flex-1 lg:flex-row lg:items-stretch lg:gap-8 xl:gap-12 2xl:gap-16 overflow-visible">
-          <aside className="flex w-full shrink-0 flex-col overflow-visible lg:max-h-full lg:min-h-0 lg:w-[min(100%,24rem)] lg:overscroll-contain lg:px-3 xl:w-[min(100%,28rem)] 2xl:w-[30rem]">
+        <div className="flex w-full min-w-0 flex-col gap-6 lg:min-h-0 lg:flex-1 lg:flex-row lg:items-stretch lg:gap-8 lg:overflow-hidden xl:gap-12 2xl:gap-16">
+          <aside className="relative flex w-full shrink-0 flex-col overflow-visible lg:max-h-full lg:min-h-0 lg:w-[min(100%,24rem)] lg:overflow-y-auto lg:overscroll-contain lg:px-3 xl:w-[min(100%,28rem)] 2xl:w-[30rem]">
             <LibraryAlbumMetadataSection
               formData={formData}
               artists={artists}
@@ -445,7 +487,7 @@ export function LibraryAlbumFromFilesForm({
           </aside>
 
           <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:min-h-0 lg:border-l lg:border-border/60 lg:pl-8 xl:pl-12 2xl:pl-16">
-            <div className="flex flex-col gap-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-2 xl:pr-3">
+            <div className="relative flex flex-col gap-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-2 xl:pr-3">
               <Separator className="lg:hidden" />
 
               {tracks.length > 0 && !isScanningCovers && tracksWithCovers.length > 0 && (
@@ -498,6 +540,8 @@ export function LibraryAlbumFromFilesForm({
             </div>
           </div>
         </div>
+
+        {importStatus ? <ImportStatusPanel status={importStatus} className="shrink-0" /> : null}
 
         <Separator className="shrink-0 lg:mt-0" />
 

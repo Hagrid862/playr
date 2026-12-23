@@ -26,7 +26,7 @@ import {
   buildPendingGenreLocalToServerMap,
   collectPendingGenreIdsForAlbumSubmit,
 } from '@/components/library/albums/resolvePendingGenresForSubmit';
-import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   LIBRARY_ALBUM_GENRE_CREATE_VALUE,
   LIBRARY_ALBUM_GENRE_NONE_VALUE,
@@ -52,6 +52,8 @@ interface EditAlbumFormProps {
     extras?: { pendingGenres: { id: string; name: string }[] },
   ) => Promise<void>;
   onCancel: () => void;
+  /** Progress of the running save, shown right above the form's buttons. */
+  status?: ReactNode;
   /** @internal When true, cover input is not rendered. Used by tests to cover ref-null branch. */
   _testHideCoverInput?: boolean;
 }
@@ -62,6 +64,7 @@ export function EditAlbumForm({
   serverErrors,
   onSubmit,
   onCancel,
+  status,
   _testHideCoverInput = false,
 }: EditAlbumFormProps) {
   const { data: genresResponse, isLoading: isLoadingGenres } = useLibraryGenres({
@@ -350,9 +353,9 @@ export function EditAlbumForm({
             />
           )}
 
-          <div className="flex w-full min-w-0 flex-col gap-6 lg:min-h-0 lg:flex-1 lg:flex-row lg:items-stretch lg:gap-8 xl:gap-12 2xl:gap-16 overflow-visible">
-            <aside className="flex w-full shrink-0 flex-col overflow-visible lg:max-h-full lg:min-h-0 lg:w-[min(100%,24rem)] lg:overscroll-contain lg:px-3 xl:w-[min(100%,28rem)] 2xl:w-[30rem]">
-              <div className="flex flex-col gap-6 overflow-visible lg:max-h-full lg:min-h-0 lg:flex-1">
+          <div className="flex w-full min-w-0 flex-col gap-6 lg:min-h-0 lg:flex-1 lg:flex-row lg:items-stretch lg:gap-8 lg:overflow-hidden xl:gap-12 2xl:gap-16">
+            <aside className="relative flex w-full shrink-0 flex-col overflow-visible lg:max-h-full lg:min-h-0 lg:w-[min(100%,24rem)] lg:overflow-y-auto lg:overscroll-contain lg:px-3 xl:w-[min(100%,28rem)] 2xl:w-[30rem]">
+              <div className="flex flex-col gap-6">
                 <div className="flex shrink-0 flex-col gap-6">
                   <h3 className="heading-group">Album details</h3>
                   <EditAlbumHero
@@ -365,7 +368,7 @@ export function EditAlbumForm({
                   />
                 </div>
 
-                <div className="min-h-0 flex-1 space-y-6 lg:overflow-y-auto lg:pr-1">
+                <div className="space-y-6">
                   <EditAlbumMetadata
                     form={form}
                     artists={artists}
@@ -383,7 +386,7 @@ export function EditAlbumForm({
             </aside>
 
             <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:min-h-0 lg:border-l lg:border-border/60 lg:pl-8 xl:pl-12 2xl:pl-16">
-              <div className="flex flex-col gap-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-2 xl:pr-3">
+              <div className="relative flex flex-col gap-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-2 xl:pr-3">
                 <Separator className="lg:hidden" />
                 <EditAlbumTracksSection
                   tracks={tracksState}
@@ -395,6 +398,8 @@ export function EditAlbumForm({
               </div>
             </div>
           </div>
+
+          {status}
 
           <Separator className="shrink-0 lg:mt-0" />
 

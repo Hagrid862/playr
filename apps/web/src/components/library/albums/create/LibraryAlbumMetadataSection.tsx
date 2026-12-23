@@ -155,7 +155,7 @@ export function LibraryAlbumMetadataSection({
     formData.artistIds.length > 0 && formData.artistIds.every((id) => isLocalPendingArtistId(id));
 
   return (
-    <div className="flex flex-col gap-6 overflow-visible lg:max-h-full lg:min-h-0 lg:flex-1">
+    <div className="flex flex-col gap-6 overflow-visible">
       <Dialog open={isMultipleFilesModalOpen} onOpenChange={setIsMultipleFilesModalOpen}>
         <DialogContent showCloseButton={false}>
           <DialogHeader>
@@ -290,7 +290,7 @@ export function LibraryAlbumMetadataSection({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-6 lg:overflow-y-auto lg:pr-1">
+      <div className="space-y-6">
         <div className="space-y-2">
           {hasOnlyPendingArtists ? (
             <ArtistPendingOnlyNotice

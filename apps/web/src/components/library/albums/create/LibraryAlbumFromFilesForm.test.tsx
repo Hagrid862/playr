@@ -5,12 +5,15 @@ import {
   extractCoverFromAudioFile,
   extractMetadataFromAudioFile,
 } from '@/lib/audio/audio-metadata';
+import { getImportFileHashes } from '@/lib/crypto/sha256HexFromBlob';
+import { endSession } from '@/lib/session-boundary';
 import { customRender } from '@repo/testing/web';
 import {
   CreateLibraryGenreResponseSchema,
   GetLibraryArtistNameAvailabilityResponseSchema,
   GetLibraryGenresResponseSchema,
 } from '@repo/contracts';
+import { useBlocker } from '@tanstack/react-router';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
@@ -49,6 +52,11 @@ vi.mock('@/hooks/api/library-artists/requests/checkLibraryArtistNameAvailability
   checkLibraryArtistNameAvailability: vi.fn(),
 }));
 
+vi.mock('@/lib/crypto/sha256HexFromBlob', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/crypto/sha256HexFromBlob')>();
+  return { ...actual, getImportFileHashes: vi.fn(actual.getImportFileHashes) };
+});
+
 vi.mock('@/lib/audio/audio-metadata', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/audio/audio-metadata')>();
   return {
@@ -71,6 +79,7 @@ vi.mock('@tanstack/react-router', () => ({
     <a href={typeof to === 'string' ? to : '#'}>{children}</a>
   ),
   useNavigate: () => navigateMock,
+  useBlocker: vi.fn(),
 }));
 
 const createAlbumMock = vi.fn();
@@ -328,6 +337,50 @@ describe('LibraryAlbumFromFilesForm', () => {
     });
   });
 
+  const submitWithSlowHashing = async () => {
+    let finishHashing!: () => void;
+    vi.mocked(getImportFileHashes).mockImplementationOnce(
+      () => new Promise((resolve) => (finishHashing = () => resolve(['a'.repeat(64)]))),
+    );
+    const user = userEvent.setup();
+    renderForm({ cancelTo: '/back' });
+
+    const audioInput = document.querySelector('input[accept="audio/*"]') as HTMLInputElement;
+    await user.upload(audioInput, new File(['x'], 'song.mp3', { type: 'audio/mp3' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText(/album title/i)).toHaveValue('From Meta');
+    });
+    await user.click(screen.getByRole('button', { name: /create album.*upload/i }));
+    return { user, finishHashing: () => finishHashing() };
+  };
+
+  it('creates one album when the form is submitted again while files are hashed', async () => {
+    const { user, finishHashing } = await submitWithSlowHashing();
+
+    const button = screen.getByRole('button', { name: /preparing/i });
+    expect(button).toBeDisabled();
+    await user.click(button);
+    finishHashing();
+
+    await waitFor(() => expect(navigateMock).toHaveBeenCalled());
+    expect(createAlbumMock).toHaveBeenCalledTimes(1);
+    expect(bulkTracksMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('creates nothing when the account changes while files are hashed', async () => {
+    const { finishHashing } = await submitWithSlowHashing();
+
+    endSession();
+    finishHashing();
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /create album.*upload/i })).toBeEnabled(),
+    );
+    expect(createAlbumMock).not.toHaveBeenCalled();
+    expect(bulkTracksMock).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   it('shows what was saved and retries without creating the album again', async () => {
     bulkTracksMock.mockImplementationOnce(async ({ tracks, progress }) => {
       progress.trackIds[tracks[0].id] = 'server-track';
@@ -413,6 +466,92 @@ describe('LibraryAlbumFromFilesForm', () => {
       expect(toast.success).toHaveBeenCalledWith('Successfully created album');
       expect(navigateMock).toHaveBeenCalled();
     });
+  });
+
+  it('shows progress and asks before leaving while the album is still being created', async () => {
+    const user = userEvent.setup();
+    let failAlbum: (error: Error) => void = () => {};
+    createAlbumMock.mockReturnValue(new Promise((_, reject) => (failAlbum = reject)));
+    renderForm({ cancelTo: '/back' });
+    const asksBeforeUnload = () => {
+      const blocker = vi.mocked(useBlocker).mock.lastCall?.[0] as unknown as {
+        enableBeforeUnload: () => boolean;
+      };
+      return blocker.enableBeforeUnload();
+    };
+
+    const audioInput = document.querySelector('input[accept="audio/*"]') as HTMLInputElement;
+    await user.upload(audioInput, new File(['x'], 'song.mp3', { type: 'audio/mp3' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText(/album title/i)).toHaveValue('From Meta');
+    });
+    expect(asksBeforeUnload()).toBe(false);
+    await user.click(screen.getByRole('button', { name: /create album.*upload/i }));
+    await waitFor(() => expect(createAlbumMock).toHaveBeenCalled());
+
+    expect(screen.getByRole('list', { name: 'Import status' })).toHaveTextContent('1 file waiting');
+    expect(asksBeforeUnload()).toBe(true);
+    expect(bulkTracksMock).not.toHaveBeenCalled();
+
+    failAlbum(new Error('Album refused'));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(screen.queryByRole('list', { name: 'Import status' })).not.toBeInTheDocument();
+    expect(asksBeforeUnload()).toBe(false);
+  });
+
+  it('does not pull the user back to the album after they left during the upload', async () => {
+    const user = userEvent.setup();
+    let finishUpload: () => void = () => {};
+    bulkTracksMock.mockReturnValue(new Promise<void>((resolve) => (finishUpload = resolve)));
+    const view = renderForm({ cancelTo: '/back' });
+
+    const audioInput = document.querySelector('input[accept="audio/*"]') as HTMLInputElement;
+    await user.upload(audioInput, new File(['x'], 'song.mp3', { type: 'audio/mp3' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText(/album title/i)).toHaveValue('From Meta');
+    });
+    await user.click(screen.getByLabelText(/^artists$/i));
+    await user.click(await screen.findByRole('option', { name: /^Alpha$/i }));
+    await user.click(screen.getByRole('button', { name: /^create album/i }));
+    await waitFor(() => expect(bulkTracksMock).toHaveBeenCalled());
+
+    view.unmount();
+    finishUpload();
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps going with the tracks when the cover upload fails', async () => {
+    const user = userEvent.setup();
+    uploadCoverMock.mockRejectedValue(new Error('storage down'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    renderForm({ cancelTo: '/back' });
+
+    const audioInput = document.querySelector('input[accept="audio/*"]') as HTMLInputElement;
+    await user.upload(audioInput, new File(['x'], 'song.mp3', { type: 'audio/mp3' }));
+    const coverInput = document.querySelector('input[accept="image/*"]') as HTMLInputElement;
+    allowCoverInputFilesMutation(coverInput);
+    await user.upload(coverInput, new File(['c'], 'cover.png', { type: 'image/png' }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/album title/i)).toHaveValue('From Meta');
+    });
+    await user.click(screen.getByLabelText(/^artists$/i));
+    await user.click(await screen.findByRole('option', { name: /^Alpha$/i }));
+    await user.click(screen.getByRole('button', { name: /^create album/i }));
+
+    // The tracks are saved first; the cover is reported with a retry instead of being dropped.
+    expect(await screen.findByTestId('album-import-report')).toHaveTextContent(
+      'Not saved, needs retry',
+    );
+    expect(bulkTracksMock).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled();
+    expect(navigateMock).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalled();
+    expect(screen.getByTestId('import-step-cover')).toHaveAttribute('data-state', 'failed');
+    expect(screen.getByTestId('import-step-upload')).toHaveAttribute('data-state', 'done');
   });
 
   it('uses plural copy in the success toast when uploading multiple tracks', async () => {

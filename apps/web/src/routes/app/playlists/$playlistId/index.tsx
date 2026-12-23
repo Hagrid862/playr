@@ -1,4 +1,6 @@
 import { FavoritesPlaylistCover } from '@/components/playlists/FavoritesPlaylistCover';
+import { DetailActions, DetailIconButton } from '@/components/library/DetailActions';
+import { DetailHeader } from '@/components/library/DetailHeader';
 import { SongCard } from '@/components/library/SongCard';
 import {
   AlertDialog,
@@ -10,18 +12,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuPortal,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import {
   useDeleteLibraryPlaylist,
@@ -33,24 +32,26 @@ import {
 } from '@/hooks/api/library-playlists';
 import { getTrackAudioState } from '@/lib/library/trackAudioState';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
+import { shuffleArray } from '@/lib/playback/queue/playback-queue';
+import { shareOrCopyAppLink } from '@/lib/share-app-link';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import { type SortPlaylistTracksRequest, PlaylistSystemRole } from '@repo/contracts';
 import {
   ArrowsDownUpIcon,
-  DotsThreeIcon,
   PencilIcon,
   PlaylistIcon,
-  PlayIcon,
   PushPinIcon,
   PushPinSlashIcon,
   ShareIcon,
-  ShuffleIcon,
   TrashIcon,
+  WarningIcon,
 } from '@phosphor-icons/react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { DetailPageSkeleton } from '@/components/app/LoadingSkeletons';
+import { EmptyState } from '@/components/app/EmptyState';
+import { ApiError } from '@/lib/api-error';
 
 export const Route = createFileRoute('/app/playlists/$playlistId/')({
   component: RouteComponent,
@@ -62,7 +63,10 @@ function RouteComponent() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isSortConfirmOpen, setIsSortConfirmOpen] = useState(false);
   const [pendingSort, setPendingSort] = useState<SortPlaylistTracksRequest['sort'] | null>(null);
-  const { data, isLoading } = useLibraryPlaylistDetail(playlistId, { page: 1, limit: 200 });
+  const { data, isLoading, isError, error, refetch } = useLibraryPlaylistDetail(playlistId, {
+    page: 1,
+    limit: 200,
+  });
   const { mutateAsync: deletePlaylist, isPending: isDeleting } = useDeleteLibraryPlaylist();
   const { mutateAsync: sortPlaylistTracks, isPending: isSorting } = useSortPlaylistTracks();
   const { mutateAsync: pinPlaylist, isPending: isPinning } = usePinPlaylist();
@@ -116,7 +120,11 @@ function RouteComponent() {
     }
   };
 
-  const playableTracks = tracks.filter((t) => !getTrackAudioState(t).isProcessing);
+  // The playlist response carries no audio files, so only a track known to be unplayable is left out
+  const playableTracks = tracks.filter((track) => {
+    const { isProcessing, isFailed } = getTrackAudioState(track);
+    return !isProcessing && !isFailed;
+  });
 
   const handlePin = async () => {
     if (isPinned && currentPin) {
@@ -136,145 +144,117 @@ function RouteComponent() {
     }
   };
 
+  const playPlaylist = (list: typeof playableTracks) => {
+    const mapped = list.map((t) => zodTrackToPlaybackTrack(t));
+    const first = mapped[0];
+    if (first) playTrack(first, mapped);
+  };
+
+  // A failed refetch keeps the playlist already on screen
+  if (isError && !detail) {
+    const isMissing = error instanceof ApiError && error.status === 404;
+    return (
+      <EmptyState
+        icon={WarningIcon}
+        title={isMissing ? 'Playlist not found' : 'Could not load playlist'}
+        description={isMissing ? 'It may have been deleted.' : error.message}
+      >
+        <Button type="button" onClick={() => void refetch()}>
+          Try again
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/app/playlists">Back to playlists</Link>
+        </Button>
+      </EmptyState>
+    );
+  }
+
   if (isLoading || !detail) {
     return <DetailPageSkeleton label="Loading playlist…" />;
   }
 
+  const handleShare = () =>
+    shareOrCopyAppLink({
+      title: detail.name,
+      url: `${window.location.origin}/app/playlists/${detail.id}`,
+    });
+
   const coverUrl =
     detail.cover?.url != null && detail.cover.url !== '' ? detail.cover.url : undefined;
-  const showBlurGlow = Boolean(coverUrl);
 
   return (
     <div className="flex flex-col w-full min-h-full pb-8">
-      <div className="relative w-full px-4 sm:px-6 mt-6 sm:mt-8">
-        <div className="flex flex-col md:flex-row items-center md:items-end gap-6 sm:gap-8">
-          <div className="relative shrink-0">
-            {showBlurGlow && (
-              <img
-                src={coverUrl}
-                alt=""
-                aria-hidden="true"
-                className="absolute inset-0 size-36 sm:size-56 rounded-xl object-cover blur-lg opacity-35 scale-100 translate-y-4 saturate-150 pointer-events-none"
-              />
-            )}
-            <div className="relative size-36 sm:size-56 p-0 rounded-lg shadow-xl shrink-0 overflow-hidden bg-muted flex items-center justify-center border border-foreground/10">
-              {detail.systemRole === PlaylistSystemRole.favorites ? (
-                <FavoritesPlaylistCover />
-              ) : coverUrl ? (
-                <img src={coverUrl} alt={detail.name} className="size-full object-cover" />
-              ) : (
-                <PlaylistIcon className="size-1/2 text-muted-foreground" weight="duotone" />
-              )}
-            </div>
-          </div>
-
-          <div className="flex-1 pb-2 text-center md:text-left">
-            <div className="mb-1 flex flex-wrap items-center justify-center md:justify-start gap-x-2 text-[10px] sm:text-xs font-semibold">
-              <span className="text-primary">Playlist</span>
-              <span className="text-muted-foreground/85" aria-hidden="true">
-                -
-              </span>
-              <span className="text-muted-foreground">
-                {detail.totalTracks} {detail.totalTracks === 1 ? 'song' : 'songs'}
-              </span>
-            </div>
-            <h2 className="heading-page text-foreground truncate max-w-2xl mb-1">{detail.name}</h2>
-          </div>
-        </div>
-      </div>
+      <DetailHeader
+        kind="Playlist"
+        title={detail.name}
+        facts={[`${detail.totalTracks} ${detail.totalTracks === 1 ? 'song' : 'songs'}`]}
+        glowUrl={coverUrl}
+        artwork={
+          detail.systemRole === PlaylistSystemRole.favorites ? (
+            <FavoritesPlaylistCover />
+          ) : coverUrl ? (
+            <img src={coverUrl} alt={detail.name} className="size-full object-cover" />
+          ) : (
+            <PlaylistIcon className="size-1/2 text-muted-foreground" weight="duotone" />
+          )
+        }
+      />
 
       <div className="px-4 sm:px-6 mt-8 sm:mt-12 flex flex-col gap-6 sm:gap-8">
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <Button
-            size="lg"
-            className="h-10 sm:h-12 rounded-lg gap-1.5 sm:gap-2 px-5 sm:px-8 text-sm sm:text-base font-bold shadow-md hover:shadow-primary/20 active:shadow-primary/35 active:scale-98 transition-all bg-primary text-primary-foreground"
-            disabled={playableTracks.length === 0}
-            onClick={() => {
-              const mapped = playableTracks.map((t) => zodTrackToPlaybackTrack(t));
-              const first = mapped[0];
-              if (first) playTrack(first, mapped);
-            }}
-          >
-            <PlayIcon weight="fill" size={18} className="sm:size-5" /> Play
-          </Button>
-          <Button
-            variant="outline"
-            size="lg"
-            className="h-10 sm:h-12 rounded-lg gap-1.5 sm:gap-2 px-5 sm:px-8 text-sm sm:text-base font-bold border-border bg-surface/20 backdrop-blur-md hover:bg-muted/40 active:scale-98 transition-all"
-            disabled={playableTracks.length === 0}
-            onClick={() => {
-              const shuffled = [...playableTracks].sort(() => Math.random() - 0.5);
-              const mapped = shuffled.map((t) => zodTrackToPlaybackTrack(t));
-              const first = mapped[0];
-              if (first) playTrack(first, mapped);
-            }}
-          >
-            <ShuffleIcon weight="bold" size={18} className="sm:size-5" /> Shuffle
-          </Button>
-
-          <div className="flex items-center gap-0.5 sm:gap-1 ml-auto md:ml-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="hidden sm:inline-flex size-9 sm:size-10 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 active:scale-98 transition-all"
-              aria-label={isPinned ? 'Unpin from sidebar' : 'Pin to sidebar'}
-              disabled={isPinning || isUnpinning}
-              onClick={() => void handlePin()}
-            >
-              {isPinned ? (
-                <PushPinIcon size={20} className="sm:size-5" weight="fill" />
-              ) : (
-                <PushPinSlashIcon size={20} className="sm:size-5" />
-              )}
-            </Button>
-            {detail.systemRole !== PlaylistSystemRole.favorites ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    aria-label="Playlist actions"
-                    variant="ghost"
-                    size="icon"
-                    className="size-9 sm:size-10 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 active:scale-98 transition-all"
-                  >
-                    <DotsThreeIcon size={20} className="sm:size-6" weight="bold" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56">
-                  <DropdownMenuItem className="gap-2">
-                    <ShareIcon size={18} /> Share
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuSub>
-                    <DropdownMenuSubTrigger className="gap-2" disabled={detail.totalTracks < 2}>
-                      <ArrowsDownUpIcon size={18} /> Reorder
-                    </DropdownMenuSubTrigger>
-                    <DropdownMenuPortal>
-                      <DropdownMenuSubContent className="w-52">
-                        <DropdownMenuItem onClick={() => openSortConfirm('addedAt_asc')}>
-                          Added first
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => openSortConfirm('addedAt_desc')}>
-                          Added last
-                        </DropdownMenuItem>
-                      </DropdownMenuSubContent>
-                    </DropdownMenuPortal>
-                  </DropdownMenuSub>
+        <DetailActions
+          onPlay={() => playPlaylist(playableTracks)}
+          onShuffle={() => playPlaylist(shuffleArray(playableTracks))}
+          playDisabled={playableTracks.length === 0}
+          menuLabel="Playlist actions"
+          menu={
+            detail.systemRole !== PlaylistSystemRole.favorites ? (
+              <>
+                <DropdownMenuItem className="gap-2" onClick={() => void handleShare()}>
+                  <ShareIcon size={18} /> Share
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger className="gap-2" disabled={detail.totalTracks < 2}>
+                    <ArrowsDownUpIcon size={18} /> Reorder
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuPortal>
+                    <DropdownMenuSubContent className="w-52">
+                      <DropdownMenuItem onClick={() => openSortConfirm('addedAt_asc')}>
+                        Added first
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => openSortConfirm('addedAt_desc')}>
+                        Added last
+                      </DropdownMenuItem>
+                    </DropdownMenuSubContent>
+                  </DropdownMenuPortal>
+                </DropdownMenuSub>
+                <DropdownMenuItem asChild className="gap-2">
                   <Link to="/app/playlists/$playlistId/edit" params={{ playlistId: detail.id }}>
-                    <DropdownMenuItem className="gap-2">
-                      <PencilIcon size={18} /> Edit
-                    </DropdownMenuItem>
+                    <PencilIcon size={18} /> Edit
                   </Link>
-                  <DropdownMenuItem
-                    className="gap-2 text-destructive focus:text-destructive"
-                    onClick={() => setIsDeleteDialogOpen(true)}
-                  >
-                    <TrashIcon size={18} /> Delete
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : null}
-          </div>
-        </div>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="gap-2 text-destructive focus:text-destructive"
+                  onClick={() => setIsDeleteDialogOpen(true)}
+                >
+                  <TrashIcon size={18} /> Delete
+                </DropdownMenuItem>
+              </>
+            ) : null
+          }
+        >
+          <DetailIconButton
+            aria-label={isPinned ? 'Unpin from sidebar' : 'Pin to sidebar'}
+            disabled={isPinning || isUnpinning}
+            onClick={() => void handlePin()}
+          >
+            {isPinned ? (
+              <PushPinIcon size={20} className="sm:size-5" weight="fill" />
+            ) : (
+              <PushPinSlashIcon size={20} className="sm:size-5" />
+            )}
+          </DetailIconButton>
+        </DetailActions>
 
         <Separator className="opacity-50" />
 
