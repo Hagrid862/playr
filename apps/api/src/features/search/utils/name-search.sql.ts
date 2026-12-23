@@ -1,6 +1,6 @@
 import type { SearchQuery } from '@repo/contracts';
 import { Prisma } from '@repo/db';
-import { FUZZY_SEARCH_SIMILARITY } from '../constants/search.constants';
+import { FUZZY_SEARCH_SIMILARITY } from '@/features/search/constants/search.constants';
 
 const POLISH_LETTERS = 'ĄĆĘŁŃÓŚŹŻąćęłńóśźż';
 const PLAIN_LETTERS = 'ACELNOSZZacelnoszz';

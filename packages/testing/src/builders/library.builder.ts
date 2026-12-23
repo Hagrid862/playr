@@ -1,5 +1,5 @@
 import { randBetweenDate, randPastDate, randUuid } from "@ngneat/falso";
-import { type Library } from "@repo/db";
+import { type LibraryModel as Library } from "@repo/contracts";
 
 export function libraryBuilder(overrides?: Partial<Library>): Library {
   const createdAt = randPastDate();

@@ -8,7 +8,7 @@ import { customRender } from '@repo/testing/web';
 import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Home } from './Home';
-import { PlaylistSystemRole } from '@repo/db';
+import { PlaylistSystemRole } from '@repo/contracts';
 
 vi.mock('@/hooks/api/library-albums/useLibraryAlbums');
 vi.mock('@/hooks/api/library-artists/useLibraryArtists');

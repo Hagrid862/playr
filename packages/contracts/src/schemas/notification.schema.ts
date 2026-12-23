@@ -1,4 +1,7 @@
-import { NotificationStatus, type Notification } from "@repo/db";
+import {
+  NotificationStatus,
+  type NotificationModel as Notification,
+} from "../database";
 import z from "zod";
 import { zodDateTime, zodDateTimeNullable } from "../utils/zod-datetime";
 

@@ -1,5 +1,4 @@
-import type { GetLibraryArtistAlbumsResponseDto } from '@repo/contracts';
-import { AlbumType } from '@repo/db';
+import { type GetLibraryArtistAlbumsResponseDto, AlbumType } from '@repo/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { getLibraryArtistAlbums } from './requests/getLibraryArtistAlbums';
 

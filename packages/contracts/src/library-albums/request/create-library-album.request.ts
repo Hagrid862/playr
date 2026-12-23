@@ -1,4 +1,4 @@
-import { AlbumType } from "@repo/db";
+import { AlbumType } from "../../database";
 import { z } from "zod";
 import { zodDateTimeNullable } from "../../utils";
 import { libraryAlbumCreateArtistIdsSchema } from "../../utils/artist-ids";

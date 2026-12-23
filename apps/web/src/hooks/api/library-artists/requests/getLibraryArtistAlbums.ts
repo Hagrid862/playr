@@ -1,7 +1,9 @@
 import { apiClient } from '@/lib/api-client';
-import type { GetLibraryArtistAlbumsResponseDto } from '@repo/contracts';
-import { GetLibraryArtistAlbumsResponseSchema } from '@repo/contracts';
-import { AlbumType } from '@repo/db';
+import {
+  type GetLibraryArtistAlbumsResponseDto,
+  GetLibraryArtistAlbumsResponseSchema,
+  AlbumType,
+} from '@repo/contracts';
 
 export const getLibraryArtistAlbums = (id: string, page = 1, limit = 20, type?: AlbumType) => {
   const searchParams = new URLSearchParams({

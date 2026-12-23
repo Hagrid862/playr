@@ -22,6 +22,7 @@ import { useLibraryTracksInfinite } from '@/hooks/api/library-tracks/useLibraryT
 import { useIsMobile } from '@/hooks/use-mobile';
 import { UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';
 import { sortLibraryTracksForDisplay } from '@/lib/library/sortLibraryTracks';
+import { getTrackAudioState } from '@/lib/library/trackAudioState';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { cn } from '@/lib/utils';
 import { usePlayerStore } from '@/stores/player-store/player.store';
@@ -88,13 +89,8 @@ function formatDuration(seconds: number) {
 }
 
 function getTrackPlayability(track: ZodTrack) {
-  const isProcessing =
-    track.audioFiles?.some((f) => f.status === 'pending' || f.status === 'processing') ?? false;
-  const isFailed =
-    (track.audioFiles?.length ?? 0) > 0 &&
-    track.audioFiles?.every((f) => f.status === 'failed') === true;
-  const isDisabled = isProcessing || isFailed;
-  return { isProcessing, isFailed, isDisabled };
+  const { isProcessing, isFailed } = getTrackAudioState(track);
+  return { isProcessing, isFailed, isDisabled: isProcessing || isFailed };
 }
 
 function LibrarySongContextMenuContent({

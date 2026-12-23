@@ -7,7 +7,7 @@ This monorepo uses two test runners:
 - **Vitest** — Unit & integration tests (`apps/api`, frontend apps)
 - **Playwright** — End-to-end tests (`apps/e2e`)
 
-The `@repo/testing` package provides builders (data builders, request builders), NestJS test utilities (`PrismaServiceMock`, `createPrismaMock`, `createMockProviders`), and web test helpers (`customRender` with React Query providers).
+The `@repo/testing` package provides builders (data builders, request builders), NestJS test utilities (`createMock`, `createMockProviders`), and web test helpers (`customRender` with React Query providers). The Prisma mocks (`PrismaServiceMock`, `createPrismaMock`) live in `apps/api/src/testing`.
 
 ## Commands (from root)
 
@@ -63,7 +63,7 @@ pnpm --filter @repo/e2e test:e2e:debug
 
 ### Unit tests (`apps/api/**/*.spec.ts`)
 
-Co-located with source code, tested via NestJS testing utilities. Use Vitest with SWC (decorator support for NestJS DI). The `@repo/testing` package provides `createPrismaMock()` and `createMockProviders()` to mock Prisma and NestJS providers.
+Co-located with source code, tested via NestJS testing utilities. Use Vitest with SWC (decorator support for NestJS DI). `createPrismaMock()` from `apps/api/src/testing` mocks Prisma, and `createMockProviders()` from `@repo/testing` mocks NestJS providers.
 
 ```ts
 // Example pattern

@@ -1,4 +1,9 @@
-import { AlbumSystemKind, AlbumType, Visibility, type Album } from "@repo/db";
+import {
+  AlbumSystemKind,
+  AlbumType,
+  Visibility,
+  type AlbumModel as Album,
+} from "../database";
 import z from "zod";
 import { zodDateTime, zodDateTimeNullable } from "../utils/zod-datetime";
 import { AlbumGenreSchema, type ZodAlbumGenre } from "./album-genre.schema";

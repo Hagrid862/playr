@@ -1,4 +1,4 @@
-import { type TrackGenre } from "@repo/db";
+import { type TrackGenreModel as TrackGenre } from "../database";
 import z from "zod";
 import { zodDateTime } from "../utils/zod-datetime";
 import { GenreSchema, type ZodGenre } from "./genre.schema";

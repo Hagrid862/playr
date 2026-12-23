@@ -3,19 +3,20 @@ import { act, waitFor } from '@testing-library/react';
 import { trackBuilder } from '@repo/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAlbumLibraryActions } from './useAlbumLibraryActions';
-import { PlaylistSystemRole, Visibility } from '@repo/db';
+import {
+  PlaylistSystemRole,
+  Visibility,
+  type GetLibraryAlbumTracksResponse,
+  type GetLibraryPlaylistDetailResponse,
+  type GetLibraryPlaylistsResponse,
+  type LibraryPlaylistListItem,
+  type RemovePlaylistTrackResponse,
+} from '@repo/contracts';
 import { toast } from 'sonner';
 import { getLibraryAlbumTracks } from '@/hooks/api/library-albums/requests/getLibraryAlbumTracks';
 import { getLibraryPlaylistDetail } from '@/hooks/api/library-playlists/requests/getLibraryPlaylistDetail';
 import { removePlaylistTrack } from '@/hooks/api/library-playlists/requests/removePlaylistTrack';
 import { shareOrCopyAppLink } from '@/lib/share-app-link';
-import type {
-  GetLibraryAlbumTracksResponse,
-  GetLibraryPlaylistDetailResponse,
-  GetLibraryPlaylistsResponse,
-  LibraryPlaylistListItem,
-  RemovePlaylistTrackResponse,
-} from '@repo/contracts';
 
 const apiResponseMeta = (path: string): GetLibraryPlaylistsResponse['meta'] => ({
   timestamp: '2020-01-01T00:00:00.000Z',

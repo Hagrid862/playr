@@ -4,7 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouteComponent } from './login';
 import { userBuilder, emailAddressBuilder } from '@repo/testing';
-import { EmailStatus, User, EmailAddress } from '@repo/db';
+import {
+  EmailStatus,
+  type UserModel as User,
+  type EmailAddressModel as EmailAddress,
+} from '@repo/contracts';
 import React from 'react';
 
 // Define a type that extends User to include emailAddresses

@@ -127,56 +127,13 @@ Import from `@repo/testing/nestjs`:
 import {
   createMock,
   type DeepMocked,
-  createPrismaMock,
   createMockProviders,
-  PrismaServiceMock,
 } from "@repo/testing/nestjs";
 ```
 
-### createPrismaMock
+### Prisma mocks
 
-For repository unit specs. Returns a mocked `PrismaClient` and a provider to replace `PrismaService`.
-
-```typescript
-import { Test } from "@nestjs/testing";
-import { createPrismaMock } from "@repo/testing/nestjs";
-import { PrismaService } from "../services/prisma.service";
-import { ArtistRepository } from "./artist.repository";
-
-const { mockTx, prismaProvider } = createPrismaMock(PrismaService);
-
-const module = await Test.createTestingModule({
-  providers: [ArtistRepository, prismaProvider],
-}).compile();
-
-const repository = module.get(ArtistRepository);
-
-// In your test
-mockTx.artist.findFirst.mockResolvedValue(mockArtist);
-const result = await repository.findOne({ id: "artist-123" });
-expect(mockTx.artist.findFirst).toHaveBeenCalledWith({
-  where: { id: "artist-123", deletedAt: null },
-});
-```
-
-### PrismaServiceMock
-
-Injectable class for integration tests. Use with `overrideProvider`:
-
-```typescript
-import { PrismaServiceMock } from "@repo/testing/nestjs";
-import { PrismaService } from "../shared/services/prisma.service";
-
-const moduleBuilder = Test.createTestingModule({
-  imports: [AppModule],
-})
-  .overrideProvider(PrismaService)
-  .useClass(PrismaServiceMock);
-
-const app = (await moduleBuilder.compile()).createNestApplication();
-const prismaMock = app.get(PrismaServiceMock);
-// prismaMock.client is the mocked PrismaClient
-```
+`createPrismaMock` and `PrismaServiceMock` need the generated Prisma client, so they live in the API, in `apps/api/src/testing`. This package does not depend on `@repo/db`, which keeps the web apps buildable without that client.
 
 ### createMockProviders
 
@@ -323,14 +280,3 @@ vi.mock("@/components/form", () => ({
   ...createFormMocks(),
 }));
 ```
-
----
-
-## `$transaction` support
-
-Both `createPrismaMock` and `PrismaServiceMock` handle Prisma's two `$transaction` forms:
-
-- **Callback**: `$transaction(async (tx) => { ... })`
-- **Array**: `$transaction([op1, op2, ...])`
-
-No extra setup needed in your specs.

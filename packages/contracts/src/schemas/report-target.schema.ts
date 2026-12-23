@@ -1,4 +1,4 @@
-import { type ReportTarget } from "@repo/db";
+import { type ReportTargetModel as ReportTarget } from "../database";
 import z from "zod";
 import { zodDateTime, zodDateTimeNullable } from "../utils/zod-datetime";
 

@@ -8,7 +8,7 @@ import {
   sessionBuilder,
   userBuilder,
 } from '@repo/testing/builders';
-import { PrismaServiceMock } from '@repo/testing/nestjs';
+import { PrismaServiceMock } from '../src/testing/prisma-service.mock';
 import request from 'supertest';
 import { vi } from 'vitest';
 import { setupJwtAuthPrismaMocks } from './jwt-auth-prisma-setup';

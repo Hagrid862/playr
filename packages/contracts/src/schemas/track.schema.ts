@@ -1,4 +1,4 @@
-import { type Track, Visibility } from "@repo/db";
+import { type TrackModel as Track, Visibility } from "../database";
 import z from "zod";
 import { zodDateTime, zodDateTimeNullable } from "../utils/zod-datetime";
 import { AlbumSchema, type ZodAlbum } from "./album.schema";

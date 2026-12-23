@@ -18,7 +18,7 @@
 
 Name issue branches `{issue-id}-{issue-name-with-dashes}`. Use lowercase, drop diacritics, and separate words with hyphens. For example, `PLA-11` and `Odzyskiwanie hasła i rejestracja` become `pla-11-odzyskiwanie-hasla-i-rejestracja`.
 
-**Start**: `pnpm dev` (assumes Docker Compose is running; see `.cursor/rules/never-run-pnpm-dev.mdc`).
+**Start**: the app runs in Docker Compose. Agents never run `pnpm dev` or `pnpm dev:host` (`.cursor/rules/never-run-pnpm-dev.mdc`).
 
 **Testing**:
 
@@ -26,7 +26,9 @@ Name issue branches `{issue-id}-{issue-name-with-dashes}`. Use lowercase, drop d
 - Integration: `pnpm test:integration` (vitest with mocked Prisma)
 - E2E: `pnpm test:e2e` (Playwright)
 
-**Prisma**: `pnpm prisma:generate` before type checks. Schema in `packages/db/prisma/`.
+**Prisma**: `pnpm prisma:generate` before type checks. Schema in `packages/db/prisma/`. Name new migrations (`pnpm prisma:migrate --name ...`) and leave applied ones unchanged.
+
+**Shared types**: `apps/web` never imports `@repo/db`. Enums and record types it needs live in `packages/contracts/src/database`; `apps/api/src/common/database-contracts.spec.ts` checks them against Prisma.
 
 **Build**: `pnpm build` (turbo runs all apps).
 

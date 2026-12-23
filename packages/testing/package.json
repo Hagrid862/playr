@@ -48,7 +48,6 @@
   "dependencies": {
     "@ngneat/falso": "^8.0.2",
     "@repo/contracts": "workspace:*",
-    "@repo/db": "workspace:*",
     "@golevelup/ts-vitest": "^2.2.0",
     "vitest": "^4.0.18"
   },

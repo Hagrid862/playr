@@ -1,13 +1,17 @@
-import type {
-  GetListenHistoryResponse,
-  PlaybackTrack,
-  QueueItem,
-  ZodAlbum,
-  ZodArtist,
-  ZodImage,
-  ZodTrack,
+import {
+  type GetListenHistoryResponse,
+  type PlaybackTrack,
+  type QueueItem,
+  type ZodAlbum,
+  type ZodArtist,
+  type ZodImage,
+  type ZodTrack,
+  AlbumSystemKind,
+  AlbumType,
+  FileBucket,
+  ImageUploadStatus,
+  Visibility,
 } from '@repo/contracts';
-import { AlbumSystemKind, AlbumType, FileBucket, ImageUploadStatus, Visibility } from '@repo/db';
 import { v6 as uuidv6 } from 'uuid';
 
 import { UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';

@@ -1,4 +1,4 @@
-import { AlbumType } from '@repo/db';
+import { AlbumType } from '@repo/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   albumTypeDisplayName,

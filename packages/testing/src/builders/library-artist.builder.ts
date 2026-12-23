@@ -1,5 +1,5 @@
 import { randBetweenDate, randPastDate, randUuid } from "@ngneat/falso";
-import { type LibraryArtist } from "@repo/db";
+import { type LibraryArtistModel as LibraryArtist } from "@repo/contracts";
 
 export function libraryArtistBuilder(
   overrides?: Partial<LibraryArtist>,

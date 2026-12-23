@@ -1,4 +1,4 @@
-import { Visibility } from "@repo/db";
+import { Visibility } from "../../database";
 import { z } from "zod";
 import { libraryGenreIdsSchema } from "../../utils/genre-ids";
 

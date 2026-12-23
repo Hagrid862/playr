@@ -3,7 +3,7 @@ import { LIBRARY_ALBUM_ARTIST_NONE_VALUE } from '@/components/library/albums/cre
 import type { LibraryAlbumFromFilesFormData } from '@/components/library/albums/create/useLibraryAlbumFromFilesForm';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { customRender } from '@repo/testing/web';
-import { AlbumType } from '@repo/db';
+import { AlbumType } from '@repo/contracts';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';

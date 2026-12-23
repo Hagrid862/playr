@@ -1,4 +1,4 @@
-import { type ArtistFollow } from "@repo/db";
+import { type ArtistFollowModel as ArtistFollow } from "../database";
 import z from "zod";
 import { zodDateTime } from "../utils/zod-datetime";
 

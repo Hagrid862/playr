@@ -15,9 +15,9 @@ import {
 } from '@nestjs/websockets';
 import { PlaybackDevice, PlaybackState, type PresenceTouchResponse } from '@repo/contracts';
 import { Server, Socket } from 'socket.io';
-import { getCorsOrigin } from '../../common/config/cors-config';
-import { WsJwtGuard } from '../auth/guards/ws-jwt.guard';
-import { TokenService } from '../auth/services/token.service';
+import { getCorsOrigin } from '@/common/config/cors-config';
+import { WsJwtGuard } from '@/features/auth/guards/ws-jwt.guard';
+import { TokenService } from '@/features/auth/services/token.service';
 import { AddQueueItemCommand } from './commands/impl/add-queue-item.command';
 import { ClearQueueCommand } from './commands/impl/clear-queue.command';
 import { MoveQueueItemCommand } from './commands/impl/move-queue-item.command';

@@ -1,4 +1,8 @@
-import { FileBucket, ImageUploadStatus, type Image } from "@repo/db";
+import {
+  FileBucket,
+  ImageUploadStatus,
+  type ImageModel as Image,
+} from "../database";
 import z from "zod";
 import { zodDateTime, zodDateTimeNullable } from "../utils/zod-datetime";
 import {

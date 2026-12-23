@@ -1,4 +1,4 @@
-import { SessionType, type Session } from "@repo/db";
+import { SessionType, type SessionModel as Session } from "../database";
 import z from "zod";
 import { zodDateTime, zodDateTimeNullable } from "../utils/zod-datetime";
 

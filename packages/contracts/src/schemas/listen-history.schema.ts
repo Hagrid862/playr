@@ -1,4 +1,4 @@
-import { type ListenHistory } from "@repo/db";
+import { type ListenHistoryModel as ListenHistory } from "../database";
 import z from "zod";
 import { zodDateTime, zodDateTimeNullable } from "../utils/zod-datetime";
 

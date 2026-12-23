@@ -1,4 +1,4 @@
-import { Gender } from "@repo/db";
+import { Gender } from "../../database";
 import { z } from "zod";
 import { zodDateOnly } from "../../utils/zod-date";
 import {

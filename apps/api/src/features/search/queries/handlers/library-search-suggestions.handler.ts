@@ -1,6 +1,6 @@
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
-import { LibrarySearchSuggestionsQuery } from '../impl/library-search-suggestions.query';
-import { SearchSuggestionsService } from '../../services/search-suggestions.service';
+import { LibrarySearchSuggestionsQuery } from '@/features/search/queries/impl/library-search-suggestions.query';
+import { SearchSuggestionsService } from '@/features/search/services/search-suggestions.service';
 import { LibrarySearchSuggestionsResults } from '@repo/contracts';
 
 type librarySearchSuggestionsData = LibrarySearchSuggestionsResults['data'];

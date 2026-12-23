@@ -1,5 +1,4 @@
-import type { ZodArtist, ZodTrack } from '@repo/contracts';
-import { Visibility } from '@repo/db';
+import { type ZodArtist, type ZodTrack, Visibility } from '@repo/contracts';
 import { artistBuilder, trackBuilder } from '@repo/testing/builders';
 import { describe, expect, it } from 'vitest';
 import {

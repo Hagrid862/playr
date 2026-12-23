@@ -1,5 +1,6 @@
 import { SongCard } from '@/components/library/SongCard';
 import { usePlaylistEditDraft } from '@/components/playlists/playlist-edit-draft.context';
+import { getTrackAudioState } from '@/lib/library/trackAudioState';
 import { cn } from '@/lib/utils';
 import {
   DndContext,
@@ -32,11 +33,7 @@ function SortablePlaylistTrackRow({ row, index }: { row: LibraryPlaylistTrackRow
     opacity: isDragging ? 0.55 : 1,
   };
 
-  const isProcessing =
-    track.audioFiles?.some((f) => f.status === 'pending' || f.status === 'processing') ?? false;
-  const isFailed =
-    (track.audioFiles?.length ?? 0) > 0 &&
-    track.audioFiles?.every((f) => f.status === 'failed') === true;
+  const { isProcessing, isFailed } = getTrackAudioState(track);
   const trackArtworkUrl =
     track.album?.cover?.url != null && track.album.cover.url !== ''
       ? track.album.cover.url

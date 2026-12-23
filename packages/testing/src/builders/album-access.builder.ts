@@ -1,6 +1,8 @@
 import { rand, randBetweenDate, randPastDate, randUuid } from "@ngneat/falso";
-import type { AlbumAccess } from "@repo/db";
-import { AccessRole } from "@repo/db";
+import {
+  type AlbumAccessModel as AlbumAccess,
+  AccessRole,
+} from "@repo/contracts";
 
 export function albumAccessBuilder(
   overrides?: Partial<AlbumAccess>,

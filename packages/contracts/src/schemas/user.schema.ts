@@ -1,4 +1,4 @@
-import { Gender, type User } from "@repo/db";
+import { Gender, type UserModel as User } from "../database";
 import z from "zod";
 import { zodDateTime, zodDateTimeNullable } from "../utils";
 import {

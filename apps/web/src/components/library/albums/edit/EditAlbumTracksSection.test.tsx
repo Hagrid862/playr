@@ -1,10 +1,13 @@
 import { checkLibraryArtistNameAvailability } from '@/hooks/api/library-artists/requests/checkLibraryArtistNameAvailability';
 import { EditAlbumTracksSection } from '@/components/library/albums/edit/EditAlbumTracksSection';
 import type { EditAlbumTracksController } from '@/components/library/albums/edit/useEditAlbumTracks';
-import type { ZodGenreInfer, ZodTrack } from '@repo/contracts';
-import { GenreKind } from '@repo/db';
-import { GetLibraryArtistNameAvailabilityResponseSchema } from '@repo/contracts';
-import { Visibility } from '@repo/db';
+import {
+  type ZodGenreInfer,
+  type ZodTrack,
+  GenreKind,
+  GetLibraryArtistNameAvailabilityResponseSchema,
+  Visibility,
+} from '@repo/contracts';
 import { artistBuilder, trackBuilder } from '@repo/testing/builders';
 import { customRender } from '@repo/testing/web';
 import { fireEvent, screen, waitFor } from '@testing-library/react';

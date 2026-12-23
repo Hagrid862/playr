@@ -1,6 +1,5 @@
 import { randUuid } from "@ngneat/falso";
-import type { CreateLibraryAlbumRequest } from "@repo/contracts";
-import { AlbumType } from "@repo/db";
+import { type CreateLibraryAlbumRequest, AlbumType } from "@repo/contracts";
 
 export function createLibraryAlbumRequestBuilder(
   overrides?: Partial<CreateLibraryAlbumRequest>,

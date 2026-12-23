@@ -1,6 +1,6 @@
-import { createMock, type DeepMocked } from "@golevelup/ts-vitest";
-import type { InjectionToken, Provider } from "@nestjs/common";
-import { PrismaClient } from "@repo/db";
+import { createMock, type DeepMocked } from '@golevelup/ts-vitest';
+import type { InjectionToken, Provider } from '@nestjs/common';
+import { PrismaClient } from '@repo/db';
 
 /**
  * Creates a mocked PrismaClient and a provider for repository specs.
@@ -9,7 +9,7 @@ import { PrismaClient } from "@repo/db";
  * @example
  * ```ts
  * import { PrismaService } from '../services/prisma.service';
- * import { createPrismaMock } from '@repo/testing/nestjs';
+ * import { createPrismaMock } from '@/testing/create-prisma.mock';
  *
  * const { mockTx, prismaProvider } = createPrismaMock(PrismaService);
  *
@@ -25,14 +25,14 @@ export function createPrismaMock(prismaServiceToken: InjectionToken): {
   const mockTx = createMock<PrismaClient>();
 
   mockTx.$transaction.mockImplementation(async (arg: unknown) => {
-    if (typeof arg === "function") {
+    if (typeof arg === 'function') {
       return arg(mockTx);
     }
     if (Array.isArray(arg)) {
       return Promise.all(arg);
     }
     throw new TypeError(
-      "PrismaServiceMock.$transaction expects a callback or an array of promises",
+      'PrismaServiceMock.$transaction expects a callback or an array of promises',
     );
   });
 

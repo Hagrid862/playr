@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AlbumType, Visibility } from "@repo/db";
+import { AlbumType, Visibility } from "../../database";
 import { createApiResponseSchema } from "../../api/response.schema";
 
 export enum SearchResultType {

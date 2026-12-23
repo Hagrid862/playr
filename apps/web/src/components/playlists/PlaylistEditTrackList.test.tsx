@@ -9,8 +9,14 @@ import {
   imageBuilder,
   trackBuilder,
 } from '@repo/testing';
-import { ProcessingStatus, Visibility } from '@repo/db';
-import type { ZodAlbum, ZodArtist, ZodAudioFile, ZodTrack } from '@repo/contracts';
+import {
+  ProcessingStatus,
+  Visibility,
+  type ZodAlbum,
+  type ZodArtist,
+  type ZodAudioFile,
+  type ZodTrack,
+} from '@repo/contracts';
 import type { PropsWithChildren } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlaylistEditTrackList } from './PlaylistEditTrackList';
