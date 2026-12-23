@@ -30,7 +30,6 @@ import {
   useUnpinPlaylist,
 } from '@/hooks/api/library-playlists';
 import { getTrackAudioState } from '@/lib/library/trackAudioState';
-import { hasCompleteAudio } from '@/lib/library/audioProcessingSummary';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { shuffleArray } from '@/lib/playback/queue/playback-queue';
 import { shareOrCopyAppLink } from '@/lib/share-app-link';
@@ -114,7 +113,11 @@ function RouteComponent() {
     }
   };
 
-  const playableTracks = tracks.filter(hasCompleteAudio);
+  // The playlist response carries no audio files, so only a track known to be unplayable is left out
+  const playableTracks = tracks.filter((track) => {
+    const { isProcessing, isFailed } = getTrackAudioState(track);
+    return !isProcessing && !isFailed;
+  });
 
   const handlePin = async () => {
     if (isPinned && currentPin) {

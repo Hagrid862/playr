@@ -7,8 +7,9 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Route } from './index';
 
 const { playTrack, detail } = vi.hoisted(() => {
-  const row = (id: string, status: string) => ({
-    track: { id, title: `Song ${id}`, duration: 100, artists: [], audioFiles: [{ status }] },
+  // As the API sends it: playlist tracks come without `audioFiles`
+  const row = (id: string) => ({
+    track: { id, title: `Song ${id}`, duration: 100, artists: [] },
   });
 
   return {
@@ -18,7 +19,9 @@ const { playTrack, detail } = vi.hoisted(() => {
       name: 'Road Trip',
       systemRole: null,
       totalTracks: 2,
-      tracks: [row('bad', 'failed'), row('good', 'complete')],
+      tracks: [row('first'), row('second')] as {
+        track: ReturnType<typeof row>['track'] & { audioFiles?: { status: string }[] };
+      }[],
     },
   };
 });
@@ -66,16 +69,52 @@ describe('playlist page playback', () => {
   // The route component is code-split: load its chunk before the first render.
   beforeAll(() => Page.preload(), 30_000);
 
+  const rows = [...detail.tracks];
+
   beforeEach(() => {
     vi.clearAllMocks();
+    detail.tracks = rows;
   });
 
-  it.each(['Play', 'Shuffle'])('leaves tracks that failed to process out of %s', async (name) => {
+  const queue = [{ id: 'first' }, { id: 'second' }];
+
+  it('plays every track of the playlist from the top', async () => {
     const user = userEvent.setup();
     await renderPage();
 
-    await user.click(screen.getByRole('button', { name }));
+    await user.click(screen.getByRole('button', { name: 'Play' }));
 
-    expect(playTrack).toHaveBeenCalledWith({ id: 'good' }, [{ id: 'good' }]);
+    expect(playTrack).toHaveBeenCalledWith(queue[0], queue);
+  });
+
+  it('shuffles every track of the playlist', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByRole('button', { name: 'Shuffle' }));
+
+    const [first, list] = playTrack.mock.calls[0]!;
+    expect(list).toHaveLength(2);
+    expect(list).toEqual(expect.arrayContaining(queue));
+    expect(first).toEqual(list[0]);
+  });
+
+  it('queues the rest of the playlist when a row is clicked', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByText('Song second'));
+
+    expect(playTrack).toHaveBeenCalledWith(queue[1], queue);
+  });
+
+  it.each(['failed', 'processing'])('leaves a track with %s audio out of Play', async (status) => {
+    const user = userEvent.setup();
+    detail.tracks = [{ track: { ...rows[0]!.track, audioFiles: [{ status }] } }, rows[1]!];
+    await renderPage();
+
+    await user.click(screen.getByRole('button', { name: 'Play' }));
+
+    expect(playTrack).toHaveBeenCalledWith(queue[1], [queue[1]]);
   });
 });
