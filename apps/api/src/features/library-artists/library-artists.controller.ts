@@ -107,7 +107,12 @@ export class LibraryArtistsController {
     @CurrentUser('id') userId: string,
     @Query() query: GetLibraryArtistsRequestDto,
   ) {
-    return this.queryBus.execute(new GetLibraryArtistsQuery(userId, query.page, query.limit));
+    return this.queryBus.execute(
+      new GetLibraryArtistsQuery(userId, query.page, query.limit, {
+        sortBy: query.sortBy,
+        sortOrder: query.sortOrder,
+      }),
+    );
   }
 
   @Get('availability')

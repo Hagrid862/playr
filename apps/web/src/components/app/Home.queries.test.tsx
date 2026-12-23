@@ -198,6 +198,30 @@ describe('Home with real queries', () => {
     expect(screen.getByText('Loading songs…')).toBeInTheDocument();
   });
 
+  it('asks for the newest artists and albums, so a new one shows with more than 12 (PLA-44)', async () => {
+    // Like the API: sorts the whole library before cutting the page, and only when asked to.
+    const firstPage = (kind: 'artist' | 'album', sortOrder?: string) => {
+      const oldestFirst = Array.from({ length: 13 }, (_, i) => ({
+        [`${kind}Id`]: `${kind}-${i + 1}`,
+        [kind]: { id: `${kind}-${i + 1}`, name: `${kind} number ${i + 1}`, artists: [] },
+      }));
+      const sorted = sortOrder === 'desc' ? [...oldestFirst].reverse() : oldestFirst;
+      return { data: { items: sorted.slice(0, 12) } } as never;
+    };
+    vi.mocked(getLibraryArtists).mockImplementation(async (_page, _limit, sort) =>
+      firstPage('artist', sort?.sortOrder),
+    );
+    vi.mocked(getLibraryAlbums).mockImplementation(async (params) =>
+      firstPage('album', params?.sortOrder),
+    );
+    customRender(<Home />, { queryClient: createClient() });
+
+    expect(await screen.findByText('artist number 13')).toBeInTheDocument();
+    expect(await screen.findByText('album number 13')).toBeInTheDocument();
+    expect(screen.queryByText('artist number 1')).not.toBeInTheDocument();
+    expect(screen.queryByText('album number 1')).not.toBeInTheDocument();
+  });
+
   it('keeps the lists mounted while a failed library request is refetched', async () => {
     vi.mocked(getLibrary).mockRejectedValueOnce(new ApiError(500, 'Server Error', null));
     vi.mocked(getLibrary).mockReturnValue(new Promise(() => {}));

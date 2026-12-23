@@ -27,6 +27,9 @@ import { cn } from '@/lib/utils';
 import { ApiError } from '@/lib/api-error';
 import { useRef, useState } from 'react';
 
+/** The server sorts before it cuts to 12, so a new addition is always on Home. */
+const NEWEST_FIRST = { sortBy: 'addedAt', sortOrder: 'desc' } as const;
+
 export function Home() {
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -113,10 +116,10 @@ function HomeLibrary({
   focusHeading: () => void;
 }) {
   const navigate = useNavigate();
-  const albumsQuery = useLibraryAlbums({ limit: 12 });
-  const artistsQuery = useLibraryArtists(1, 12);
+  const albumsQuery = useLibraryAlbums({ limit: 12, ...NEWEST_FIRST });
+  const artistsQuery = useLibraryArtists(1, 12, NEWEST_FIRST);
   const playlistsQuery = useLibraryPlaylists();
-  const tracksQuery = useLibraryTracks({ limit: 12, sortBy: 'addedAt', sortOrder: 'desc' });
+  const tracksQuery = useLibraryTracks({ limit: 12, ...NEWEST_FIRST });
   const hasUser = useAuthStore((state) => Boolean(state.user));
   const {
     tracks: recentlyPlayed,

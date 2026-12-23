@@ -4,7 +4,14 @@ import {
   createVerifiedUser,
   type VerifiedUser,
 } from "./fixtures/authenticated-user.helper";
-import { seedLibraryWithAlbumAndTrack } from "./fixtures/library-content.helper";
+import {
+  createLibraryAlbumViaApi,
+  createLibraryArtistViaApi,
+} from "./fixtures/api.helper";
+import {
+  ensureLibrary,
+  seedLibraryWithAlbumAndTrack,
+} from "./fixtures/library-content.helper";
 import { uniqueLabel } from "./test-data.helper";
 
 /** Presses Tab until `target` is focused, so the test proves it can be reached. */
@@ -199,4 +206,29 @@ test.describe("Home: from guest screen to first listen", () => {
 
     await context.close();
   });
+});
+
+test("Home puts the newest artist and album first when there are more than 12 (PLA-44)", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await createVerifiedUser(page, { prefix: "home_sort" });
+  await ensureLibrary(page);
+
+  // One at a time: the order they are added in is what is under test.
+  for (let number = 1; number <= 13; number += 1) {
+    const artistId = await createLibraryArtistViaApi(page, `Artist ${number}`);
+    await createLibraryAlbumViaApi(page, `Album ${number}`, artistId);
+  }
+
+  await page.goto("/app");
+  for (const noun of ["Artist", "Album"]) {
+    const section = page.locator("section").filter({
+      has: page.getByRole("heading", { name: `Your ${noun}s` }),
+    });
+    await expect(section.getByText(new RegExp(`^${noun} \\d+$`))).toHaveText(
+      Array.from({ length: 12 }, (_, index) => `${noun} ${13 - index}`),
+      { timeout: 30000 },
+    );
+  }
 });
