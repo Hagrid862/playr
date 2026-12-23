@@ -232,10 +232,16 @@ test.describe("Playback Functionality", () => {
     await trackRow.click();
 
     await playerPage.toggleShuffle();
-    await expect(playerPage.shuffleButton).toHaveClass(/text-emerald-500/);
+    await expect(playerPage.shuffleButton).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
 
     await playerPage.toggleRepeat();
-    await expect(playerPage.repeatButton).toHaveClass(/text-emerald-500/);
+    await expect(playerPage.repeatButton).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   test("should skip between tracks", async () => {
