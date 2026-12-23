@@ -1,5 +1,6 @@
 import { AppSidebar } from '@/components/app/Sidebar';
 import { MobileBottomNav } from '@/components/app/MobileBottomNav';
+import { PlayerFullPage } from '@/components/app/player/PlayerFullPage';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { useIsMounted } from '@/hooks/use-is-mounted';
@@ -46,14 +47,15 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
           )}
         >
           <div className="mx-auto flex h-full w-full max-w-480 flex-col relative">
+            {/* Covered by the full player, so out of reach of keyboard and screen readers */}
             <div
-              className={cn(
-                'flex min-h-0 min-w-0 flex-1 overflow-y-auto w-full',
-                !isPlayerExpanded && 'pb-36 md:pb-0',
-              )}
+              className="flex min-h-0 min-w-0 flex-1 overflow-y-auto w-full pb-36 md:pb-0"
+              inert={isPlayerExpanded}
             >
               <main className="flex h-full min-h-0 w-full flex-col px-4">{children}</main>
             </div>
+            {/* Lives here, not in the page, so it is as tall as the screen and not as the page */}
+            <PlayerFullPage />
             {/* Player Bar — floating rounded on mobile/medium, inline on large desktop */}
             <div
               className={cn(

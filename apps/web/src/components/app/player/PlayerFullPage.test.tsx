@@ -125,6 +125,21 @@ describe('PlayerFullPage', () => {
       expect(screen.getByRole('button', { name: 'Close player' })).toHaveFocus();
     });
 
+    // It takes focus while still below the screen; scrolling to it would hide its own header
+    it('moves focus in and out without scrolling the page', () => {
+      const opener = document.body.appendChild(document.createElement('button'));
+      opener.focus();
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+
+      const { unmount } = customRender(<PlayerFullPage />);
+      unmount();
+
+      expect(focus.mock.calls).toEqual([[{ preventScroll: true }], [{ preventScroll: true }]]);
+      expect(opener).toHaveFocus();
+      focus.mockRestore();
+      opener.remove();
+    });
+
     it('closes on Escape', () => {
       const setPlayerExpanded = vi.fn();
       vi.mocked(usePlayerStore).mockReturnValue(buildState({ setPlayerExpanded }));
