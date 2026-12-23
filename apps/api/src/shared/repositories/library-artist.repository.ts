@@ -86,13 +86,16 @@ export class LibraryArtistRepository {
     page: number,
     limit: number,
     filter?: LibraryArtistWhereInput,
-    orderBy?: LibraryArtistOrderByWithRelationInput,
+    orderBy?: LibraryArtistOrderByWithRelationInput | LibraryArtistOrderByWithRelationInput[],
   ): Promise<LibraryArtist[]>;
   async getPaginated<T extends Prisma.LibraryArtistInclude>(
     page: number,
     limit: number,
     filter: LibraryArtistWhereInput | undefined,
-    orderBy: LibraryArtistOrderByWithRelationInput | undefined,
+    orderBy:
+      | LibraryArtistOrderByWithRelationInput
+      | LibraryArtistOrderByWithRelationInput[]
+      | undefined,
     options: { include: T },
   ): Promise<LibraryArtistGetPayload<{ include: T }>[]>;
   /**
@@ -108,7 +111,7 @@ export class LibraryArtistRepository {
     page: number,
     limit: number,
     filter?: LibraryArtistWhereInput,
-    orderBy?: LibraryArtistOrderByWithRelationInput,
+    orderBy?: LibraryArtistOrderByWithRelationInput | LibraryArtistOrderByWithRelationInput[],
     options?: { include: Prisma.LibraryArtistInclude },
   ): Promise<
     LibraryArtist[] | LibraryArtistGetPayload<{ include: Prisma.LibraryArtistInclude }>[]

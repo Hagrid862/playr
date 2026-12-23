@@ -86,13 +86,16 @@ export class LibraryAlbumRepository {
     page: number,
     limit: number,
     filter?: LibraryAlbumWhereInput,
-    orderBy?: LibraryAlbumOrderByWithRelationInput,
+    orderBy?: LibraryAlbumOrderByWithRelationInput | LibraryAlbumOrderByWithRelationInput[],
   ): Promise<LibraryAlbum[]>;
   async getPaginated<T extends Prisma.LibraryAlbumInclude>(
     page: number,
     limit: number,
     filter: LibraryAlbumWhereInput | undefined,
-    orderBy: LibraryAlbumOrderByWithRelationInput | undefined,
+    orderBy:
+      | LibraryAlbumOrderByWithRelationInput
+      | LibraryAlbumOrderByWithRelationInput[]
+      | undefined,
     options: { include: T },
   ): Promise<LibraryAlbumGetPayload<{ include: T }>[]>;
   /**
@@ -108,7 +111,7 @@ export class LibraryAlbumRepository {
     page: number,
     limit: number,
     filter?: LibraryAlbumWhereInput,
-    orderBy?: LibraryAlbumOrderByWithRelationInput,
+    orderBy?: LibraryAlbumOrderByWithRelationInput | LibraryAlbumOrderByWithRelationInput[],
     options?: { include: Prisma.LibraryAlbumInclude },
   ): Promise<LibraryAlbum[] | LibraryAlbumGetPayload<{ include: Prisma.LibraryAlbumInclude }>[]> {
     const { album, ...rest } = filter || {};

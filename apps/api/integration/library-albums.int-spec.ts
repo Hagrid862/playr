@@ -34,6 +34,7 @@ import { StorageService } from '../src/shared/services/storage.service';
 import './setup-env';
 import { setupJwtAuthPrismaMocks } from './jwt-auth-prisma-setup';
 import { createIntegrationApp } from './test-utils';
+import { fakeFindMany, rowsAddedInOrder } from './fake-find-many';
 
 type AlbumWithRelations = AlbumGetPayload<{
   include: { artists: true; genres: true; tracks: true; access: true; cover: true };
@@ -261,6 +262,55 @@ describe('LibraryAlbumsController (Integration)', () => {
         }),
       );
     });
+  });
+
+  describe('GET /library/albums sorted by date added (PLA-44)', () => {
+    const added = rowsAddedInOrder(15, 'lib-album', (id, createdAt) => ({
+      ...mockLibraryAlbum,
+      id,
+      createdAt,
+    }));
+
+    beforeEach(() => {
+      prismaMock.client.library.findUnique.mockResolvedValue(mockLibrary);
+      prismaMock.client.libraryAlbum.findMany.mockImplementation(fakeFindMany(added) as never);
+      prismaMock.client.libraryAlbum.count.mockResolvedValue(added.length);
+    });
+
+    const getIds = async (query: string) => {
+      const response = await request(app.getHttpServer())
+        .get(`/library/albums?${query}`)
+        .set('Authorization', await getAuthHeader())
+        .expect(200);
+      return response.body.data.items.map((item: { id: string }) => item.id);
+    };
+
+    const newestFirst = added.map((row) => row.id).reverse();
+
+    it('cuts the page after sorting, so the newest album is in the first 12', async () => {
+      const query = 'limit=12&sortBy=addedAt&sortOrder=desc';
+
+      expect(await getIds(query)).toEqual(newestFirst.slice(0, 12));
+      expect(await getIds(`${query}&page=2`)).toEqual(newestFirst.slice(12));
+    });
+
+    it('leaves the order alone for requests that do not ask for one', async () => {
+      await getIds('limit=12');
+
+      expect(prismaMock.client.libraryAlbum.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ orderBy: undefined }),
+      );
+    });
+
+    it.each(['sortBy=addedAt', 'sortOrder=desc', 'sortBy=name&sortOrder=desc'])(
+      'rejects %s (400)',
+      async (query) => {
+        await request(app.getHttpServer())
+          .get(`/library/albums?${query}`)
+          .set('Authorization', await getAuthHeader())
+          .expect(400);
+      },
+    );
   });
 
   describe('GET /library/albums/:id', () => {

@@ -135,3 +135,30 @@ export async function attachGenresToTrackViaApi(
 ): Promise<void> {
   await browserApi(page, "PATCH", `library/tracks/${trackId}`, { genreIds });
 }
+
+export async function createLibraryArtistViaApi(
+  page: Page,
+  name: string,
+): Promise<string> {
+  const result = await browserApi<ApiEnvelope<{ id: string }>>(
+    page,
+    "POST",
+    "library/artists",
+    { name },
+  );
+  return result.data.id;
+}
+
+export async function createLibraryAlbumViaApi(
+  page: Page,
+  name: string,
+  artistId: string,
+): Promise<string> {
+  const result = await browserApi<ApiEnvelope<{ id: string }>>(
+    page,
+    "POST",
+    "library/albums",
+    { name, type: "album", artistIds: [artistId], releaseDate: null },
+  );
+  return result.data.id;
+}

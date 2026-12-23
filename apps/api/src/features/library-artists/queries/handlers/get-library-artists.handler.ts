@@ -1,3 +1,4 @@
+import { buildLibraryListOrderBy } from '@/common/library-list-order-by';
 import { LibraryArtistRepository } from '@/shared/repositories/library-artist.repository';
 import { LibraryRepository } from '@/shared/repositories/library.repository';
 import { PreconditionFailedException } from '@nestjs/common';
@@ -24,7 +25,7 @@ export class GetLibraryArtistsHandler implements IQueryHandler<GetLibraryArtists
   ) {}
 
   async execute(query: GetLibraryArtistsQuery): Promise<GetLibraryArtistsResponseDto['data']> {
-    const { userId, page, limit } = query;
+    const { userId, page, limit, sort } = query;
 
     const library = await this.libraryRepository.getByUserId(userId);
 
@@ -33,9 +34,13 @@ export class GetLibraryArtistsHandler implements IQueryHandler<GetLibraryArtists
     }
 
     const [items, total] = await Promise.all([
-      this.libraryArtistRepository.getPaginated(page, limit, { libraryId: library.id }, undefined, {
-        include: LIBRARY_ARTIST_LIST_INCLUDE,
-      }),
+      this.libraryArtistRepository.getPaginated(
+        page,
+        limit,
+        { libraryId: library.id },
+        buildLibraryListOrderBy(sort),
+        { include: LIBRARY_ARTIST_LIST_INCLUDE },
+      ),
       this.libraryArtistRepository.count({ libraryId: library.id }),
     ]);
 
