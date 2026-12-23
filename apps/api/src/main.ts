@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import { cleanupOpenApiDoc, ZodValidationPipe } from 'nestjs-zod';
 import 'reflect-metadata';
 import { AppModule } from './app.module';
+import type { Env } from './common/config/env.schema';
 import { getCorsOrigin } from './common/config/cors-config';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
@@ -21,24 +22,27 @@ async function bootstrap() {
       return qs.parse(str, { allowDots: true });
     });
 
+  const config = app.get<ConfigService<Env>>(ConfigService);
   app.use(cookieParser());
-  app.useGlobalFilters(new GlobalExceptionFilter(app.get(ConfigService)));
+  app.useGlobalFilters(new GlobalExceptionFilter(config));
   app.useGlobalInterceptors(new ResponseInterceptor(app.get(Reflector)));
 
   app.useGlobalPipes(new ZodValidationPipe());
 
-  const prefix = process.env.API_PREFIX;
+  const prefix = config.get('API_PREFIX', { infer: true });
   if (prefix) app.setGlobalPrefix(prefix);
 
-  const config = new DocumentBuilder()
-    .setTitle('Playr API')
-    .setDescription('The Playr Backend API description')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
+  if (config.get('NODE_ENV', { infer: true }) !== 'production') {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('Playr API')
+      .setDescription('The Playr Backend API description')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('docs', app, cleanupOpenApiDoc(document));
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('docs', app, cleanupOpenApiDoc(document));
+  }
 
   const corsOrigin = getCorsOrigin();
   app.enableCors({
@@ -56,7 +60,7 @@ async function bootstrap() {
     ],
   });
 
-  await app.listen(process.env.PORT ? parseInt(process.env.PORT, 10) : 8000);
+  await app.listen(config.getOrThrow('PORT', { infer: true }));
 }
 
 bootstrap().catch((error) => {

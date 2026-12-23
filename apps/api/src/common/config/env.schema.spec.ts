@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { validateEnv } from './env.schema';
+import { envSchema, validateEnv } from './env.schema';
 
 describe('envSchema', () => {
   const validConfig = {
@@ -98,16 +98,63 @@ describe('envSchema', () => {
     expect(result.S3_PUBLIC_URL).toBe('https://cdn.example.com');
   });
 
-  it('should validate when only RESEND_API_KEY is set (production)', () => {
-    const { MAIL_HOST: _mailHost, ...withoutMailHost } = validConfig;
-    const config = {
-      ...withoutMailHost,
-      RESEND_API_KEY: 're_test_key',
-    };
+  it.each(['true', 'false', true, false])('parses both flags from %s', (value) => {
+    const config = validateEnv({ ...validConfig, S3_USE_SSL: value, THROTTLE_ENABLED: value });
+    const expected = value === true || value === 'true';
+    expect(config).toMatchObject({ S3_USE_SSL: expected, THROTTLE_ENABLED: expected });
+  });
 
-    const result = validateEnv(config);
-    expect(result.RESEND_API_KEY).toBe('re_test_key');
-    expect(result.MAIL_HOST).toBeUndefined();
+  it.each(['S3_USE_SSL', 'THROTTLE_ENABLED'])('rejects typos in %s', (key) => {
+    expect(envSchema.safeParse({ ...validConfig, [key]: 'flase' }).success).toBe(false);
+  });
+
+  it('normalizes a route prefix and accepts an empty prefix', () => {
+    expect(validateEnv({ ...validConfig, API_PREFIX: '/api/v1/' }).API_PREFIX).toBe('api/v1');
+    expect(validateEnv({ ...validConfig, API_PREFIX: '' }).API_PREFIX).toBeUndefined();
+  });
+
+  it.each(['api/*', 'https://example.com', 'api//v1', 'api/:id'])('rejects prefix %s', (prefix) => {
+    expect(envSchema.safeParse({ ...validConfig, API_PREFIX: prefix }).success).toBe(false);
+  });
+
+  it('rejects a misspelled NODE_ENV', () => {
+    expect(envSchema.safeParse({ ...validConfig, NODE_ENV: 'prod' }).success).toBe(false);
+  });
+
+  const productionConfig = {
+    ...validConfig,
+    NODE_ENV: 'production',
+    RESEND_API_KEY: 're_test_key',
+    MAIL_FROM: 'playr@example.com',
+  };
+
+  it('accepts explicit Resend configuration in production without SMTP', () => {
+    expect(validateEnv({ ...productionConfig, MAIL_HOST: undefined })).toMatchObject({
+      RESEND_API_KEY: 're_test_key',
+      MAIL_FROM: 'playr@example.com',
+    });
+  });
+
+  it('requires a Resend key and sender in production even when SMTP is configured', () => {
+    const result = envSchema.safeParse({
+      ...productionConfig,
+      RESEND_API_KEY: undefined,
+      MAIL_FROM: undefined,
+    });
+    expect(result.error?.issues.map((issue) => issue.path[0])).toEqual([
+      'RESEND_API_KEY',
+      'MAIL_FROM',
+    ]);
+  });
+
+  it.each([
+    ['JWT_ACCESS_SECRET', 'secret'],
+    ['JWT_REFRESH_SECRET', 'change-me-to-something-secure-refresh'],
+    ['S3_ACCESS_KEY', 'minioadmin'],
+    ['S3_SECRET_KEY', 'minioadmin'],
+  ])('rejects example production credentials in %s', (key, value) => {
+    const result = envSchema.safeParse({ ...productionConfig, [key]: value });
+    expect(result.error?.issues).toEqual([expect.objectContaining({ path: [key] })]);
   });
 
   it('should throw when neither RESEND_API_KEY nor MAIL_HOST is set', () => {

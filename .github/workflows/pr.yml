@@ -493,7 +493,7 @@ jobs:
 
   e2e-tests:
     name: E2E Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     needs: docker-build
     env:
@@ -557,7 +557,7 @@ jobs:
 
       - name: Start Full Stack
         run: |
-          docker compose -f docker-compose.prod.yml up -d --no-build
+          docker compose -f docker-compose.prod.yml -f docker-compose.test.yml up -d --no-build
 
       - name: Wait for Services
         run: |
@@ -581,10 +581,10 @@ jobs:
             # - Any service that is in 'restarting' state
             # - Any service except 'minio-setup' that is in 'exited' state
             # - 'minio-setup' specifically if it exited with a non-zero code
-            if docker compose -f docker-compose.prod.yml ps --format json | jq -e 'select(.State == "restarting" or (.Service != "minio-setup" and .State == "exited") or (.Service == "minio-setup" and .State == "exited" and .ExitCode != 0))' > /dev/null; then
+            if docker compose -f docker-compose.prod.yml -f docker-compose.test.yml ps --format json | jq -e 'select(.State == "restarting" or (.Service != "minio-setup" and .State == "exited") or (.Service == "minio-setup" and .State == "exited" and .ExitCode != 0))' > /dev/null; then
               echo "::error::One or more containers crashed or are restarting!"
-              docker compose -f docker-compose.prod.yml ps
-              docker compose -f docker-compose.prod.yml logs
+              docker compose -f docker-compose.prod.yml -f docker-compose.test.yml ps
+              docker compose -f docker-compose.prod.yml -f docker-compose.test.yml logs
               exit 1
             fi
 
@@ -601,7 +601,7 @@ jobs:
           done
 
           echo "Services failed to start in time."
-          docker compose -f docker-compose.prod.yml logs
+          docker compose -f docker-compose.prod.yml -f docker-compose.test.yml logs
           exit 1
 
       - name: Run Migrations
@@ -848,8 +848,12 @@ jobs:
     needs: docker-build
     env:
       IMAGE_TAG: ci
-      S3_ACCESS_KEY: minioadmin
-      S3_SECRET_KEY: minioadmin
+      S3_ACCESS_KEY: playr-ci-s3-user
+      S3_SECRET_KEY: playr-ci-s3-password
+      JWT_ACCESS_SECRET: playr-ci-healthcheck-access
+      JWT_REFRESH_SECRET: playr-ci-healthcheck-refresh
+      RESEND_API_KEY: re_ci_placeholder
+      MAIL_FROM: playr@example.com
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -875,7 +879,10 @@ jobs:
       - name: Health check - API
         run: |
           echo "Checking API health..."
-          curl --fail --retry 5 --retry-delay 5 http://localhost:8000/docs || exit 1
+          curl --fail --retry 5 --retry-delay 5 http://localhost:8000/health || exit 1
+          for path in docs docs-json docs-yaml; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:8000/$path")" = 404
+          done
 
       - name: Health check - Web
         run: |

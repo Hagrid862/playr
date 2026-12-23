@@ -1,18 +1,32 @@
-# Override: disables Nest rate limiting for Playwright / parallel E2E (see apps/api `throttlingDisabled()`).
-#
-# Use with the stack you already run for tests — merge order matters (this file last wins on keys):
-#
-#   Full dev-in-Docker stack (api + web + …):
-#     docker compose -f docker-compose.yml -f docker-compose.test.yml up -d
-#     pnpm run docker:test:up
-#
-#   Pre-built images (same shape as CI):
-#     docker compose -f docker-compose.prod.yml -f docker-compose.test.yml up -d
-#     pnpm run docker:test:up:prod
-#
-# Restart the `api` container after switching compose files so the env is applied.
-
+# Add this file last to run Playwright with Mailhog and without rate limits.
 services:
+  minio:
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-minioadmin}
+
+  minio-setup:
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
+
+  mailhog:
+    image: mailhog/mailhog
+    ports:
+      - "${MAILHOG_PORT:-1025}:1025"
+      - "${MAILHOG_CONSOLE_PORT:-8025}:8025"
+    networks:
+      - playr-network
+
   api:
     environment:
+      NODE_ENV: test
+      RESEND_API_KEY: !reset null
+      MAIL_HOST: mailhog
+      MAIL_PORT: 1025
+      MAIL_FROM: noreply@playr.com
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-test-access-secret}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-test-refresh-secret}
       THROTTLE_ENABLED: "false"

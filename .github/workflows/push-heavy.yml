@@ -345,7 +345,7 @@ jobs:
 
   e2e-tests:
     name: E2E Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     needs: docker-build
     env:
@@ -409,7 +409,7 @@ jobs:
 
       - name: Start Full Stack
         run: |
-          docker compose -f docker-compose.prod.yml up -d --no-build
+          docker compose -f docker-compose.prod.yml -f docker-compose.test.yml up -d --no-build
 
       - name: Wait for Services
         run: |
@@ -442,7 +442,7 @@ jobs:
           done
 
           echo "Services failed to start in time."
-          docker compose -f docker-compose.prod.yml logs
+          docker compose -f docker-compose.prod.yml -f docker-compose.test.yml logs
           exit 1
 
       - name: Run Migrations

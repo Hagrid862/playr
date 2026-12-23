@@ -73,7 +73,7 @@ describe('MailService', () => {
   describe('sendOtpVerificationCodeViaEmail (SMTP)', () => {
     describe('emailVerification type', () => {
       it('should successfully send an email verification email and return true', async () => {
-        mailerService.sendMail.mockResolvedValue({});
+        mailerService.sendMail.mockResolvedValue({} as never);
 
         const result = await service.sendOtpVerificationCodeViaEmail(
           mockEmailAddress,
@@ -99,7 +99,7 @@ describe('MailService', () => {
 
     describe('passwordReset type', () => {
       it('should successfully send a password reset email and return true', async () => {
-        mailerService.sendMail.mockResolvedValue({});
+        mailerService.sendMail.mockResolvedValue({} as never);
 
         const result = await service.sendOtpVerificationCodeViaEmail(
           mockEmailAddress,
