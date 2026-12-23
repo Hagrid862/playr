@@ -20,6 +20,7 @@ import {
   useCreateLibraryPlaylist,
   useLibraryPlaylists,
 } from '@/hooks/api/library-playlists';
+import { closeParentMenu } from './closeParentMenu';
 import { PlaylistSystemRole } from '@repo/contracts';
 import { ListPlusIcon, PlaylistIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
@@ -43,6 +44,11 @@ export function AddAlbumToPlaylistSubmenu({ albumId }: { albumId: string }) {
     }
   };
 
+  const closeDialog = () => {
+    setDialogOpen(false);
+    closeParentMenu();
+  };
+
   const handleAdd = async (playlistId: string) => {
     try {
       const res = await addAlbum({ playlistId, body: { albumId } });
@@ -64,7 +70,7 @@ export function AddAlbumToPlaylistSubmenu({ albumId }: { albumId: string }) {
       const res = await createPlaylist({ name });
       const playlistId = res.data.id;
       const addRes = await addAlbum({ playlistId, body: { albumId } });
-      setDialogOpen(false);
+      closeDialog();
       setNewName('');
       const { addedCount, trackCount } = addRes.data;
       if (addedCount === 0) {
@@ -122,7 +128,10 @@ export function AddAlbumToPlaylistSubmenu({ albumId }: { albumId: string }) {
         </ContextMenuSubContent>
       </ContextMenuSub>
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={(open) => (open ? setDialogOpen(true) : closeDialog())}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>New playlist</DialogTitle>
@@ -134,7 +143,7 @@ export function AddAlbumToPlaylistSubmenu({ albumId }: { albumId: string }) {
             autoFocus
           />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+            <Button variant="outline" onClick={closeDialog}>
               Cancel
             </Button>
             <Button disabled={isCreating || isAdding} onClick={() => void handleCreate()}>

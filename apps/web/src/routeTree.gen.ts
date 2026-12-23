@@ -9,49 +9,49 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AppRouteImport } from './routes/app'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/app'
 import { Route as AppIndexRouteImport } from './routes/app/index'
-import { Route as AuthVerifyEmailRouteImport } from './routes/auth/verify-email'
-import { Route as AuthRegisterRouteImport } from './routes/auth/register'
-import { Route as AuthLoginRouteImport } from './routes/auth/login'
-import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
 import { Route as AppPlaylistsRouteImport } from './routes/app/playlists'
-import { Route as AppSearchIndexRouteImport } from './routes/app/search/index'
-import { Route as AppPlaylistsIndexRouteImport } from './routes/app/playlists/index'
-import { Route as AppNewIndexRouteImport } from './routes/app/new/index'
-import { Route as AppPlaylistsCreateRouteImport } from './routes/app/playlists/create'
-import { Route as AppLibrarySongsRouteImport } from './routes/app/library/songs'
-import { Route as AppLibraryOverviewRouteImport } from './routes/app/library/overview'
-import { Route as AppLibraryGenresRouteImport } from './routes/app/library/genres'
-import { Route as AppLibraryArtistsRouteImport } from './routes/app/library/artists'
+import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
+import { Route as AuthLoginRouteImport } from './routes/auth/login'
+import { Route as AuthRegisterRouteImport } from './routes/auth/register'
+import { Route as AuthVerifyEmailRouteImport } from './routes/auth/verify-email'
 import { Route as AppLibraryAlbumsRouteImport } from './routes/app/library/albums'
-import { Route as AppPlaylistsPlaylistIdIndexRouteImport } from './routes/app/playlists/$playlistId/index'
-import { Route as AppLibrarySongsIndexRouteImport } from './routes/app/library/songs/index'
-import { Route as AppLibraryOverviewIndexRouteImport } from './routes/app/library/overview/index'
-import { Route as AppLibraryGenresIndexRouteImport } from './routes/app/library/genres/index'
-import { Route as AppLibraryArtistsIndexRouteImport } from './routes/app/library/artists/index'
+import { Route as AppLibraryArtistsRouteImport } from './routes/app/library/artists'
+import { Route as AppLibraryGenresRouteImport } from './routes/app/library/genres'
+import { Route as AppLibraryOverviewRouteImport } from './routes/app/library/overview'
+import { Route as AppLibrarySongsRouteImport } from './routes/app/library/songs'
+import { Route as AppNewIndexRouteImport } from './routes/app/new/index'
+import { Route as AppPlaylistsIndexRouteImport } from './routes/app/playlists/index'
+import { Route as AppPlaylistsCreateRouteImport } from './routes/app/playlists/create'
+import { Route as AppSearchIndexRouteImport } from './routes/app/search/index'
 import { Route as AppLibraryAlbumsIndexRouteImport } from './routes/app/library/albums/index'
-import { Route as AppPlaylistsPlaylistIdEditRouteImport } from './routes/app/playlists/$playlistId/edit'
-import { Route as AppLibraryGenresGenreIdRouteImport } from './routes/app/library/genres/$genreId'
-import { Route as AppLibraryArtistsCreateRouteImport } from './routes/app/library/artists/create'
 import { Route as AppLibraryAlbumsCreateRouteImport } from './routes/app/library/albums/create'
-import { Route as AppLibraryArtistsIdIndexRouteImport } from './routes/app/library/artists/$id/index'
+import { Route as AppLibraryArtistsIndexRouteImport } from './routes/app/library/artists/index'
+import { Route as AppLibraryArtistsCreateRouteImport } from './routes/app/library/artists/create'
+import { Route as AppLibraryGenresIndexRouteImport } from './routes/app/library/genres/index'
+import { Route as AppLibraryGenresGenreIdRouteImport } from './routes/app/library/genres/$genreId'
+import { Route as AppLibraryOverviewIndexRouteImport } from './routes/app/library/overview/index'
+import { Route as AppLibrarySongsIndexRouteImport } from './routes/app/library/songs/index'
+import { Route as AppPlaylistsPlaylistIdIndexRouteImport } from './routes/app/playlists/$playlistId/index'
+import { Route as AppPlaylistsPlaylistIdEditRouteImport } from './routes/app/playlists/$playlistId/edit'
 import { Route as AppLibraryAlbumsIdIndexRouteImport } from './routes/app/library/albums/$id/index'
-import { Route as AppLibraryArtistsIdEditRouteImport } from './routes/app/library/artists/$id/edit'
 import { Route as AppLibraryAlbumsIdEditRouteImport } from './routes/app/library/albums/$id/edit'
-import { Route as AppLibraryArtistsIdAddContentIndexRouteImport } from './routes/app/library/artists/$id/add-content/index'
+import { Route as AppLibraryArtistsIdIndexRouteImport } from './routes/app/library/artists/$id/index'
+import { Route as AppLibraryArtistsIdEditRouteImport } from './routes/app/library/artists/$id/edit'
 import { Route as AppLibraryAlbumsIdAddContentIndexRouteImport } from './routes/app/library/albums/$id/add-content/index'
+import { Route as AppLibraryArtistsIdAddContentIndexRouteImport } from './routes/app/library/artists/$id/add-content/index'
 import { Route as AppLibraryAlbumsIdSongsSongIdEditRouteImport } from './routes/app/library/albums/$id/songs/$songId/edit'
 
-const AppRoute = AppRouteImport.update({
-  id: '/app',
-  path: '/app',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppRoute = AppRouteImport.update({
+  id: '/app',
+  path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -59,14 +59,14 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
-const AuthVerifyEmailRoute = AuthVerifyEmailRouteImport.update({
-  id: '/auth/verify-email',
-  path: '/auth/verify-email',
-  getParentRoute: () => rootRouteImport,
+const AppPlaylistsRoute = AppPlaylistsRouteImport.update({
+  id: '/playlists',
+  path: '/playlists',
+  getParentRoute: () => AppRoute,
 } as any)
-const AuthRegisterRoute = AuthRegisterRouteImport.update({
-  id: '/auth/register',
-  path: '/auth/register',
+const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
+  id: '/auth/forgot-password',
+  path: '/auth/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthLoginRoute = AuthLoginRouteImport.update({
@@ -74,49 +74,19 @@ const AuthLoginRoute = AuthLoginRouteImport.update({
   path: '/auth/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
-  id: '/auth/forgot-password',
-  path: '/auth/forgot-password',
+const AuthRegisterRoute = AuthRegisterRouteImport.update({
+  id: '/auth/register',
+  path: '/auth/register',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppPlaylistsRoute = AppPlaylistsRouteImport.update({
-  id: '/playlists',
-  path: '/playlists',
-  getParentRoute: () => AppRoute,
+const AuthVerifyEmailRoute = AuthVerifyEmailRouteImport.update({
+  id: '/auth/verify-email',
+  path: '/auth/verify-email',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppSearchIndexRoute = AppSearchIndexRouteImport.update({
-  id: '/search/',
-  path: '/search/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppPlaylistsIndexRoute = AppPlaylistsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppPlaylistsRoute,
-} as any)
-const AppNewIndexRoute = AppNewIndexRouteImport.update({
-  id: '/new/',
-  path: '/new/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppPlaylistsCreateRoute = AppPlaylistsCreateRouteImport.update({
-  id: '/create',
-  path: '/create',
-  getParentRoute: () => AppPlaylistsRoute,
-} as any)
-const AppLibrarySongsRoute = AppLibrarySongsRouteImport.update({
-  id: '/library/songs',
-  path: '/library/songs',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppLibraryOverviewRoute = AppLibraryOverviewRouteImport.update({
-  id: '/library/overview',
-  path: '/library/overview',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppLibraryGenresRoute = AppLibraryGenresRouteImport.update({
-  id: '/library/genres',
-  path: '/library/genres',
+const AppLibraryAlbumsRoute = AppLibraryAlbumsRouteImport.update({
+  id: '/library/albums',
+  path: '/library/albums',
   getParentRoute: () => AppRoute,
 } as any)
 const AppLibraryArtistsRoute = AppLibraryArtistsRouteImport.update({
@@ -124,10 +94,80 @@ const AppLibraryArtistsRoute = AppLibraryArtistsRouteImport.update({
   path: '/library/artists',
   getParentRoute: () => AppRoute,
 } as any)
-const AppLibraryAlbumsRoute = AppLibraryAlbumsRouteImport.update({
-  id: '/library/albums',
-  path: '/library/albums',
+const AppLibraryGenresRoute = AppLibraryGenresRouteImport.update({
+  id: '/library/genres',
+  path: '/library/genres',
   getParentRoute: () => AppRoute,
+} as any)
+const AppLibraryOverviewRoute = AppLibraryOverviewRouteImport.update({
+  id: '/library/overview',
+  path: '/library/overview',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLibrarySongsRoute = AppLibrarySongsRouteImport.update({
+  id: '/library/songs',
+  path: '/library/songs',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNewIndexRoute = AppNewIndexRouteImport.update({
+  id: '/new/',
+  path: '/new/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPlaylistsIndexRoute = AppPlaylistsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppPlaylistsRoute,
+} as any)
+const AppPlaylistsCreateRoute = AppPlaylistsCreateRouteImport.update({
+  id: '/create',
+  path: '/create',
+  getParentRoute: () => AppPlaylistsRoute,
+} as any)
+const AppSearchIndexRoute = AppSearchIndexRouteImport.update({
+  id: '/search/',
+  path: '/search/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLibraryAlbumsIndexRoute = AppLibraryAlbumsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppLibraryAlbumsRoute,
+} as any)
+const AppLibraryAlbumsCreateRoute = AppLibraryAlbumsCreateRouteImport.update({
+  id: '/create',
+  path: '/create',
+  getParentRoute: () => AppLibraryAlbumsRoute,
+} as any)
+const AppLibraryArtistsIndexRoute = AppLibraryArtistsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppLibraryArtistsRoute,
+} as any)
+const AppLibraryArtistsCreateRoute = AppLibraryArtistsCreateRouteImport.update({
+  id: '/create',
+  path: '/create',
+  getParentRoute: () => AppLibraryArtistsRoute,
+} as any)
+const AppLibraryGenresIndexRoute = AppLibraryGenresIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppLibraryGenresRoute,
+} as any)
+const AppLibraryGenresGenreIdRoute = AppLibraryGenresGenreIdRouteImport.update({
+  id: '/$genreId',
+  path: '/$genreId',
+  getParentRoute: () => AppLibraryGenresRoute,
+} as any)
+const AppLibraryOverviewIndexRoute = AppLibraryOverviewIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppLibraryOverviewRoute,
+} as any)
+const AppLibrarySongsIndexRoute = AppLibrarySongsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppLibrarySongsRoute,
 } as any)
 const AppPlaylistsPlaylistIdIndexRoute =
   AppPlaylistsPlaylistIdIndexRouteImport.update({
@@ -135,50 +175,20 @@ const AppPlaylistsPlaylistIdIndexRoute =
     path: '/$playlistId/',
     getParentRoute: () => AppPlaylistsRoute,
   } as any)
-const AppLibrarySongsIndexRoute = AppLibrarySongsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppLibrarySongsRoute,
-} as any)
-const AppLibraryOverviewIndexRoute = AppLibraryOverviewIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppLibraryOverviewRoute,
-} as any)
-const AppLibraryGenresIndexRoute = AppLibraryGenresIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppLibraryGenresRoute,
-} as any)
-const AppLibraryArtistsIndexRoute = AppLibraryArtistsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppLibraryArtistsRoute,
-} as any)
-const AppLibraryAlbumsIndexRoute = AppLibraryAlbumsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppLibraryAlbumsRoute,
-} as any)
 const AppPlaylistsPlaylistIdEditRoute =
   AppPlaylistsPlaylistIdEditRouteImport.update({
     id: '/$playlistId/edit',
     path: '/$playlistId/edit',
     getParentRoute: () => AppPlaylistsRoute,
   } as any)
-const AppLibraryGenresGenreIdRoute = AppLibraryGenresGenreIdRouteImport.update({
-  id: '/$genreId',
-  path: '/$genreId',
-  getParentRoute: () => AppLibraryGenresRoute,
+const AppLibraryAlbumsIdIndexRoute = AppLibraryAlbumsIdIndexRouteImport.update({
+  id: '/$id/',
+  path: '/$id/',
+  getParentRoute: () => AppLibraryAlbumsRoute,
 } as any)
-const AppLibraryArtistsCreateRoute = AppLibraryArtistsCreateRouteImport.update({
-  id: '/create',
-  path: '/create',
-  getParentRoute: () => AppLibraryArtistsRoute,
-} as any)
-const AppLibraryAlbumsCreateRoute = AppLibraryAlbumsCreateRouteImport.update({
-  id: '/create',
-  path: '/create',
+const AppLibraryAlbumsIdEditRoute = AppLibraryAlbumsIdEditRouteImport.update({
+  id: '/$id/edit',
+  path: '/$id/edit',
   getParentRoute: () => AppLibraryAlbumsRoute,
 } as any)
 const AppLibraryArtistsIdIndexRoute =
@@ -187,32 +197,22 @@ const AppLibraryArtistsIdIndexRoute =
     path: '/$id/',
     getParentRoute: () => AppLibraryArtistsRoute,
   } as any)
-const AppLibraryAlbumsIdIndexRoute = AppLibraryAlbumsIdIndexRouteImport.update({
-  id: '/$id/',
-  path: '/$id/',
-  getParentRoute: () => AppLibraryAlbumsRoute,
-} as any)
 const AppLibraryArtistsIdEditRoute = AppLibraryArtistsIdEditRouteImport.update({
   id: '/$id/edit',
   path: '/$id/edit',
   getParentRoute: () => AppLibraryArtistsRoute,
 } as any)
-const AppLibraryAlbumsIdEditRoute = AppLibraryAlbumsIdEditRouteImport.update({
-  id: '/$id/edit',
-  path: '/$id/edit',
-  getParentRoute: () => AppLibraryAlbumsRoute,
-} as any)
-const AppLibraryArtistsIdAddContentIndexRoute =
-  AppLibraryArtistsIdAddContentIndexRouteImport.update({
-    id: '/$id/add-content/',
-    path: '/$id/add-content/',
-    getParentRoute: () => AppLibraryArtistsRoute,
-  } as any)
 const AppLibraryAlbumsIdAddContentIndexRoute =
   AppLibraryAlbumsIdAddContentIndexRouteImport.update({
     id: '/$id/add-content/',
     path: '/$id/add-content/',
     getParentRoute: () => AppLibraryAlbumsRoute,
+  } as any)
+const AppLibraryArtistsIdAddContentIndexRoute =
+  AppLibraryArtistsIdAddContentIndexRouteImport.update({
+    id: '/$id/add-content/',
+    path: '/$id/add-content/',
+    getParentRoute: () => AppLibraryArtistsRoute,
   } as any)
 const AppLibraryAlbumsIdSongsSongIdEditRoute =
   AppLibraryAlbumsIdSongsSongIdEditRouteImport.update({
@@ -438,18 +438,18 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/app': {
-      id: '/app'
-      path: '/app'
-      fullPath: '/app'
-      preLoaderRoute: typeof AppRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/': {
       id: '/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app': {
+      id: '/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/': {
@@ -459,18 +459,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/auth/verify-email': {
-      id: '/auth/verify-email'
-      path: '/auth/verify-email'
-      fullPath: '/auth/verify-email'
-      preLoaderRoute: typeof AuthVerifyEmailRouteImport
-      parentRoute: typeof rootRouteImport
+    '/app/playlists': {
+      id: '/app/playlists'
+      path: '/playlists'
+      fullPath: '/app/playlists'
+      preLoaderRoute: typeof AppPlaylistsRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/auth/register': {
-      id: '/auth/register'
-      path: '/auth/register'
-      fullPath: '/auth/register'
-      preLoaderRoute: typeof AuthRegisterRouteImport
+    '/auth/forgot-password': {
+      id: '/auth/forgot-password'
+      path: '/auth/forgot-password'
+      fullPath: '/auth/forgot-password'
+      preLoaderRoute: typeof AuthForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/login': {
@@ -480,67 +480,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth/forgot-password': {
-      id: '/auth/forgot-password'
-      path: '/auth/forgot-password'
-      fullPath: '/auth/forgot-password'
-      preLoaderRoute: typeof AuthForgotPasswordRouteImport
+    '/auth/register': {
+      id: '/auth/register'
+      path: '/auth/register'
+      fullPath: '/auth/register'
+      preLoaderRoute: typeof AuthRegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/playlists': {
-      id: '/app/playlists'
-      path: '/playlists'
-      fullPath: '/app/playlists'
-      preLoaderRoute: typeof AppPlaylistsRouteImport
-      parentRoute: typeof AppRoute
+    '/auth/verify-email': {
+      id: '/auth/verify-email'
+      path: '/auth/verify-email'
+      fullPath: '/auth/verify-email'
+      preLoaderRoute: typeof AuthVerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/app/search/': {
-      id: '/app/search/'
-      path: '/search'
-      fullPath: '/app/search/'
-      preLoaderRoute: typeof AppSearchIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/playlists/': {
-      id: '/app/playlists/'
-      path: '/'
-      fullPath: '/app/playlists/'
-      preLoaderRoute: typeof AppPlaylistsIndexRouteImport
-      parentRoute: typeof AppPlaylistsRoute
-    }
-    '/app/new/': {
-      id: '/app/new/'
-      path: '/new'
-      fullPath: '/app/new/'
-      preLoaderRoute: typeof AppNewIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/playlists/create': {
-      id: '/app/playlists/create'
-      path: '/create'
-      fullPath: '/app/playlists/create'
-      preLoaderRoute: typeof AppPlaylistsCreateRouteImport
-      parentRoute: typeof AppPlaylistsRoute
-    }
-    '/app/library/songs': {
-      id: '/app/library/songs'
-      path: '/library/songs'
-      fullPath: '/app/library/songs'
-      preLoaderRoute: typeof AppLibrarySongsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/library/overview': {
-      id: '/app/library/overview'
-      path: '/library/overview'
-      fullPath: '/app/library/overview'
-      preLoaderRoute: typeof AppLibraryOverviewRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/library/genres': {
-      id: '/app/library/genres'
-      path: '/library/genres'
-      fullPath: '/app/library/genres'
-      preLoaderRoute: typeof AppLibraryGenresRouteImport
+    '/app/library/albums': {
+      id: '/app/library/albums'
+      path: '/library/albums'
+      fullPath: '/app/library/albums'
+      preLoaderRoute: typeof AppLibraryAlbumsRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/library/artists': {
@@ -550,47 +508,54 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLibraryArtistsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/library/albums': {
-      id: '/app/library/albums'
-      path: '/library/albums'
-      fullPath: '/app/library/albums'
-      preLoaderRoute: typeof AppLibraryAlbumsRouteImport
+    '/app/library/genres': {
+      id: '/app/library/genres'
+      path: '/library/genres'
+      fullPath: '/app/library/genres'
+      preLoaderRoute: typeof AppLibraryGenresRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/playlists/$playlistId/': {
-      id: '/app/playlists/$playlistId/'
-      path: '/$playlistId'
-      fullPath: '/app/playlists/$playlistId/'
-      preLoaderRoute: typeof AppPlaylistsPlaylistIdIndexRouteImport
+    '/app/library/overview': {
+      id: '/app/library/overview'
+      path: '/library/overview'
+      fullPath: '/app/library/overview'
+      preLoaderRoute: typeof AppLibraryOverviewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/library/songs': {
+      id: '/app/library/songs'
+      path: '/library/songs'
+      fullPath: '/app/library/songs'
+      preLoaderRoute: typeof AppLibrarySongsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/new/': {
+      id: '/app/new/'
+      path: '/new'
+      fullPath: '/app/new/'
+      preLoaderRoute: typeof AppNewIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/playlists/': {
+      id: '/app/playlists/'
+      path: '/'
+      fullPath: '/app/playlists/'
+      preLoaderRoute: typeof AppPlaylistsIndexRouteImport
       parentRoute: typeof AppPlaylistsRoute
     }
-    '/app/library/songs/': {
-      id: '/app/library/songs/'
-      path: '/'
-      fullPath: '/app/library/songs/'
-      preLoaderRoute: typeof AppLibrarySongsIndexRouteImport
-      parentRoute: typeof AppLibrarySongsRoute
+    '/app/playlists/create': {
+      id: '/app/playlists/create'
+      path: '/create'
+      fullPath: '/app/playlists/create'
+      preLoaderRoute: typeof AppPlaylistsCreateRouteImport
+      parentRoute: typeof AppPlaylistsRoute
     }
-    '/app/library/overview/': {
-      id: '/app/library/overview/'
-      path: '/'
-      fullPath: '/app/library/overview/'
-      preLoaderRoute: typeof AppLibraryOverviewIndexRouteImport
-      parentRoute: typeof AppLibraryOverviewRoute
-    }
-    '/app/library/genres/': {
-      id: '/app/library/genres/'
-      path: '/'
-      fullPath: '/app/library/genres/'
-      preLoaderRoute: typeof AppLibraryGenresIndexRouteImport
-      parentRoute: typeof AppLibraryGenresRoute
-    }
-    '/app/library/artists/': {
-      id: '/app/library/artists/'
-      path: '/'
-      fullPath: '/app/library/artists/'
-      preLoaderRoute: typeof AppLibraryArtistsIndexRouteImport
-      parentRoute: typeof AppLibraryArtistsRoute
+    '/app/search/': {
+      id: '/app/search/'
+      path: '/search'
+      fullPath: '/app/search/'
+      preLoaderRoute: typeof AppSearchIndexRouteImport
+      parentRoute: typeof AppRoute
     }
     '/app/library/albums/': {
       id: '/app/library/albums/'
@@ -599,19 +564,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLibraryAlbumsIndexRouteImport
       parentRoute: typeof AppLibraryAlbumsRoute
     }
-    '/app/playlists/$playlistId/edit': {
-      id: '/app/playlists/$playlistId/edit'
-      path: '/$playlistId/edit'
-      fullPath: '/app/playlists/$playlistId/edit'
-      preLoaderRoute: typeof AppPlaylistsPlaylistIdEditRouteImport
-      parentRoute: typeof AppPlaylistsRoute
+    '/app/library/albums/create': {
+      id: '/app/library/albums/create'
+      path: '/create'
+      fullPath: '/app/library/albums/create'
+      preLoaderRoute: typeof AppLibraryAlbumsCreateRouteImport
+      parentRoute: typeof AppLibraryAlbumsRoute
     }
-    '/app/library/genres/$genreId': {
-      id: '/app/library/genres/$genreId'
-      path: '/$genreId'
-      fullPath: '/app/library/genres/$genreId'
-      preLoaderRoute: typeof AppLibraryGenresGenreIdRouteImport
-      parentRoute: typeof AppLibraryGenresRoute
+    '/app/library/artists/': {
+      id: '/app/library/artists/'
+      path: '/'
+      fullPath: '/app/library/artists/'
+      preLoaderRoute: typeof AppLibraryArtistsIndexRouteImport
+      parentRoute: typeof AppLibraryArtistsRoute
     }
     '/app/library/artists/create': {
       id: '/app/library/artists/create'
@@ -620,11 +585,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLibraryArtistsCreateRouteImport
       parentRoute: typeof AppLibraryArtistsRoute
     }
-    '/app/library/albums/create': {
-      id: '/app/library/albums/create'
-      path: '/create'
-      fullPath: '/app/library/albums/create'
-      preLoaderRoute: typeof AppLibraryAlbumsCreateRouteImport
+    '/app/library/genres/': {
+      id: '/app/library/genres/'
+      path: '/'
+      fullPath: '/app/library/genres/'
+      preLoaderRoute: typeof AppLibraryGenresIndexRouteImport
+      parentRoute: typeof AppLibraryGenresRoute
+    }
+    '/app/library/genres/$genreId': {
+      id: '/app/library/genres/$genreId'
+      path: '/$genreId'
+      fullPath: '/app/library/genres/$genreId'
+      preLoaderRoute: typeof AppLibraryGenresGenreIdRouteImport
+      parentRoute: typeof AppLibraryGenresRoute
+    }
+    '/app/library/overview/': {
+      id: '/app/library/overview/'
+      path: '/'
+      fullPath: '/app/library/overview/'
+      preLoaderRoute: typeof AppLibraryOverviewIndexRouteImport
+      parentRoute: typeof AppLibraryOverviewRoute
+    }
+    '/app/library/songs/': {
+      id: '/app/library/songs/'
+      path: '/'
+      fullPath: '/app/library/songs/'
+      preLoaderRoute: typeof AppLibrarySongsIndexRouteImport
+      parentRoute: typeof AppLibrarySongsRoute
+    }
+    '/app/playlists/$playlistId/': {
+      id: '/app/playlists/$playlistId/'
+      path: '/$playlistId'
+      fullPath: '/app/playlists/$playlistId/'
+      preLoaderRoute: typeof AppPlaylistsPlaylistIdIndexRouteImport
+      parentRoute: typeof AppPlaylistsRoute
+    }
+    '/app/playlists/$playlistId/edit': {
+      id: '/app/playlists/$playlistId/edit'
+      path: '/$playlistId/edit'
+      fullPath: '/app/playlists/$playlistId/edit'
+      preLoaderRoute: typeof AppPlaylistsPlaylistIdEditRouteImport
+      parentRoute: typeof AppPlaylistsRoute
+    }
+    '/app/library/albums/$id/': {
+      id: '/app/library/albums/$id/'
+      path: '/$id'
+      fullPath: '/app/library/albums/$id/'
+      preLoaderRoute: typeof AppLibraryAlbumsIdIndexRouteImport
+      parentRoute: typeof AppLibraryAlbumsRoute
+    }
+    '/app/library/albums/$id/edit': {
+      id: '/app/library/albums/$id/edit'
+      path: '/$id/edit'
+      fullPath: '/app/library/albums/$id/edit'
+      preLoaderRoute: typeof AppLibraryAlbumsIdEditRouteImport
       parentRoute: typeof AppLibraryAlbumsRoute
     }
     '/app/library/artists/$id/': {
@@ -634,32 +648,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLibraryArtistsIdIndexRouteImport
       parentRoute: typeof AppLibraryArtistsRoute
     }
-    '/app/library/albums/$id/': {
-      id: '/app/library/albums/$id/'
-      path: '/$id'
-      fullPath: '/app/library/albums/$id/'
-      preLoaderRoute: typeof AppLibraryAlbumsIdIndexRouteImport
-      parentRoute: typeof AppLibraryAlbumsRoute
-    }
     '/app/library/artists/$id/edit': {
       id: '/app/library/artists/$id/edit'
       path: '/$id/edit'
       fullPath: '/app/library/artists/$id/edit'
       preLoaderRoute: typeof AppLibraryArtistsIdEditRouteImport
-      parentRoute: typeof AppLibraryArtistsRoute
-    }
-    '/app/library/albums/$id/edit': {
-      id: '/app/library/albums/$id/edit'
-      path: '/$id/edit'
-      fullPath: '/app/library/albums/$id/edit'
-      preLoaderRoute: typeof AppLibraryAlbumsIdEditRouteImport
-      parentRoute: typeof AppLibraryAlbumsRoute
-    }
-    '/app/library/artists/$id/add-content/': {
-      id: '/app/library/artists/$id/add-content/'
-      path: '/$id/add-content'
-      fullPath: '/app/library/artists/$id/add-content/'
-      preLoaderRoute: typeof AppLibraryArtistsIdAddContentIndexRouteImport
       parentRoute: typeof AppLibraryArtistsRoute
     }
     '/app/library/albums/$id/add-content/': {
@@ -668,6 +661,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/library/albums/$id/add-content/'
       preLoaderRoute: typeof AppLibraryAlbumsIdAddContentIndexRouteImport
       parentRoute: typeof AppLibraryAlbumsRoute
+    }
+    '/app/library/artists/$id/add-content/': {
+      id: '/app/library/artists/$id/add-content/'
+      path: '/$id/add-content'
+      fullPath: '/app/library/artists/$id/add-content/'
+      preLoaderRoute: typeof AppLibraryArtistsIdAddContentIndexRouteImport
+      parentRoute: typeof AppLibraryArtistsRoute
     }
     '/app/library/albums/$id/songs/$songId/edit': {
       id: '/app/library/albums/$id/songs/$songId/edit'

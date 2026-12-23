@@ -118,7 +118,8 @@ export function CompactSearch({
   return (
     <div
       ref={containerRef}
-      className="relative z-50"
+      // Above the page only while in use, so it stays under the mobile search overlay (z-30).
+      className="relative z-20 focus-within:z-50"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       data-testid="compact-search"

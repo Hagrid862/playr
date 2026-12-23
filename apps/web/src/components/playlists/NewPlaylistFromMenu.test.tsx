@@ -1,5 +1,5 @@
 import { customRender } from '@repo/testing/web';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu';
@@ -33,6 +33,10 @@ async function expectDialogFromSubmenu() {
   expect(await screen.findByRole('dialog')).toContainElement(
     screen.getByPlaceholderText('Playlist name'),
   );
+
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+  await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
 }
 
 // The dialog lives inside the menu: closing the menu would take it away.
