@@ -28,7 +28,7 @@ export function uniqueRecentTracks(
  * RECENTLY_PLAYED_TRACK_LIMIT unique tracks are known, up to RECENTLY_PLAYED_MAX_PAGES pages.
  */
 export function useRecentlyPlayedTracks({ enabled }: { enabled: boolean }) {
-  const { data, isLoading, hasNextPage, isFetching, isFetchNextPageError, fetchNextPage } =
+  const { data, isLoading, hasNextPage, isFetching, isFetchNextPageError, fetchNextPage, refetch } =
     useListenHistoryInfinite({ limit: RECENTLY_PLAYED_PAGE_LIMIT, enabled });
 
   const pageCount = data?.pages.length ?? 0;
@@ -57,5 +57,5 @@ export function useRecentlyPlayedTracks({ enabled }: { enabled: boolean }) {
     fetchNextPage,
   ]);
 
-  return { tracks, isLoading };
+  return { tracks, isLoading, refetch };
 }
