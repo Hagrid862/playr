@@ -100,9 +100,10 @@ test.describe("Library Albums Workflow", () => {
     await page.getByLabel(/album title/i).clear();
     await page.getByLabel(/album title/i).fill(editedName);
     await albumsPage.saveAlbumEdit();
-    await expect(
-      page.locator("h2").filter({ hasText: editedName }),
-    ).toBeVisible({ timeout: 15000 });
+    // The name is in both the sub header and the album header, assert the former
+    await expect(page.getByTestId("sub-header-title")).toHaveText(editedName, {
+      timeout: 15000,
+    });
   });
 
   test("should delete album from detail menu", async () => {
@@ -120,7 +121,11 @@ test.describe("Library Albums Workflow", () => {
   test("should reach add-content from artist detail", async () => {
     await artistsPage.gotoArtistsList();
     await artistsPage.clickArtistCard(artistName);
-    await page.getByRole("link", { name: "Add Content" }).click();
+    await artistsPage.expectArtistDetailPage(artistName);
+    // The header "Add Content" link creates a new artist, the artist's own
+    // add-content entry lives in the "More options" menu
+    await artistsPage.openMoreOptionsMenu();
+    await page.getByRole("menuitem", { name: "Add Content" }).click();
     await expect(page).toHaveURL(/\/add-content/);
     await expect(page.getByLabel("Album title")).toBeVisible();
   });

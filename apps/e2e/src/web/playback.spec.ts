@@ -297,7 +297,8 @@ test.describe("Playback Functionality", () => {
     const highOption = page.getByRole("menuitemcheckbox", { name: "High" });
     if (await highOption.isVisible()) {
       await expect(highOption).toBeEnabled();
-      await highOption.click();
+      // Keyboard selection: moving the pointer into the Radix submenu can close it
+      await highOption.press("Enter");
     }
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");

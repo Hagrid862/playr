@@ -60,8 +60,12 @@ export class LibraryAlbumsPage {
   }
 
   async openAlbumMoreMenu() {
+    // The "more" trigger has no accessible name: it is the last button of the
+    // header action group, next to the labelled favorites button.
     await this.page
-      .locator("div.flex.items-center.gap-1.ml-2")
+      .getByRole("button", { name: /favorites/i })
+      .first()
+      .locator("..")
       .getByRole("button")
       .last()
       .click();

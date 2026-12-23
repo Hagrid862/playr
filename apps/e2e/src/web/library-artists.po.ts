@@ -47,8 +47,14 @@ export class LibraryArtistsPage {
 
     // Artist detail
     this.artistDetailName = page.locator("h2.text-xl.md\\:text-2xl.font-bold");
-    this.playButton = page.getByRole("button", { name: "Play" });
-    this.shuffleButton = page.getByRole("button", { name: "Shuffle" });
+    this.shuffleButton = page.getByRole("button", {
+      name: "Shuffle",
+      exact: true,
+    });
+    // Scoped to the artist action row: the player bar has its own "Play" button
+    this.playButton = this.shuffleButton
+      .locator("..")
+      .getByRole("button", { name: "Play", exact: true });
     // The menu trigger in detail page
     this.moreOptionsButton = page.getByRole("button", { name: "More options" });
 

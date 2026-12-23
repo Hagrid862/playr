@@ -18,13 +18,13 @@ test.describe("Smoke tests", () => {
 
     await page.goto("/app");
     await expect(
-      page.getByRole("heading", { name: "Dashboard" }),
+      page.getByRole("heading", { name: /^Good (morning|afternoon|evening),/ }),
     ).toBeVisible();
 
     await page.goto("/app/search");
     await expect(page.getByRole("heading", { name: "Search" })).toBeVisible();
 
     await page.goto("/app/new");
-    await expect(page.getByRole("heading", { name: "New" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Add New" })).toBeVisible();
   });
 });
