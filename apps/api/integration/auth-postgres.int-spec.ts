@@ -96,6 +96,44 @@ describe.skipIf(!databaseUrl)('Auth with PostgreSQL', () => {
     ).toBe(1);
   });
 
+  it('gives two parallel refreshes of one token the same successor', async () => {
+    const { email: _email, username, ...data } = registration('refresh');
+    const user = await prisma.client.user.create({
+      data: { ...data, username, password: await hashing.hash(data.password) },
+    });
+    const tokens = app.get(TokenService);
+    const { refreshToken } = await tokens.generateAuthTokens(user.id, username);
+
+    // Both requests must see the token as active before either rotates it.
+    const realVerify = tokens.verifyRefreshToken.bind(tokens);
+    const barrier = Promise.withResolvers<void>();
+    let waiting = 0;
+    vi.spyOn(tokens, 'verifyRefreshToken').mockImplementation(async (token) => {
+      const decoded = await realVerify(token);
+      if (++waiting === 2) barrier.resolve();
+      await barrier.promise;
+      return decoded;
+    });
+
+    const refresh = () =>
+      request(app.getHttpServer())
+        .post('/auth/refresh')
+        .set('Cookie', `refreshToken=${refreshToken}`)
+        .timeout(4000);
+    const responses = await Promise.all([refresh(), refresh()]);
+
+    expect(responses.map((response) => response.status)).toEqual([200, 200]);
+    const [first, second] = responses.map(
+      (response) => /refreshToken=([^;]+)/.exec(String(response.get('Set-Cookie')))?.[1],
+    );
+    expect(first).toBeDefined();
+    expect(second).toBe(first);
+    const session = { userId: user.id };
+    expect(await prisma.client.refreshToken.count({ where: { session } })).toBe(2);
+    expect(await prisma.client.refreshToken.count({ where: { session, revokedAt: null } })).toBe(1);
+    expect(await prisma.client.session.count({ where: { ...session, revokedAt: null } })).toBe(1);
+  });
+
   it('rolls back a failed reset and revokes both devices after a successful retry', async () => {
     const { email, username, ...data } = registration('reset');
     const originalHash = await hashing.hash(data.password);

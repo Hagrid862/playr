@@ -23,6 +23,7 @@ describe('TokenService', () => {
   let refreshTokenRepository: DeepMocked<RefreshTokenRepository>;
   let userRepository: DeepMocked<UserRepository>;
   let unitOfWork: DeepMocked<UnitOfWorkService>;
+  let graceSeconds: number;
 
   beforeEach(async () => {
     jwtService = createMock<JwtService>();
@@ -31,6 +32,7 @@ describe('TokenService', () => {
     refreshTokenRepository = createMock<RefreshTokenRepository>();
     userRepository = createMock<UserRepository>();
     unitOfWork = createMock<UnitOfWorkService>();
+    graceSeconds = 10;
 
     // Mock unit of work transaction
     unitOfWork.runInTransaction.mockImplementation((work) => work());
@@ -39,6 +41,7 @@ describe('TokenService', () => {
     const configSecret = (key: string) => {
       if (key.includes('SECRET')) return 'secret';
       if (key.includes('EXPIRES_IN')) return '1h';
+      if (key === 'REFRESH_TOKEN_REUSE_GRACE_SECONDS') return graceSeconds as never;
       return null;
     };
     configService.get.mockImplementation(configSecret);
@@ -75,7 +78,7 @@ describe('TokenService', () => {
   });
 
   describe('generateAuthTokens', () => {
-    it('should generate tokens and create a new session if sessionId is not provided', async () => {
+    it('should generate tokens for a new session', async () => {
       // Arrange
       jwtService.signAsync.mockResolvedValue('mock-token');
       sessionRepository.create.mockResolvedValue(sessionBuilder({ id: 'new-session-id' }));
@@ -101,32 +104,61 @@ describe('TokenService', () => {
 
     it('should give every refresh token a unique id', async () => {
       jwtService.signAsync.mockResolvedValue('t');
+      sessionRepository.create.mockResolvedValue(sessionBuilder({ id: 'session-1' }));
 
-      await service.generateAuthTokens('user-123', 'username', 'session-1');
-      await service.generateAuthTokens('user-123', 'username', 'session-1');
+      await service.generateAuthTokens('user-123', 'username');
+      await service.generateAuthTokens('user-123', 'username');
 
       const ids = jwtService.signAsync.mock.calls
         .map((call) => (call[1] as { jwtid?: string }).jwtid)
         .filter(Boolean);
       expect(new Set(ids).size).toBe(2);
     });
+  });
 
-    it('should use existing sessionId and revoke old token if provided', async () => {
-      // Arrange
+  describe('rotateRefreshToken', () => {
+    const rotate = () => service.rotateRefreshToken('user-123', 'username', 'session-1', 'old');
+
+    it('should revoke the old token and store the successor', async () => {
       jwtService.signAsync.mockResolvedValue('new-token');
-      const oldToken = 'old-token';
-      const sessionId = 'existing-session-id';
+      refreshTokenRepository.revokeActiveByToken.mockResolvedValue(true);
 
-      // Act
-      await service.generateAuthTokens('user-123', 'username', sessionId, oldToken);
+      await expect(rotate()).resolves.toEqual({
+        accessToken: 'new-token',
+        refreshToken: 'new-token',
+      });
 
-      // Assert
       expect(sessionRepository.create).not.toHaveBeenCalled();
-      expect(refreshTokenRepository.revokeByToken).toHaveBeenCalledWith(hashed(oldToken));
+      expect(refreshTokenRepository.revokeActiveByToken).toHaveBeenCalledWith(
+        hashed('old'),
+        expect.any(Date),
+      );
       expect(refreshTokenRepository.create).toHaveBeenCalledWith({
         token: hashed('new-token'),
-        session: { connect: { id: sessionId } },
+        session: { connect: { id: 'session-1' } },
       });
+    });
+
+    it('should store nothing when another request already rotated the token', async () => {
+      jwtService.signAsync.mockResolvedValue('new-token');
+      refreshTokenRepository.revokeActiveByToken.mockResolvedValue(false);
+
+      await expect(rotate()).resolves.toBeNull();
+      expect(refreshTokenRepository.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('reissueRotatedTokens', () => {
+    it('should be disabled when the grace period is 0', async () => {
+      graceSeconds = 0;
+      refreshTokenRepository.getByToken.mockResolvedValue(
+        refreshTokenBuilder({ revokedAt: new Date() }),
+      );
+
+      await expect(
+        service.reissueRotatedTokens('user-123', 'session-1', 'old'),
+      ).resolves.toBeNull();
+      expect(refreshTokenRepository.getByToken).not.toHaveBeenCalled();
     });
   });
 

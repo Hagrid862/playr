@@ -383,12 +383,7 @@ describe('AuthController (Integration)', () => {
       );
 
       // Mock rotation (revoking old, creating new)
-      prismaMock.client.refreshToken.update.mockResolvedValue(
-        refreshTokenBuilder({
-          token: signedToken,
-          sessionId,
-        }),
-      );
+      prismaMock.client.refreshToken.updateMany.mockResolvedValue({ count: 1 });
       prismaMock.client.refreshToken.create.mockResolvedValue(
         refreshTokenBuilder({
           token: signedToken,
