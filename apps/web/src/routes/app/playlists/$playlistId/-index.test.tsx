@@ -3,10 +3,11 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentType, ReactNode } from 'react';
 import { Suspense } from 'react';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@/lib/api-error';
 import { Route } from './index';
 
-const { playTrack, detail } = vi.hoisted(() => {
+const { playTrack, detail, failedQuery, refetch } = vi.hoisted(() => {
   // As the API sends it: playlist tracks come without `audioFiles`
   const row = (id: string) => ({
     track: { id, title: `Song ${id}`, duration: 100, artists: [] },
@@ -14,6 +15,8 @@ const { playTrack, detail } = vi.hoisted(() => {
 
   return {
     playTrack: vi.fn(),
+    refetch: vi.fn(),
+    failedQuery: { error: null as Error | null },
     detail: {
       id: 'playlist-1',
       name: 'Road Trip',
@@ -38,7 +41,10 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 vi.mock('@/hooks/api/library-playlists', () => {
   const mutation = () => ({ mutateAsync: vi.fn(), isPending: false });
   return {
-    useLibraryPlaylistDetail: () => ({ data: { data: detail }, isLoading: false }),
+    useLibraryPlaylistDetail: () =>
+      failedQuery.error
+        ? { data: undefined, isLoading: false, isError: true, error: failedQuery.error, refetch }
+        : { data: { data: detail }, isLoading: false, isError: false, error: null, refetch },
     useLibraryPlaylistPins: () => ({ data: { data: [] } }),
     useDeleteLibraryPlaylist: mutation,
     useSortPlaylistTracks: mutation,
@@ -65,10 +71,10 @@ async function renderPage() {
   await screen.findByRole('heading', { name: 'Road Trip' });
 }
 
-describe('playlist page playback', () => {
-  // The route component is code-split: load its chunk before the first render.
-  beforeAll(() => Page.preload(), 30_000);
+// The route component is code-split: load its chunk before the first render.
+beforeAll(() => Page.preload(), 30_000);
 
+describe('playlist page playback', () => {
   const rows = [...detail.tracks];
 
   beforeEach(() => {
@@ -116,5 +122,34 @@ describe('playlist page playback', () => {
     await user.click(screen.getByRole('button', { name: 'Play' }));
 
     expect(playTrack).toHaveBeenCalledWith(queue[1], [queue[1]]);
+  });
+});
+
+describe('playlist page without a playlist', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  afterEach(() => {
+    failedQuery.error = null;
+  });
+
+  it.each([
+    [new ApiError(404, 'Not Found', {}), 'Playlist not found'],
+    [new Error('Network down'), 'Could not load playlist'],
+  ])('explains a failed load (%s) and offers a retry and a way back', async (error, title) => {
+    const user = userEvent.setup();
+    failedQuery.error = error;
+    customRender(
+      <Suspense>
+        <Page />
+      </Suspense>,
+    );
+
+    expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to playlists' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(refetch).toHaveBeenCalledOnce();
   });
 });

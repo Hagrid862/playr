@@ -20,6 +20,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import {
   useDeleteLibraryPlaylist,
@@ -43,11 +44,14 @@ import {
   PushPinSlashIcon,
   ShareIcon,
   TrashIcon,
+  WarningIcon,
 } from '@phosphor-icons/react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { DetailPageSkeleton } from '@/components/app/LoadingSkeletons';
+import { EmptyState } from '@/components/app/EmptyState';
+import { ApiError } from '@/lib/api-error';
 
 export const Route = createFileRoute('/app/playlists/$playlistId/')({
   component: RouteComponent,
@@ -59,7 +63,10 @@ function RouteComponent() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isSortConfirmOpen, setIsSortConfirmOpen] = useState(false);
   const [pendingSort, setPendingSort] = useState<SortPlaylistTracksRequest['sort'] | null>(null);
-  const { data, isLoading } = useLibraryPlaylistDetail(playlistId, { page: 1, limit: 200 });
+  const { data, isLoading, isError, error, refetch } = useLibraryPlaylistDetail(playlistId, {
+    page: 1,
+    limit: 200,
+  });
   const { mutateAsync: deletePlaylist, isPending: isDeleting } = useDeleteLibraryPlaylist();
   const { mutateAsync: sortPlaylistTracks, isPending: isSorting } = useSortPlaylistTracks();
   const { mutateAsync: pinPlaylist, isPending: isPinning } = usePinPlaylist();
@@ -142,6 +149,25 @@ function RouteComponent() {
     const first = mapped[0];
     if (first) playTrack(first, mapped);
   };
+
+  // A failed refetch keeps the playlist already on screen
+  if (isError && !detail) {
+    const isMissing = error instanceof ApiError && error.status === 404;
+    return (
+      <EmptyState
+        icon={WarningIcon}
+        title={isMissing ? 'Playlist not found' : 'Could not load playlist'}
+        description={isMissing ? 'It may have been deleted.' : error.message}
+      >
+        <Button type="button" onClick={() => void refetch()}>
+          Try again
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/app/playlists">Back to playlists</Link>
+        </Button>
+      </EmptyState>
+    );
+  }
 
   if (isLoading || !detail) {
     return <DetailPageSkeleton label="Loading playlist…" />;
