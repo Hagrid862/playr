@@ -263,6 +263,18 @@ describe('PlayerActions', () => {
       expect(screen.queryByTestId('mock-slider')).not.toBeInTheDocument();
     });
 
+    it('sets the volume of another device even where its own cannot be set', () => {
+      vi.mocked(useCanSetVolume).mockReturnValueOnce(false);
+      vi.mocked(usePlayerStore).mockReturnValue(
+        buildState({ activeDeviceId: 'speaker', localPlaybackDeviceId: 'phone' }),
+      );
+      customRender(<PlayerActions />);
+
+      expect(screen.getByRole('button', { name: 'Volume' })).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId('mock-slider'));
+      expect(setVolume).toHaveBeenCalledWith(0.75);
+    });
+
     it('handles volume change via slider', () => {
       customRender(<PlayerActions />);
       const volumeBtn = screen.getByRole('button', { name: /volume/i });

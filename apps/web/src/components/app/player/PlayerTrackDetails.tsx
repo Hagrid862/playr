@@ -5,7 +5,13 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
  * Title, artists and album in the full player. It takes the height the controls leave and
  * scrolls when the names are longer than that, fading out where there is more to read.
  */
-export function PlayerTrackDetails({ children }: { children: ReactNode }) {
+export function PlayerTrackDetails({
+  trackId,
+  children,
+}: {
+  trackId?: string;
+  children: ReactNode;
+}) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [isScrollable, setIsScrollable] = useState(false);
@@ -28,6 +34,13 @@ export function PlayerTrackDetails({ children }: { children: ReactNode }) {
     if (contentRef.current) observer.observe(contentRef.current);
     return () => observer.disconnect();
   }, []);
+
+  // A new track is read from the top. Scrolled here rather than by remounting the children,
+  // which would throw keyboard focus out of the player.
+  useEffect(() => {
+    if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
+    measure();
+  }, [trackId]);
 
   return (
     <div

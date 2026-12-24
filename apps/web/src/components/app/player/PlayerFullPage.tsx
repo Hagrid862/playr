@@ -4,6 +4,7 @@ import { SEEK_KEY_STEP, useCommitSeek } from '@/hooks/use-commit-seek';
 import { emitFavoriteStateSync } from '@/lib/playback/sync/playback-sync';
 import { cn } from '@/lib/utils';
 import { usePlayerStore } from '@/stores/player-store/player.store';
+import { isLocalActiveDevice } from '@/stores/player-store/player-store.utils';
 import {
   CaretDownIcon,
   MusicNotesIcon,
@@ -53,10 +54,16 @@ export function PlayerFullPage() {
     sidebarView,
     setQueueOpen,
     setSidebarView,
+    activeDeviceId,
+    localPlaybackDeviceId,
   } = usePlayerStore();
 
   const commitSeek = useCommitSeek();
   const canSetVolume = useCanSetVolume();
+  // Volume is shared playback state: a device that cannot set its own can still set another's.
+  const showVolume =
+    canSetVolume ||
+    (!!activeDeviceId && !isLocalActiveDevice(activeDeviceId, localPlaybackDeviceId));
   const closePlayer = useCallback(() => setPlayerExpanded(false), [setPlayerExpanded]);
   const latestSeekTimeRef = useRef<number | null>(null);
   const [isDraggingSlider, setIsDraggingSlider] = useState(false);
@@ -174,7 +181,7 @@ export function PlayerFullPage() {
                 {/* Track Info & Progress */}
                 <div className="flex min-h-0 shrink flex-col gap-5 [@media(max-height:600px)_and_(orientation:portrait)]:gap-3 short:gap-2 px-8 mt-2 short:mt-0">
                   {/* Title & Artist */}
-                  <PlayerTrackDetails key={currentTrack?.trackId}>
+                  <PlayerTrackDetails trackId={currentTrack?.trackId}>
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0 flex-1">
                         <h1 className="text-foreground font-bold leading-tight wrap-anywhere text-[clamp(1.25rem,4vw,1.5rem)]">
@@ -368,8 +375,8 @@ export function PlayerFullPage() {
                     </Button>
                   </div>
 
-                  {/* Volume; hidden where only the hardware buttons can change it */}
-                  {canSetVolume && (
+                  {/* Volume; hidden where only the hardware buttons can change what is playing */}
+                  {showVolume && (
                     <div className="flex items-center gap-[clamp(0.75rem,2vw,1rem)] px-8 pb-4 [@media(max-height:600px)_and_(orientation:portrait)]:pb-3.5 short:min-w-0 short:flex-1 short:px-0 short:pb-0 shrink-0">
                       <SpeakerHighIcon className="text-foreground/70 shrink-0 w-[clamp(18px,4vw,22px)] h-[clamp(18px,4vw,22px)]" />
                       <Slider

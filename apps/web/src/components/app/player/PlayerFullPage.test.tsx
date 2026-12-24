@@ -587,6 +587,16 @@ describe('PlayerFullPage', () => {
       expect(screen.queryByRole('slider', { name: 'Volume' })).not.toBeInTheDocument();
     });
 
+    it('keeps the slider there while another device is playing', () => {
+      vi.mocked(useCanSetVolume).mockReturnValueOnce(false);
+      vi.mocked(usePlayerStore).mockReturnValue(
+        buildState({ activeDeviceId: 'speaker', localPlaybackDeviceId: 'phone' }),
+      );
+      customRender(<PlayerFullPage />);
+
+      expect(screen.getByRole('slider', { name: 'Volume' })).toBeInTheDocument();
+    });
+
     it('renders volume slider', () => {
       vi.mocked(usePlayerStore).mockReturnValue(
         buildState({

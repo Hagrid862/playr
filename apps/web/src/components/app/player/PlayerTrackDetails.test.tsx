@@ -28,4 +28,22 @@ describe('PlayerTrackDetails', () => {
 
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
   });
+
+  it('starts a new track at the top without taking focus away', () => {
+    measureAs(300, 120);
+    const details = (trackId: string) => (
+      <PlayerTrackDetails trackId={trackId}>
+        <button type="button">Favorite</button>
+      </PlayerTrackDetails>
+    );
+    const { rerender } = customRender(details('first'));
+    const scroller = screen.getByRole('region', { name: 'Track details' });
+    scroller.scrollTop = 80;
+    screen.getByRole('button', { name: 'Favorite' }).focus();
+
+    rerender(details('second'));
+
+    expect(scroller.scrollTop).toBe(0);
+    expect(screen.getByRole('button', { name: 'Favorite' })).toHaveFocus();
+  });
 });

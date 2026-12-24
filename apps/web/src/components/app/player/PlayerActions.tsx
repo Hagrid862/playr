@@ -19,6 +19,7 @@ import {
 } from '@/lib/playback/sync/playback-sync';
 import { cn } from '@/lib/utils';
 import { usePlayerStore } from '@/stores/player-store/player.store';
+import { isLocalActiveDevice } from '@/stores/player-store/player-store.utils';
 import {
   CheckIcon,
   DevicesIcon,
@@ -50,12 +51,17 @@ export function PlayerActions() {
     availableQualities,
     playbackDevices,
     activeDeviceId,
+    localPlaybackDeviceId,
     currentTrack,
     playbackVersion,
     playbackFavorited,
   } = usePlayerStore();
 
   const hasLossless = availableQualities.includes(StreamAudioQuality.lossless);
+  // Volume is shared playback state: a device that cannot set its own can still set another's.
+  const showVolume =
+    canSetVolume ||
+    (!!activeDeviceId && !isLocalActiveDevice(activeDeviceId, localPlaybackDeviceId));
 
   return (
     <div
@@ -223,10 +229,10 @@ export function PlayerActions() {
           <Button
             size="icon"
             variant="ghost"
-            aria-label={canSetVolume ? 'Volume' : 'Playback devices'}
+            aria-label={showVolume ? 'Volume' : 'Playback devices'}
             className="text-foreground/40 hover:text-foreground active:scale-95 h-9 w-9 pointer-coarse:size-11 ml-1"
           >
-            {canSetVolume ? <SpeakerHighIcon size={20} /> : <DevicesIcon size={20} />}
+            {showVolume ? <SpeakerHighIcon size={20} /> : <DevicesIcon size={20} />}
           </Button>
         </PopoverTrigger>
         <PopoverContent
@@ -268,7 +274,7 @@ export function PlayerActions() {
               )}
             </div>
           </div>
-          {canSetVolume && (
+          {showVolume && (
             <>
               <div className="h-px bg-foreground/10 my-2" />
               <div className="text-xs font-medium text-foreground/70 mb-2">Volume</div>
