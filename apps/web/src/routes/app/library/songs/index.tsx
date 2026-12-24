@@ -288,7 +288,7 @@ function LibrarySongsDesktopInitialLoadShell({
   return (
     <div className={desktopScrollClass}>
       <div className="relative min-w-0">
-        <table className="w-full min-w-176 table-fixed border-separate border-spacing-0 caption-bottom text-sm">
+        <table className="w-full min-w-176 pointer-coarse:min-w-168 table-fixed border-separate border-spacing-0 caption-bottom text-sm">
           <LibrarySongsDesktopTableChrome sortState={sortState} onSortColumn={onSortColumn} />
           <TableBody>
             <TableRow
@@ -532,7 +532,7 @@ function LibrarySongsVirtualList({
   return (
     <div ref={scrollRef} className={desktopScrollClass}>
       <div className="relative min-w-0">
-        <table className="w-full min-w-176 table-fixed border-separate border-spacing-0 caption-bottom text-sm">
+        <table className="w-full min-w-176 pointer-coarse:min-w-168 table-fixed border-separate border-spacing-0 caption-bottom text-sm">
           <LibrarySongsDesktopTableChrome sortState={sortState} onSortColumn={onSortColumn} />
           <TableBody>
             <TableRow

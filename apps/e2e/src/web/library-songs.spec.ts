@@ -6,6 +6,7 @@ import {
   ensureLibraryReady,
 } from "./fixtures/library-content.helper";
 import { LibrarySongsPage } from "./library-songs.po";
+import { LoginPage } from "./login.po";
 import { PlayerPage } from "./player.po";
 import { uniqueLabel } from "./test-data.helper";
 
@@ -13,6 +14,7 @@ test.describe("Library Songs Workflow", () => {
   let page: Page;
   let songsPage: LibrarySongsPage;
   let playerPage: PlayerPage;
+  let user: Awaited<ReturnType<typeof createVerifiedUser>>;
 
   const artistName = uniqueLabel("Songs Artist");
   const albumName = uniqueLabel("Songs Album");
@@ -26,7 +28,7 @@ test.describe("Library Songs Workflow", () => {
     songsPage = new LibrarySongsPage(page);
     playerPage = new PlayerPage(page);
 
-    await createVerifiedUser(page, { prefix: "songs_user" });
+    user = await createVerifiedUser(page, { prefix: "songs_user" });
     await ensureLibraryReady(page);
     await createArtist(page, artistName);
     await createAlbumWithTrack(page, {
@@ -43,6 +45,27 @@ test.describe("Library Songs Workflow", () => {
   test("should list uploaded tracks on songs page", async () => {
     await songsPage.gotoSongsList();
     await songsPage.expectTrackVisible(trackName);
+  });
+
+  test("should keep a row's actions on screen on a tablet", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 768, height: 1024 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const tablet = await context.newPage();
+    const loginPage = new LoginPage(tablet);
+    await loginPage.goto();
+    await loginPage.login(user.email, user.password);
+    await expect(tablet).toHaveURL(/\/app/, { timeout: 15000 });
+
+    await new LibrarySongsPage(tablet).gotoSongsList();
+    await expect(
+      tablet.getByRole("button", { name: `More actions for ${trackName}` }),
+    ).toBeInViewport({ ratio: 1 });
+    await context.close();
   });
 
   test("should play track from songs table", async () => {
