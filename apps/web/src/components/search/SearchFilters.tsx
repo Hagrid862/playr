@@ -126,17 +126,17 @@ export function SearchFilters({
             <div className="space-y-2">
               <div className="text-xs text-muted-foreground flex justify-between">
                 <span>Duration (s)</span>
-                <span>{search.filters?.track?.durationTo || 1200}s</span>
+                <span>{search.filters?.track?.durationTo ?? 1200}s</span>
               </div>
               <Slider
                 className="pointer-coarse:h-11"
-                value={search.filters?.track?.durationTo || 1200}
+                value={search.filters?.track?.durationTo ?? 1200}
                 min={0}
                 max={1200}
                 step={10}
                 onChange={(val) => {
                   const current =
-                    durationGesture.current ?? (search.filters?.track?.durationTo || 1200);
+                    durationGesture.current ?? search.filters?.track?.durationTo ?? 1200;
                   if (val === current) return;
                   navigate({
                     replace: durationGesture.current !== null,

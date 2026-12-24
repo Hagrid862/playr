@@ -55,6 +55,12 @@ describe('SearchInput', () => {
     expect(await screen.findByPlaceholderText('Custom placeholder')).toBeInTheDocument();
   });
 
+  it('shows the query of the address after a reload', async () => {
+    vi.mocked(useSearch).mockReturnValue({ query: 'Zen' } as never);
+    customRenderWithRouter(<SearchInput />);
+    expect(await screen.findByTestId('search-input-field')).toHaveValue('Zen');
+  });
+
   it('updates query value when typing', async () => {
     customRenderWithRouter(<SearchInput />);
     const input = await screen.findByTestId('search-input-field');

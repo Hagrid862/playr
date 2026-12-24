@@ -209,6 +209,14 @@ describe('SearchFilters', () => {
     expect(slider).toHaveAttribute('aria-valuemax', '1200');
   });
 
+  it('keeps a duration of 0 on the slider', () => {
+    customRender(
+      <SearchFilters search={{ filters: { track: { durationTo: 0 } } }} navigate={navigate} />,
+    );
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', '0');
+    expect(screen.getByText('0s')).toBeInTheDocument();
+  });
+
   it('renders the duration slider with current filter value', () => {
     const searchWithDuration = {
       filters: {

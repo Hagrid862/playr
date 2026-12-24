@@ -59,19 +59,17 @@ export function SearchInput({
 
   const currentScope = searchScope;
 
+  // One effect for both sources: a second one would empty the field again after a reload.
+  const urlQuery = (searchParams as any)?.query as string | undefined;
   useEffect(() => {
-    setQuery(((searchParams as any)?.query ?? '') as string);
-  }, [(searchParams as any)?.query]);
+    setQuery(urlQuery ?? initialValue);
+  }, [urlQuery, initialValue]);
 
   useEffect(() => {
     if (window.location.pathname.includes('/app/search') && query.trim().length >= 3) {
       handleSearch();
     }
   }, [searchScope]);
-
-  useEffect(() => {
-    setQuery(initialValue);
-  }, [initialValue]);
 
   // Auto-focus the input when autoFocus is enabled (used in overlay mode)
   useEffect(() => {
