@@ -2,6 +2,7 @@ import { Field, FieldContent, FieldError, FieldLabel } from '@/components/ui/fie
 import { Input } from '@/components/ui/input';
 import { useId } from 'react';
 import { blurAfterClick } from '@/lib/blur-after-click';
+import { cn } from '@/lib/utils';
 
 interface TextFieldProps {
   label: string;
@@ -45,7 +46,10 @@ export function TextField({
           autoFocus={autoFocus}
           aria-invalid={!!error}
           aria-describedby={error ? errorId : undefined}
-          className={error ? 'border-destructive focus-visible:ring-destructive/50' : ''}
+          className={cn(
+            'pointer-coarse:h-11',
+            error && 'border-destructive focus-visible:ring-destructive/50',
+          )}
         />
       </FieldContent>
       {error && <FieldError id={errorId}>{error}</FieldError>}

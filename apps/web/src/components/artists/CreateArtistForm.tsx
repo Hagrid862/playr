@@ -1,3 +1,4 @@
+import { FormActions } from '@/components/form/FormActions';
 import { TextAreaField, TextField } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { CameraIcon, CircleNotchIcon, PlusIcon } from '@phosphor-icons/react';
@@ -14,8 +15,8 @@ import {
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
-import { Separator } from '../ui/separator';
 import { clickableProps } from '@/lib/clickable-props';
+import { focusFirstInvalidField } from '@/components/auth/focus-first-invalid-field';
 
 interface CreateArtistFormProps {
   isLoading: boolean;
@@ -27,7 +28,7 @@ interface CreateArtistFormProps {
 
 /**
  * Zod validation helper for TanStack Form.
- * Maps Zod issues to the flat error object format expected by form-level validators.
+ * Maps Zod issues onto their fields, so that each field re-renders with its own message.
  */
 const validateWithZod = (value: CreateLibraryArtistRequest) => {
   const result = CreateLibraryArtistRequestSchema.safeParse(value);
@@ -40,7 +41,7 @@ const validateWithZod = (value: CreateLibraryArtistRequest) => {
       errors[path] = issue.message;
     }
   });
-  return errors;
+  return { fields: errors };
 };
 
 export function CreateArtistForm({
@@ -162,7 +163,9 @@ export function CreateArtistForm({
       onSubmit={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        form.handleSubmit();
+        // The button stays enabled: pressing it says on the field what is missing.
+        const formElement = e.currentTarget;
+        void form.handleSubmit().then(() => focusFirstInvalidField(formElement));
       }}
       className="flex flex-col gap-8"
     >
@@ -186,7 +189,12 @@ export function CreateArtistForm({
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button onClick={() => setIsMultipleFilesModalOpen(false)}>OK</Button>
+              <Button
+                className="pointer-coarse:h-11"
+                onClick={() => setIsMultipleFilesModalOpen(false)}
+              >
+                OK
+              </Button>
             </DialogClose>
           </DialogFooter>
         </DialogContent>
@@ -203,7 +211,9 @@ export function CreateArtistForm({
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button onClick={() => setIsFormatModalOpen(false)}>OK</Button>
+              <Button className="pointer-coarse:h-11" onClick={() => setIsFormatModalOpen(false)}>
+                OK
+              </Button>
             </DialogClose>
           </DialogFooter>
         </DialogContent>
@@ -254,8 +264,7 @@ export function CreateArtistForm({
                 value={field.state.value}
                 error={
                   field.state.meta.isTouched
-                    ? (field.state.meta.errors[0] as unknown as string) ||
-                      (form.state.errors[0] as Record<string, string>)?.[field.name]
+                    ? (field.state.meta.errors[0] as unknown as string)
                     : serverErrors?.name
                 }
                 onChange={field.handleChange}
@@ -282,8 +291,7 @@ export function CreateArtistForm({
                 value={field.state.value || ''}
                 error={
                   field.state.meta.isTouched
-                    ? (field.state.meta.errors[0] as unknown as string) ||
-                      (form.state.errors[0] as Record<string, string>)?.[field.name]
+                    ? (field.state.meta.errors[0] as unknown as string)
                     : serverErrors?.description
                 }
                 onChange={field.handleChange}
@@ -295,23 +303,13 @@ export function CreateArtistForm({
         </div>
       </div>
 
-      <Separator />
-
-      <form.Subscribe
-        selector={(state) => [state.canSubmit, state.isSubmitting, state.values.name] as const}
-      >
-        {([canSubmit, isSubmitting, name]) => (
-          <div className="flex items-center justify-between w-full">
-            <Button asChild variant="secondary" type="button" className="min-w-32">
+      <form.Subscribe selector={(state) => state.isSubmitting}>
+        {(isSubmitting) => (
+          <FormActions>
+            <Button asChild variant="secondary" type="button">
               <Link to="/app/library/artists">Cancel</Link>
             </Button>
-            <Button
-              type="submit"
-              disabled={Boolean(
-                !canSubmit || isLoading || isSubmitting || !name || name.length === 0,
-              )}
-              className="min-w-32 group"
-            >
+            <Button type="submit" disabled={isLoading || isSubmitting} className="group">
               {isLoading || isSubmitting ? (
                 <>
                   <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" />
@@ -320,11 +318,11 @@ export function CreateArtistForm({
               ) : (
                 <>
                   <PlusIcon className="mr-2 h-4 w-4 transition-transform group-hover:rotate-90" />
-                  Create Artist
+                  Create artist
                 </>
               )}
             </Button>
-          </div>
+          </FormActions>
         )}
       </form.Subscribe>
     </form>

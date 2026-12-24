@@ -1,6 +1,6 @@
 import { CreateLibraryArtistRequest, CreateLibraryArtistRequestSchema } from '@repo/contracts';
 import { customRender } from '@repo/testing/web';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -29,8 +29,20 @@ describe('CreateArtistForm', () => {
 
     expect(screen.getByLabelText(/Artist Name/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Description/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Create Artist/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Create artist/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Cancel/i })).toBeInTheDocument();
+  });
+
+  it('says on the field what is missing when an empty form is submitted', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    customRender(<CreateArtistForm {...defaultProps} onSubmit={onSubmit} />);
+
+    await user.click(screen.getByRole('button', { name: /Create artist/i }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText(/Artist Name/i)).toHaveFocus());
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('shows validation error when name is empty and touched', async () => {
@@ -51,7 +63,7 @@ describe('CreateArtistForm', () => {
 
     const nameInput = screen.getByLabelText(/Artist Name/i);
     const descInput = screen.getByLabelText(/Description/i);
-    const submitButton = screen.getByRole('button', { name: /Create Artist/i });
+    const submitButton = screen.getByRole('button', { name: /Create artist/i });
 
     await user.type(nameInput, 'Nirvana');
     await user.type(descInput, 'Grunge band from Seattle');
@@ -193,7 +205,7 @@ describe('CreateArtistForm', () => {
     customRender(<CreateArtistForm {...defaultProps} />);
     const nameInput = screen.getByLabelText(/Artist Name/i);
     const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
-    const submitButton = screen.getByRole('button', { name: /Create Artist/i });
+    const submitButton = screen.getByRole('button', { name: /Create artist/i });
 
     const file = new File(['(⌐□_□)'], 'chucknorris.png', { type: 'image/png' });
     await user.type(nameInput, 'New Artist');

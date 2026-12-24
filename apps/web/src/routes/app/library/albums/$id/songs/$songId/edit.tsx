@@ -1,6 +1,6 @@
 import { ResourceLoadError } from '@/components/app/ResourceLoadError';
 import { EditTrackForm } from '@/components/library/tracks/edit/EditTrackForm';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useLibraryTrack } from '@/hooks/api/library-tracks/useLibraryTrack';
 import { useUpdateLibraryTrack } from '@/hooks/api/library-tracks/useUpdateLibraryTrack';
 import { CircleNotchIcon, InfoIcon } from '@phosphor-icons/react';
@@ -61,7 +61,6 @@ function EditTrackPage() {
     <div className="max-w-2xl mx-auto flex flex-col gap-6">
       <Alert className="bg-primary/5 border-primary/20">
         <InfoIcon size={20} className="text-primary" />
-        <AlertTitle className="text-primary">Edit Track</AlertTitle>
         <AlertDescription className="text-muted-foreground">
           Editing song <span className="font-medium text-foreground">{track.title}</span>. Update
           the details below.

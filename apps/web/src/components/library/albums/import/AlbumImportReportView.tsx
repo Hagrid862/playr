@@ -83,12 +83,17 @@ export function AlbumImportReportView({
       </p>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
-        <Button asChild variant="secondary">
+        <Button className="pointer-coarse:h-11" asChild variant="secondary">
           <Link to="/app/library/albums/$id" params={{ id: album.id }}>
             Open album
           </Link>
         </Button>
-        <Button type="button" onClick={onRetry} disabled={isRetrying}>
+        <Button
+          className="pointer-coarse:h-11"
+          type="button"
+          onClick={onRetry}
+          disabled={isRetrying}
+        >
           {isRetrying && <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" />}
           {isRetrying ? 'Retrying…' : 'Retry'}
         </Button>

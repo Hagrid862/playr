@@ -102,7 +102,7 @@ describe('CreateTrackForm', () => {
 
     expect(screen.getByLabelText(/track title/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/track no/i)).toHaveValue(1);
-    expect(screen.getByLabelText(/disk no/i)).toHaveValue(1);
+    expect(screen.getByLabelText(/disc no/i)).toHaveValue(1);
     expect(screen.getByLabelText(/explicit content/i)).not.toBeChecked();
     expect(screen.getByRole('button', { name: /add track/i })).toBeInTheDocument();
   });
@@ -220,7 +220,7 @@ describe('CreateTrackForm', () => {
     const user = userEvent.setup();
     customRender(<CreateTrackForm album={mockAlbum} isLoading={false} onSubmit={onSubmit} />);
 
-    const diskInput = screen.getByLabelText(/disk no/i);
+    const diskInput = screen.getByLabelText(/disc no/i);
     await user.clear(diskInput);
     await user.type(diskInput, '2');
 

@@ -54,7 +54,7 @@ function ExistingTrackEditCard({
           type="button"
           variant="ghost"
           size="icon"
-          className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
+          className="h-8 w-8 shrink-0 pointer-coarse:size-11 text-muted-foreground hover:text-destructive"
           onClick={onScheduleDelete}
           aria-label="Remove track on save"
         >
@@ -72,7 +72,7 @@ function ExistingTrackEditCard({
         <div className="flex gap-4">
           <div className="w-24">
             <TextField
-              label="Disk No."
+              label="Disc No."
               placeholder="1"
               type="number"
               value={String(draft.diskNumber)}
@@ -91,13 +91,16 @@ function ExistingTrackEditCard({
             />
           </div>
         </div>
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-2 pointer-coarse:min-h-11">
           <Checkbox
             id={`ex-${track.id}`}
+            className="pointer-coarse:after:-inset-3.5"
             checked={draft.explicit}
             onCheckedChange={(c) => onUpdate({ explicit: !!c })}
           />
-          <Label htmlFor={`ex-${track.id}`}>Explicit Content</Label>
+          <Label htmlFor={`ex-${track.id}`} className="pointer-coarse:min-h-11">
+            Explicit Content
+          </Label>
         </div>
         <AlbumTrackArtistsPicker
           artists={artistOptions}
@@ -169,7 +172,7 @@ function StagedTrackCard({
           type="button"
           variant="ghost"
           size="icon"
-          className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
+          className="h-8 w-8 shrink-0 pointer-coarse:size-11 text-muted-foreground hover:text-destructive"
           onClick={onRemove}
           disabled={isBusy}
           aria-label="Remove staged track"
@@ -188,7 +191,7 @@ function StagedTrackCard({
         <div className="flex gap-4">
           <div className="w-24">
             <TextField
-              label="Disk No."
+              label="Disc No."
               placeholder="1"
               type="number"
               value={String(track.diskNumber)}
@@ -207,14 +210,17 @@ function StagedTrackCard({
             />
           </div>
         </div>
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-2 pointer-coarse:min-h-11">
           <Checkbox
             id={`st-ex-${track.id}`}
+            className="pointer-coarse:after:-inset-3.5"
             checked={track.explicit}
             onCheckedChange={(c) => onUpdate({ explicit: !!c })}
             disabled={isBusy}
           />
-          <Label htmlFor={`st-ex-${track.id}`}>Explicit Content</Label>
+          <Label htmlFor={`st-ex-${track.id}`} className="pointer-coarse:min-h-11">
+            Explicit Content
+          </Label>
         </div>
         <AlbumTrackArtistsPicker
           artists={artistOptions}
@@ -339,7 +345,7 @@ export function EditAlbumTracksSection({
               {p.name}
               <button
                 type="button"
-                className="rounded-full p-0.5 hover:bg-muted"
+                className="inline-flex items-center justify-center rounded-full p-0.5 hover:bg-muted pointer-coarse:size-11"
                 aria-label={`Remove ${p.name}`}
                 onClick={() => removePendingArtist(p.id)}
               >
@@ -353,7 +359,7 @@ export function EditAlbumTracksSection({
       <div className="space-y-2">
         <h3 className="heading-group">Audio files</h3>
         <p className="text-xs text-muted-foreground">
-          New files are uploaded when you click Save changes at the bottom.
+          New files are uploaded when you save changes.
         </p>
         <AlbumAudioDropCard
           fileInputRef={fileInputRef}
@@ -375,7 +381,13 @@ export function EditAlbumTracksSection({
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="heading-group">New tracks ({stagedTracks.length})</h3>
-              <Button type="button" variant="ghost" size="sm" onClick={clearStagedTracks}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="pointer-coarse:h-11"
+                onClick={clearStagedTracks}
+              >
                 Clear staged
               </Button>
             </div>
@@ -418,6 +430,7 @@ export function EditAlbumTracksSection({
                   type="button"
                   variant="ghost"
                   size="sm"
+                  className="pointer-coarse:h-11"
                   onClick={() => undoTrackDelete(t.id)}
                 >
                   Undo

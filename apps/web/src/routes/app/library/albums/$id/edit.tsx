@@ -200,6 +200,7 @@ function EditAlbumComponent() {
         </Alert>
         <Button
           type="button"
+          className="pointer-coarse:h-11"
           onClick={() => navigate({ to: '/app/library/albums/$id', params: { id } })}
         >
           Back to album
@@ -216,8 +217,7 @@ function EditAlbumComponent() {
             <AlertTitle className="text-primary">Edit album</AlertTitle>
             <AlertDescription className="text-muted-foreground">
               Edit artwork, album details, and tracks below. Everything is saved together when you
-              click Save changes (including new artists, track edits, removals, and new audio
-              files).
+              save changes (including new artists, track edits, removals, and new audio files).
             </AlertDescription>
           </Alert>
         </div>

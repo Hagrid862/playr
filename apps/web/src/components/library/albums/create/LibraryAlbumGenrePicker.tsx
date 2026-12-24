@@ -144,7 +144,7 @@ export function LibraryAlbumGenrePicker({
       role="option"
       aria-selected={selected}
       className={cn(
-        'focus:bg-accent focus:text-accent-foreground flex w-full cursor-default items-center gap-2 rounded-md py-1.5 pr-8 pl-2 text-left text-sm outline-none select-none',
+        'focus:bg-accent focus:text-accent-foreground flex w-full cursor-default items-center gap-2 rounded-md py-1.5 pointer-coarse:min-h-11 pr-8 pl-2 text-left text-sm outline-none select-none',
         selected && 'bg-accent/50',
         opts?.accent && 'font-medium text-primary',
       )}
@@ -165,7 +165,7 @@ export function LibraryAlbumGenrePicker({
             type="button"
             disabled={disabled || isLoading}
             className={cn(
-              'border-input data-placeholder:text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring/50 h-8 w-full min-w-0 rounded-lg border bg-transparent py-2 pr-2 pl-2.5 text-left text-sm transition-colors select-none focus-visible:ring-[3px] flex items-center justify-between gap-1.5 outline-none disabled:cursor-not-allowed disabled:opacity-50',
+              'border-input data-placeholder:text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring/50 h-8 pointer-coarse:h-11 w-full min-w-0 rounded-lg border bg-transparent py-2 pr-2 pl-2.5 text-left text-sm transition-colors select-none focus-visible:ring-[3px] flex items-center justify-between gap-1.5 outline-none disabled:cursor-not-allowed disabled:opacity-50',
             )}
             aria-haspopup="listbox"
             aria-expanded={open}
@@ -185,7 +185,7 @@ export function LibraryAlbumGenrePicker({
               placeholder="Search genres…"
               value={search}
               onChange={(ev) => setSearch(ev.target.value)}
-              className="h-8"
+              className="h-8 pointer-coarse:h-11"
               autoComplete="off"
               aria-label="Search genres"
               autoFocus

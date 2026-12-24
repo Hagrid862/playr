@@ -14,7 +14,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { cn } from '@/lib/utils';
 import { type ZodGenreInfer, AlbumType } from '@repo/contracts';
 import { Link } from '@tanstack/react-router';
-import { CameraIcon, MusicNotesIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
+import { CameraIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
+import { ENTITY_ICONS } from '@/lib/entity-icons';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { LibraryAlbumArtistPicker } from './LibraryAlbumArtistPicker';
 import { LibraryAlbumGenrePicker } from './LibraryAlbumGenrePicker';
@@ -51,6 +52,8 @@ interface LibraryAlbumMetadataSectionProps {
   onRemoveGenreId: (genreId: string) => void;
   onArtistSelectionChange: (value: string) => void;
   onRemoveArtistId: (artistId: string) => void;
+  nameError?: string;
+  artistError?: string;
 }
 
 export function LibraryAlbumMetadataSection({
@@ -69,6 +72,8 @@ export function LibraryAlbumMetadataSection({
   onRemoveGenreId,
   onArtistSelectionChange,
   onRemoveArtistId,
+  nameError,
+  artistError,
 }: LibraryAlbumMetadataSectionProps) {
   const coverInputRef = useRef<HTMLInputElement>(null);
   const [isFormatModalOpen, setIsFormatModalOpen] = useState(false);
@@ -167,7 +172,11 @@ export function LibraryAlbumMetadataSection({
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button" onClick={() => setIsMultipleFilesModalOpen(false)}>
+              <Button
+                type="button"
+                className="pointer-coarse:h-11"
+                onClick={() => setIsMultipleFilesModalOpen(false)}
+              >
                 OK
               </Button>
             </DialogClose>
@@ -185,7 +194,11 @@ export function LibraryAlbumMetadataSection({
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button" onClick={() => setIsFormatModalOpen(false)}>
+              <Button
+                type="button"
+                className="pointer-coarse:h-11"
+                onClick={() => setIsFormatModalOpen(false)}
+              >
                 OK
               </Button>
             </DialogClose>
@@ -236,7 +249,7 @@ export function LibraryAlbumMetadataSection({
                     className="size-full rounded-[10px] object-cover transition-opacity group-hover:opacity-60"
                   />
                 ) : (
-                  <MusicNotesIcon
+                  <ENTITY_ICONS.album
                     size={44}
                     className="text-muted-foreground transition-colors group-hover:text-primary"
                     weight="duotone"
@@ -260,7 +273,7 @@ export function LibraryAlbumMetadataSection({
                 onClick={() => {
                   onRemoveCover();
                 }}
-                className="gap-1 text-xs text-muted-foreground hover:text-red-700 dark:hover:text-red-400"
+                className="gap-1 text-xs pointer-coarse:h-11 text-muted-foreground hover:text-red-700 dark:hover:text-red-400"
               >
                 <TrashIcon size={12} />
                 Remove
@@ -275,6 +288,7 @@ export function LibraryAlbumMetadataSection({
               label="Album title"
               placeholder="e.g. Nevermind"
               value={formData.name}
+              error={nameError}
               onChange={(value) => onUpdate('name', value)}
               onBlur={() => {}}
             />
@@ -305,6 +319,7 @@ export function LibraryAlbumMetadataSection({
             disabled={isLoadingArtists}
             nonePlaceholder={artists.length === 0 ? 'No artists or create new' : 'No artists'}
             onSelect={onArtistSelectionChange}
+            error={artistError}
           />
           {formData.artistIds.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">
@@ -320,7 +335,7 @@ export function LibraryAlbumMetadataSection({
                     variant="secondary"
                     size="sm"
                     className={cn(
-                      'h-7 gap-1 pr-1 pl-2 text-xs font-normal',
+                      'h-7 gap-1 pr-1 pl-2 text-xs font-normal pointer-coarse:h-11 pointer-coarse:min-w-11',
                       isNewArtist &&
                         'border border-emerald-600/45 bg-emerald-500/15 text-emerald-950 hover:bg-emerald-500/25 dark:border-emerald-500/40 dark:bg-emerald-950/55 dark:text-emerald-100 dark:hover:bg-emerald-900/45',
                     )}
@@ -338,7 +353,10 @@ export function LibraryAlbumMetadataSection({
             <p className="text-xs text-muted-foreground">
               Choose <span className="font-medium text-foreground">Create new artist…</span> above,
               or{' '}
-              <Link to="/app/library/artists/create" className="text-primary hover:underline">
+              <Link
+                to="/app/library/artists/create"
+                className="text-primary hover:underline pointer-coarse:inline-block pointer-coarse:py-3"
+              >
                 create an artist separately
               </Link>
               .
@@ -370,7 +388,7 @@ export function LibraryAlbumMetadataSection({
                     variant="secondary"
                     size="sm"
                     className={cn(
-                      'h-7 gap-1 pr-1 pl-2 text-xs font-normal',
+                      'h-7 gap-1 pr-1 pl-2 text-xs font-normal pointer-coarse:h-11 pointer-coarse:min-w-11',
                       isNewGenre &&
                         'border border-emerald-600/45 bg-emerald-500/15 text-emerald-950 hover:bg-emerald-500/25 dark:border-emerald-500/40 dark:bg-emerald-950/55 dark:text-emerald-100 dark:hover:bg-emerald-900/45',
                     )}
@@ -437,7 +455,7 @@ function ArtistPendingOnlyNotice({ onClearAll }: { onClearAll: () => void }) {
           size="icon"
           aria-label="Clear all draft artists"
           onClick={onClearAll}
-          className="h-8 w-8 shrink-0 rounded-none border-0 border-l border-input hover:bg-destructive/20 dark:border-input"
+          className="h-8 w-8 pointer-coarse:size-11 shrink-0 rounded-none border-0 border-l border-input hover:bg-destructive/20 dark:border-input"
         >
           <XIcon className="size-4" />
         </Button>

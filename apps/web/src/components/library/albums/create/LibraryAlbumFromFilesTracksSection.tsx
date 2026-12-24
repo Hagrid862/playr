@@ -28,6 +28,7 @@ interface LibraryAlbumFromFilesTracksSectionProps {
   onRemoveTrack: (id: string) => void;
   onClearTracks: () => void;
   onRequestCreateGenre: (onCreated: (genreId: string) => void) => void;
+  showErrors?: boolean;
 }
 
 export function LibraryAlbumFromFilesTracksSection({
@@ -46,6 +47,7 @@ export function LibraryAlbumFromFilesTracksSection({
   onRemoveTrack,
   onClearTracks,
   onRequestCreateGenre,
+  showErrors,
 }: LibraryAlbumFromFilesTracksSectionProps) {
   const [isConfirmingClear, setIsConfirmingClear] = useState(false);
 
@@ -60,6 +62,7 @@ export function LibraryAlbumFromFilesTracksSection({
             type="button"
             variant="ghost"
             size="sm"
+            className="pointer-coarse:h-11"
             onClick={() => setIsConfirmingClear(true)}
           >
             Clear tracks
@@ -70,6 +73,7 @@ export function LibraryAlbumFromFilesTracksSection({
             <BulkTrackCard
               key={track.id}
               track={track}
+              showErrors={showErrors}
               genres={genres}
               pendingGenres={pendingGenres}
               isLoadingGenres={isLoadingGenres}

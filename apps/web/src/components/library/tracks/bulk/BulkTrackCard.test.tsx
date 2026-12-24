@@ -48,7 +48,7 @@ describe('BulkTrackCard', () => {
 
       expect(screen.getByText('track1.mp3')).toBeInTheDocument();
       expect(screen.getByDisplayValue(track.title)).toBeInTheDocument();
-      expect(screen.getByLabelText('Disk No.')).toHaveValue(track.diskNumber);
+      expect(screen.getByLabelText('Disc No.')).toHaveValue(track.diskNumber);
       expect(screen.getByLabelText('Track No.')).toHaveValue(track.trackNumber);
       expect(screen.getByRole('checkbox', { name: 'Explicit Content' })).not.toBeChecked();
     });
@@ -94,7 +94,7 @@ describe('BulkTrackCard', () => {
         />,
       );
 
-      fireEvent.change(screen.getByLabelText('Disk No.'), { target: { value: '2' } });
+      fireEvent.change(screen.getByLabelText('Disc No.'), { target: { value: '2' } });
 
       expect(mockOnUpdate).toHaveBeenCalledWith({ diskNumber: 2 });
     });
@@ -117,7 +117,7 @@ describe('BulkTrackCard', () => {
         />,
       );
 
-      const diskInput = screen.getByLabelText('Disk No.');
+      const diskInput = screen.getByLabelText('Disc No.');
       await user.clear(diskInput);
       fireEvent.change(diskInput, { target: { value: '' } });
 
@@ -263,7 +263,7 @@ describe('BulkTrackCard', () => {
       );
 
       fireEvent.blur(screen.getByLabelText('Track Title'));
-      fireEvent.blur(screen.getByLabelText('Disk No.'));
+      fireEvent.blur(screen.getByLabelText('Disc No.'));
       fireEvent.blur(screen.getByLabelText('Track No.'));
     });
   });

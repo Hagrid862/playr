@@ -31,18 +31,22 @@ function AlbumLayout() {
     albumId ? state.privateAlbums.find((a) => a.id === albumId) : null,
   );
 
+  const isTrackEdit = isEdit && segments.includes('songs');
+
   const title = isCreate
     ? 'New album'
-    : isEdit
-      ? // Still loading, or missing: the page below says which.
-        album
-        ? `Edit ${album.name}`
-        : 'Album'
-      : isAddContent
-        ? 'Add songs'
-        : isDetail
-          ? (album?.name ?? 'Album')
-          : 'Albums';
+    : isTrackEdit
+      ? 'Edit song'
+      : isEdit
+        ? // Still loading, or missing: the page below says which.
+          album
+          ? `Edit ${album.name}`
+          : 'Album'
+        : isAddContent
+          ? 'Add songs'
+          : isDetail
+            ? (album?.name ?? 'Album')
+            : 'Albums';
 
   return (
     <div className="flex flex-col h-full w-full">

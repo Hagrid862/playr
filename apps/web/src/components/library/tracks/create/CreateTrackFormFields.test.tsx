@@ -74,7 +74,7 @@ describe('CreateTrackFormFields', () => {
     );
 
     expect(screen.getByLabelText('Track Title')).toBeInTheDocument();
-    expect(screen.getByLabelText('Disk No.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Disc No.')).toBeInTheDocument();
     expect(screen.getByLabelText('Track No.')).toBeInTheDocument();
     expect(screen.getByLabelText('Explicit Content')).toBeInTheDocument();
     expect(screen.getByLabelText('Audio File')).toBeInTheDocument();

@@ -1,3 +1,4 @@
+import { FormActions } from '@/components/form/FormActions';
 import { TextAreaField, TextField } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -205,7 +206,12 @@ export function EditArtistForm({
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button onClick={() => setIsMultipleFilesModalOpen(false)}>OK</Button>
+              <Button
+                className="pointer-coarse:h-11"
+                onClick={() => setIsMultipleFilesModalOpen(false)}
+              >
+                OK
+              </Button>
             </DialogClose>
           </DialogFooter>
         </DialogContent>
@@ -222,7 +228,9 @@ export function EditArtistForm({
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button onClick={() => setIsFormatModalOpen(false)}>OK</Button>
+              <Button className="pointer-coarse:h-11" onClick={() => setIsFormatModalOpen(false)}>
+                OK
+              </Button>
             </DialogClose>
           </DialogFooter>
         </DialogContent>
@@ -367,11 +375,11 @@ export function EditArtistForm({
         </Card>
       </div>
 
-      <div className="flex items-center justify-end gap-3 pt-4 border-t border-border/50">
-        <Button variant="ghost" type="button" onClick={onCancel} disabled={isLoading}>
+      <FormActions>
+        <Button variant="secondary" type="button" onClick={onCancel} disabled={isLoading}>
           Cancel
         </Button>
-        <Button type="submit" disabled={isLoading} className="min-w-32 group">
+        <Button type="submit" disabled={isLoading} className="group">
           {isLoading ? (
             <>
               <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" />
@@ -384,7 +392,7 @@ export function EditArtistForm({
             </>
           )}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }

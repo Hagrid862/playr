@@ -274,10 +274,15 @@ describe('LibraryAlbumFromFilesForm', () => {
     createGenreIsPending.current = false;
   });
 
-  it('renders cancel link and disabled submit while empty', () => {
+  it('says what is missing when an empty form is submitted', async () => {
+    const user = userEvent.setup();
     renderForm({ cancelTo: '/app/library/albums' });
 
-    expect(screen.getByRole('button', { name: /^create album$/i })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: /^create album$/i }));
+
+    expect(screen.getByText('Enter an album title')).toBeInTheDocument();
+    expect(screen.getByText('Choose at least one artist')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText(/album title/i)).toHaveFocus());
     expect(screen.getByRole('link', { name: /cancel/i })).toHaveAttribute(
       'href',
       '/app/library/albums',
@@ -863,7 +868,8 @@ describe('LibraryAlbumFromFilesForm', () => {
     await user.click(await screen.findByRole('option', { name: /^No artists$/i }));
 
     expect(screen.queryByRole('button', { name: /remove alpha/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /create album.*upload/i })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: /create album.*upload/i }));
+    expect(screen.getByText('Choose at least one artist')).toBeInTheDocument();
   });
 
   it('clears genres when choosing No genres from the picker', async () => {

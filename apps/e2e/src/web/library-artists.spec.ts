@@ -117,8 +117,12 @@ test.describe("Library Artist CRUD Workflow", () => {
   test("should validate that artist name is required", async () => {
     await artistsPage.gotoCreateArtist();
 
-    // Submit button should be disabled when name is empty
-    await expect(artistsPage.createArtistSubmitButton).toBeDisabled();
+    // Pressing submit with an empty name says what is missing and creates nothing
+    await artistsPage.createArtistSubmitButton.click();
+    await expect(
+      artistsPage.page.getByText("Artist name is required"),
+    ).toBeVisible();
+    await expect(artistsPage.page).toHaveURL(/\/app\/library\/artists\/create/);
   });
 
   test("should create a new artist with avatar successfully", async () => {
@@ -127,7 +131,10 @@ test.describe("Library Artist CRUD Workflow", () => {
 
     // Test validation first
     await artistsPage.fillCreateForm({ name: "", description: "Test" });
-    await expect(artistsPage.createArtistSubmitButton).toBeDisabled();
+    await artistsPage.createArtistSubmitButton.click();
+    await expect(
+      artistsPage.page.getByText("Artist name is required"),
+    ).toBeVisible();
 
     await artistsPage.createArtist({
       name,

@@ -31,10 +31,10 @@ describe('ArtistAddContentCreateAlbumView', () => {
     mockUseLibraryStore.mockImplementation((selector) => selector({ libraryId: 'lib-1' }));
   });
 
-  it('renders create album guidance and passes artist id and cancel path to the form', () => {
+  it('does not repeat the page title and passes artist id and cancel path to the form', () => {
     customRender(<ArtistAddContentCreateAlbumView artistId="artist-xyz" />);
 
-    expect(screen.getByText('Create album with tracks')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     const form = screen.getByTestId('library-album-from-files-form');
     expect(form).toHaveAttribute('data-initial-artist-id', 'artist-xyz');
     expect(form).toHaveAttribute('data-cancel-to', '/app/library/artists/artist-xyz');

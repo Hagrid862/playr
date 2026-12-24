@@ -44,7 +44,7 @@ export class LibraryArtistsPage {
     this.artistNameInput = page.getByLabel("Artist Name");
     this.descriptionTextarea = page.getByLabel("Description");
     this.createArtistSubmitButton = page.getByRole("button", {
-      name: "Create Artist",
+      name: "Create artist",
     });
     this.createArtistCancelButton = page.getByRole("link", { name: "Cancel" });
 
