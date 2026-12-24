@@ -202,7 +202,7 @@ function RouteComponent() {
               </DropdownMenuItem>
               <DropdownMenuItem asChild className="gap-2">
                 <Link to="/app/library/artists/$id/add-content" params={{ id }}>
-                  <PlusIcon size={18} /> Add Content
+                  <PlusIcon size={18} /> New album
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />

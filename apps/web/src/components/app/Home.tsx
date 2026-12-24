@@ -30,6 +30,9 @@ import { useRef } from 'react';
 /** The server sorts before it cuts to 12, so a new addition is always on Home. */
 const NEWEST_FIRST = { sortBy: 'addedAt', sortOrder: 'desc' } as const;
 
+/** Cards are padded by 8px, so the grid reaches out to line their covers up with the headings. */
+const CARD_GRID = '-mx-2 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4';
+
 export function Home() {
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -192,7 +195,7 @@ function HomeLibrary({
         isEmpty={playlists.length === 0 || (hasNoSongs && onlyEmptyFavorites)}
         onRetry={playlistList.retry}
       >
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+        <div className={CARD_GRID}>
           {playlists.map((playlist, i) => {
             const isFavorites = playlist.systemRole === PlaylistSystemRole.favorites;
             return (
@@ -237,7 +240,7 @@ function HomeLibrary({
         isEmpty={albums.length === 0}
         onRetry={albumList.retry}
       >
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+        <div className={CARD_GRID}>
           {albums.map((item, i) => {
             const artists = item.album?.artists ?? [];
             return (
@@ -302,7 +305,7 @@ function HomeLibrary({
         isEmpty={artists.length === 0}
         onRetry={artistList.retry}
       >
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+        <div className={CARD_GRID}>
           {artists.map((item, i) => (
             <div
               key={item.artistId}
@@ -344,7 +347,7 @@ function TrackGrid({
   onPlay: (track: ZodTrackListItem) => void;
 }) {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+    <div className={CARD_GRID}>
       {tracks.map((track, i) => {
         const artists = track.artists ?? [];
         const album = track.album;

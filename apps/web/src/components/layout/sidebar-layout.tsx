@@ -38,11 +38,11 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider open={sidebarOpen}>
       {!isMobile && <AppSidebar />}
-      <div className="flex h-screen w-full relative overflow-hidden">
+      <div className="flex h-dvh w-full relative overflow-hidden">
         {/* Main Content Area */}
         <div
           className={cn(
-            'flex-1 flex flex-col relative min-w-0 transition-all duration-500 ease-apple mt-2',
+            'flex-1 flex flex-col relative min-w-0 transition-all duration-500 ease-apple lg:mt-2',
             isDesktop ? 'mr-2' : '',
           )}
         >
@@ -52,10 +52,22 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
               className="flex min-h-0 min-w-0 flex-1 overflow-y-auto w-full pb-36 md:pb-0"
               inert={isPlayerExpanded}
             >
-              <main className="flex h-full min-h-0 w-full flex-col px-4">{children}</main>
+              {/* Below lg every page brings its own 16px gutter, so this one would double it. */}
+              <main className="flex h-full min-h-0 w-full flex-col lg:px-4">{children}</main>
             </div>
             {/* Lives here, not in the page, so it is as tall as the screen and not as the page */}
             <PlayerFullPage />
+            {/* Hides the page in the slivers around and under the floating player. */}
+            {!isLarge && (
+              <div
+                aria-hidden
+                data-testid="player-scrim"
+                className={cn(
+                  'pointer-events-none inset-x-0 bottom-0 z-[25] bg-linear-to-t from-background from-70% to-transparent',
+                  isMobile ? 'fixed h-36' : 'absolute h-22',
+                )}
+              />
+            )}
             {/* Player Bar — floating rounded on mobile/medium, inline on large desktop.
                 z-40, like the bottom navigation: above the page, below dialogs, menus and popovers. */}
             <div
@@ -63,11 +75,11 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
               className={cn(
                 'flex items-center justify-center',
                 isMobile &&
-                  'fixed bottom-16 left-3 right-3 h-16 bg-surface/95 backdrop-blur-md rounded-lg border border-foreground/10 shadow-xl shadow-black/30 z-40',
+                  'fixed bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] left-3 right-3 h-16 bg-surface rounded-lg border border-foreground/10 shadow-xl shadow-black/30 z-40',
                 isMobile && isPlayerExpanded && 'invisible',
                 !isMobile &&
                   !isLarge &&
-                  'absolute bottom-2 left-3 right-3 h-16 bg-surface/95 backdrop-blur-md rounded-lg border border-foreground/10 shadow-xl shadow-black/30 z-40',
+                  'absolute bottom-2 left-3 right-3 h-16 bg-surface rounded-lg border border-foreground/10 shadow-xl shadow-black/30 z-40',
                 !isMobile && !isLarge && isPlayerExpanded && 'invisible',
                 isLarge &&
                   'absolute bottom-2 left-0 right-0 h-16 py-1 px-2 max-w-[calc(100vw-2rem)] min-[800px]:max-w-250 mx-auto',

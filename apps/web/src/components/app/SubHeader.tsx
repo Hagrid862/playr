@@ -26,36 +26,54 @@ export function SubHeader({
   const goBack = useBackNavigation();
 
   return (
-    <div data-testid="sub-header" className="flex items-center justify-between px-4 h-min mb-4">
-      <div className="flex items-center gap-4 min-w-0">
+    // Actions drop to their own line only when they would leave the title under 9rem; a long title
+    // wraps beside them instead.
+    <div
+      data-testid="sub-header"
+      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 h-min mb-4"
+    >
+      <div className="flex min-w-0 flex-[1_1_9rem] items-center gap-2 lg:gap-4">
         {showBackButton && (
           <Button
             variant="ghost"
             size="icon"
             onClick={onBackClick ?? goBack}
-            className="shrink-0 h-7 w-7"
+            // The negative margin lines the arrow up with the page, not the larger touch box.
+            className="shrink-0 h-7 w-7 pointer-coarse:size-11 pointer-coarse:-ml-3"
             data-testid="sub-header-back"
             aria-label="Go back"
           >
             <ArrowLeftIcon size={16} />
           </Button>
         )}
-        <div className="flex items-center gap-3 min-w-0">
+        {/* An open search field shrinks before the title disappears. */}
+        <div className="flex items-center gap-3 min-w-0 has-[input]:[&>h2]:min-w-24">
           {typeof title === 'string' ? (
-            <h2 className="heading-section text-foreground truncate" data-testid="sub-header-title">
+            <h2
+              className="heading-section text-foreground line-clamp-2 min-w-0 wrap-break-word"
+              data-testid="sub-header-title"
+            >
               {title}
             </h2>
           ) : (
             <div data-testid="sub-header-title-custom">{title}</div>
           )}
-          {search && <div data-testid="sub-header-search">{search}</div>}
+          {search && (
+            <div
+              className="min-w-8 pointer-coarse:min-w-11 [&_[data-testid=compact-search]>div:first-child]:max-w-full"
+              data-testid="sub-header-search"
+            >
+              {search}
+            </div>
+          )}
         </div>
       </div>
 
       <div
-        className={cn('flex items-center gap-2', {
-          'justify-content': actionsAlignment === 'space-between',
-        })}
+        className={cn(
+          'ml-auto flex max-w-full items-center gap-2 empty:hidden pointer-coarse:[&_a]:h-11 pointer-coarse:[&_button]:h-11',
+          { 'justify-content': actionsAlignment === 'space-between' },
+        )}
         data-testid="sub-header-actions"
       >
         {actions}

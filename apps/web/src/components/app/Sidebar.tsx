@@ -16,7 +16,7 @@ import { Spinner } from '../ui/spinner';
 import {
   BooksIcon,
   DiscIcon,
-  GridFourIcon,
+  PlusCircleIcon,
   HouseIcon,
   ListBulletsIcon,
   MagnifyingGlassIcon,
@@ -24,7 +24,6 @@ import {
   MusicNotesIcon,
   PlaylistIcon,
   SignOutIcon,
-  SquaresFourIcon,
   StarIcon,
 } from '@phosphor-icons/react';
 import { PlaylistSystemRole, type LibraryPlaylistPinRowSchema } from '@repo/contracts';
@@ -34,6 +33,7 @@ import { Link, useLocation } from '@tanstack/react-router';
 import { useSearchPreferencesStore } from '@/stores/search-preferences.store';
 import { z } from 'zod';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { SHORT_RAIL_QUERY } from '@/lib/breakpoints';
 
 type LibraryPlaylistPinRow = z.infer<typeof LibraryPlaylistPinRowSchema>;
 
@@ -47,6 +47,9 @@ export function AppSidebar() {
   const pins = pinsResponse?.data ?? [];
   const { lastSearch } = useSearchPreferencesStore();
   const isLargeScreen = useMediaQuery(LARGE_BREAKPOINT);
+  // The rail then mirrors the phone's bottom bar, so nothing hides below "Log out". Artists,
+  // albums, songs and genres are on the tabs of every library list at these widths.
+  const isShortRail = useMediaQuery(SHORT_RAIL_QUERY);
 
   const getPersistentLink = (moduleName: string, rootPath: string) => {
     if (typeof window === 'undefined') return rootPath;
@@ -100,6 +103,7 @@ export function AppSidebar() {
               <SidebarMenuItem>
                 <SidebarMenuButton asChild>
                   <Link
+                    aria-label="Search"
                     {...getSearchLink()}
                     activeOptions={{ exact: false }}
                     activeProps={{ className: 'bg-accent text-primary' }}
@@ -113,6 +117,7 @@ export function AppSidebar() {
               <SidebarMenuItem>
                 <SidebarMenuButton asChild>
                   <Link
+                    aria-label="Home"
                     to={getPersistentLink('home', '/app')}
                     activeOptions={{ exact: true }}
                     activeProps={{ className: 'bg-accent text-primary' }}
@@ -126,12 +131,13 @@ export function AppSidebar() {
               <SidebarMenuItem>
                 <SidebarMenuButton asChild>
                   <Link
+                    aria-label="New"
                     to={getPersistentLink('new', '/app/new')}
                     activeOptions={{ exact: true }}
                     activeProps={{ className: 'bg-accent text-primary' }}
                     className={getLinkClassName('/app/new')}
                   >
-                    <GridFourIcon />
+                    <PlusCircleIcon />
                     <span>New</span>
                   </Link>
                 </SidebarMenuButton>
@@ -147,63 +153,74 @@ export function AppSidebar() {
               <SidebarMenuItem>
                 <SidebarMenuButton asChild>
                   <Link
+                    aria-label={isShortRail ? 'Library' : 'Overview'}
                     to="/app/library/overview"
                     activeOptions={{ exact: false }}
-                    className={getLinkClassName('/app/library/overview')}
+                    className={getLinkClassName(
+                      isShortRail ? '/app/library' : '/app/library/overview',
+                    )}
                   >
                     <BooksIcon />
-                    <span>Overview</span>
+                    <span>{isShortRail ? 'Library' : 'Overview'}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <Link
-                    to={getPersistentLink('artists', '/app/library/artists')}
-                    activeOptions={{ exact: false }}
-                    className={getLinkClassName('/app/library/artists')}
-                  >
-                    <MicrophoneStageIcon />
-                    <span>Artists</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <Link
-                    to={getPersistentLink('albums', '/app/library/albums')}
-                    activeOptions={{ exact: false }}
-                    className={getLinkClassName('/app/library/albums')}
-                  >
-                    <DiscIcon />
-                    <span>Albums</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <Link
-                    to={getPersistentLink('songs', '/app/library/songs')}
-                    activeOptions={{ exact: false }}
-                    className={getLinkClassName('/app/library/songs')}
-                  >
-                    <ListBulletsIcon />
-                    <span>Songs</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <Link
-                    to={getPersistentLink('genres', '/app/library/genres')}
-                    activeOptions={{ exact: false }}
-                    className={getLinkClassName('/app/library/genres')}
-                  >
-                    <MusicNotesIcon />
-                    <span>Genres</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              {!isShortRail && (
+                <>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild>
+                      <Link
+                        aria-label="Artists"
+                        to={getPersistentLink('artists', '/app/library/artists')}
+                        activeOptions={{ exact: false }}
+                        className={getLinkClassName('/app/library/artists')}
+                      >
+                        <MicrophoneStageIcon />
+                        <span>Artists</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild>
+                      <Link
+                        aria-label="Albums"
+                        to={getPersistentLink('albums', '/app/library/albums')}
+                        activeOptions={{ exact: false }}
+                        className={getLinkClassName('/app/library/albums')}
+                      >
+                        <DiscIcon />
+                        <span>Albums</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild>
+                      <Link
+                        aria-label="Songs"
+                        to={getPersistentLink('songs', '/app/library/songs')}
+                        activeOptions={{ exact: false }}
+                        className={getLinkClassName('/app/library/songs')}
+                      >
+                        <ListBulletsIcon />
+                        <span>Songs</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild>
+                      <Link
+                        aria-label="Genres"
+                        to={getPersistentLink('genres', '/app/library/genres')}
+                        activeOptions={{ exact: false }}
+                        className={getLinkClassName('/app/library/genres')}
+                      >
+                        <MusicNotesIcon />
+                        <span>Genres</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </>
+              )}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -215,17 +232,18 @@ export function AppSidebar() {
               <SidebarMenuItem>
                 <SidebarMenuButton asChild>
                   <Link
+                    aria-label="All Playlists"
                     to={getPersistentLink('playlists', '/app/playlists')}
                     activeOptions={{ exact: true }}
                     activeProps={{ className: 'bg-accent text-primary' }}
                     className={getLinkClassName('/app/playlists')}
                   >
-                    <SquaresFourIcon />
+                    <PlaylistIcon />
                     <span>All Playlists</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              {pins.map((pin: LibraryPlaylistPinRow) => (
+              {(isShortRail ? [] : pins).map((pin: LibraryPlaylistPinRow) => (
                 <SidebarMenuItem key={pin.id}>
                   <SidebarMenuButton
                     asChild

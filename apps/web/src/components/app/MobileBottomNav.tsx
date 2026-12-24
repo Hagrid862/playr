@@ -1,9 +1,9 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import {
   HouseIcon,
-  GridFourIcon,
+  PlusCircleIcon,
   BooksIcon,
-  SquaresFourIcon,
+  PlaylistIcon,
   MagnifyingGlassIcon,
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
@@ -70,7 +70,7 @@ export function MobileBottomNav() {
     {
       to: getPersistentLink('new', '/app/new'),
       root: '/app/new',
-      icon: <GridFourIcon className="size-5" />,
+      icon: <PlusCircleIcon className="size-5" />,
       label: 'New',
     },
     {
@@ -82,7 +82,7 @@ export function MobileBottomNav() {
     {
       to: getPersistentLink('playlists', '/app/playlists'),
       root: '/app/playlists',
-      icon: <SquaresFourIcon className="size-5" />,
+      icon: <PlaylistIcon className="size-5" />,
       label: 'Playlists',
     },
     {
@@ -104,7 +104,7 @@ export function MobileBottomNav() {
     <nav
       data-testid="mobile-bottom-nav"
       aria-label="Main"
-      className="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-sm border-t border-foreground/10 md:hidden"
+      className="fixed bottom-0 left-0 right-0 z-40 bg-surface pb-[env(safe-area-inset-bottom,0px)] border-t border-foreground/10 md:hidden"
     >
       <div className="flex items-center justify-around h-14 px-2">
         {navItems.map((item) => (
@@ -115,7 +115,7 @@ export function MobileBottomNav() {
             data-testid={`nav-item-${item.label.toLowerCase()}`}
             aria-current={isActive(item.root) ? 'page' : undefined}
             className={cn(
-              'flex flex-col items-center justify-center gap-1 p-2 rounded-lg transition-colors',
+              'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-2 rounded-lg transition-colors',
               isActive(item.root) ? 'text-primary' : 'text-foreground/70 hover:text-foreground',
             )}
           >

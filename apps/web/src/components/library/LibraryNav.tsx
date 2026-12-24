@@ -49,7 +49,7 @@ const navItems: NavItem[] = [
   },
 ];
 
-export function LibraryNav() {
+export function LibraryNav({ className }: { className?: string }) {
   const location = useLocation();
 
   const isActive = (matchPath: string) => {
@@ -57,30 +57,32 @@ export function LibraryNav() {
   };
 
   return (
-    <div className="flex items-center gap-1 overflow-x-auto no-scrollbar px-4 py-2">
+    <nav
+      aria-label="Library sections"
+      data-testid="library-nav"
+      className={cn('flex shrink-0 items-center gap-1 px-4 py-2', className)}
+    >
       {navItems.map((item) => (
         <Button
           key={item.to}
           variant={isActive(item.matchPath) ? 'secondary' : 'ghost'}
           size="sm"
           className={cn(
-            'shrink-0 rounded-lg transition-colors',
+            // Five labelled tabs fit a 320px phone only with the icon above the label.
+            'h-auto min-h-11 min-w-0 flex-1 flex-col rounded-lg px-0.5 py-1 text-xs transition-colors',
+            'sm:flex-none sm:flex-row sm:px-2.5 sm:text-[0.8rem] sm:pointer-fine:h-7 sm:pointer-fine:min-h-0',
             isActive(item.matchPath)
               ? 'text-foreground'
               : 'text-muted-foreground hover:text-foreground',
           )}
           asChild
         >
-          <Link
-            to={item.to}
-            aria-label={item.label}
-            aria-current={isActive(item.matchPath) ? 'page' : undefined}
-          >
+          <Link to={item.to} aria-current={isActive(item.matchPath) ? 'page' : undefined}>
             {item.icon}
-            <span className="hidden sm:inline">{item.label}</span>
+            <span>{item.label}</span>
           </Link>
         </Button>
       ))}
-    </div>
+    </nav>
   );
 }
