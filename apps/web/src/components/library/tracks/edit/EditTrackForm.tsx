@@ -34,6 +34,11 @@ const validateWithZod = (value: UpdateLibraryTrackRequest) => {
   return errors;
 };
 
+// A cleared field stays empty, and is refused, instead of turning into 0.
+const parseNumber = (text: string) => (text.trim() === '' ? Number.NaN : Number(text));
+const numberText = (value: number | undefined) =>
+  value === undefined || Number.isNaN(value) ? '' : String(value);
+
 export function EditTrackForm({
   track,
   albumId,
@@ -52,7 +57,8 @@ export function EditTrackForm({
       artistIds: track.artists?.map((a) => a.id) ?? [],
     } as UpdateLibraryTrackRequest,
     validators: {
-      onBlur: ({ value }) => validateWithZod(value),
+      // On change, so that an error goes away as soon as it is put right.
+      onChange: ({ value }) => validateWithZod(value),
     },
     onSubmit: async ({ value }) => {
       try {
@@ -106,14 +112,14 @@ export function EditTrackForm({
                   label="Disc No."
                   placeholder="1"
                   type="number"
-                  value={String(field.state.value ?? '')}
+                  value={numberText(field.state.value)}
                   error={
                     field.state.meta.isTouched
                       ? (field.state.meta.errors[0] as string | undefined) ||
                         (form.state.errors[0] as Record<string, string> | undefined)?.[field.name]
                       : serverErrors?.diskNumber
                   }
-                  onChange={(e) => field.handleChange(Number(e))}
+                  onChange={(e) => field.handleChange(parseNumber(e))}
                   onBlur={field.handleBlur}
                 />
               </div>
@@ -127,14 +133,14 @@ export function EditTrackForm({
                   label="Track No."
                   placeholder="1"
                   type="number"
-                  value={String(field.state.value ?? '')}
+                  value={numberText(field.state.value)}
                   error={
                     field.state.meta.isTouched
                       ? (field.state.meta.errors[0] as string | undefined) ||
                         (form.state.errors[0] as Record<string, string> | undefined)?.[field.name]
                       : serverErrors?.trackNumber
                   }
-                  onChange={(e) => field.handleChange(Number(e))}
+                  onChange={(e) => field.handleChange(parseNumber(e))}
                   onBlur={field.handleBlur}
                 />
               </div>
