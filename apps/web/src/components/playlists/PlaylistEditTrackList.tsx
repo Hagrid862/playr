@@ -7,7 +7,6 @@ import {
   DragEndEvent,
   KeyboardSensor,
   PointerSensor,
-  pointerWithin,
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
@@ -21,6 +20,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { Button } from '@/components/ui/button';
 import { DotsSixVerticalIcon, XCircleIcon } from '@phosphor-icons/react';
 import type { LibraryPlaylistTrackRow } from './playlist-edit-draft.context';
+import { sortableCollision } from '@/lib/sortable-collision';
 
 function SortablePlaylistTrackRow({
   row,
@@ -131,7 +131,11 @@ export function PlaylistEditTrackList() {
           </div>
           <div className="w-9 pointer-coarse:w-11 shrink-0" />
         </div>
-        <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragEnd={handleDragEnd}>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={sortableCollision}
+          onDragEnd={handleDragEnd}
+        >
           <SortableContext items={draftTrackIds} strategy={verticalListSortingStrategy}>
             <div className="flex flex-col gap-1">
               {orderedTrackRows.map((row, i) => (
