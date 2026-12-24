@@ -41,6 +41,7 @@ vi.mock('@/hooks/api/library-playlists/useLibraryPlaylists', () => ({
 const navigateMock = vi.fn();
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigateMock,
+  useBlocker: vi.fn(),
 }));
 
 // Mock Toast
@@ -574,6 +575,7 @@ describe('PlaylistEditDraftProvider Context Suite', () => {
         expect(navigateMock).toHaveBeenCalledWith({
           to: '/app/playlists/$playlistId',
           params: { playlistId: 'playlist-123' },
+          ignoreBlocker: true,
         });
       });
     });
@@ -653,6 +655,7 @@ describe('PlaylistEditDraftProvider Context Suite', () => {
       expect(navigateMock).toHaveBeenCalledWith({
         to: '/app/playlists/$playlistId',
         params: { playlistId: 'playlist-123' },
+        ignoreBlocker: true,
       });
     });
 
@@ -672,6 +675,7 @@ describe('PlaylistEditDraftProvider Context Suite', () => {
       expect(navigateMock).toHaveBeenCalledWith({
         to: '/app/playlists/$playlistId',
         params: { playlistId: 'playlist-123' },
+        ignoreBlocker: true,
       });
     });
 
@@ -773,6 +777,7 @@ describe('PlaylistEditDraftProvider Context Suite', () => {
           expect(navigateMock).toHaveBeenCalledWith({
             to: '/app/playlists/$playlistId',
             params: { playlistId: 'playlist-123' },
+            ignoreBlocker: true,
           });
         });
       });

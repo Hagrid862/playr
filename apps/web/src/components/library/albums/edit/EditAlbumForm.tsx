@@ -13,6 +13,7 @@ import { useEditAlbumTracks } from './useEditAlbumTracks';
 import { useEditAlbumForm } from './useEditAlbumForm';
 import { useCreateLibraryArtist } from '@/hooks/api/library-artists/useCreateLibraryArtist';
 import { useLibraryArtists } from '@/hooks/api/library-artists/useLibraryArtists';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useCreateLibraryGenre } from '@/hooks/api/library-genres/useCreateLibraryGenre';
 import { useLibraryGenres } from '@/hooks/api/library-genres/useLibraryGenres';
 import { useLibraryStore } from '@/stores/library.store';
@@ -160,6 +161,7 @@ export function EditAlbumForm({
 
   const {
     form,
+    hasCoverChange,
     coverInputRef,
     currentCoverUrl,
     handleFiles,
@@ -174,6 +176,13 @@ export function EditAlbumForm({
     onSubmit: onSubmitWithResolvedPending,
     prepareTracksSubmit: tracksState.prepareTracksSubmit,
   });
+
+  // While saving, leaving is the upload's question, not this one.
+  useUnsavedChangesGuard(
+    () =>
+      !isLoading &&
+      (tracksState.hasTrackDraftChanges || hasCoverChange || !form.state.isDefaultValue),
+  );
 
   const readGenreIdsSnapshot = () => form.getFieldValue('genreIds');
   const genreIds = useSyncExternalStore(

@@ -110,8 +110,12 @@ export function useEditAlbumForm({ album, onSubmit, prepareTracksSubmit }: UseEd
 
   const currentCoverUrl = coverPreview || (!isCoverRemoved ? album.cover?.url : undefined);
 
+  const hasCoverChange =
+    Boolean(selectedCover) || (isCoverRemoved && Boolean(album.coverId || album.cover));
+
   return {
     form,
+    hasCoverChange,
     coverInputRef,
     currentCoverUrl,
     handleFiles,

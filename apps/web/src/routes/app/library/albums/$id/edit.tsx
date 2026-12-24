@@ -141,7 +141,9 @@ function EditAlbumComponent() {
         if (alreadyPresent.length > 0) {
           toast.info(`Already in this album, so not added again: ${alreadyPresent.join(', ')}`);
         }
-        redirectIfStillHere(() => navigate({ to: '/app/library/albums/$id', params: { id } }));
+        redirectIfStillHere(() =>
+          navigate({ to: '/app/library/albums/$id', params: { id }, ignoreBlocker: true }),
+        );
       } catch (error) {
         console.error('Failed to update album:', error);
         failImport();
