@@ -47,7 +47,7 @@ export function PlaylistLibraryCard({ playlist }: { playlist: LibraryPlaylistLis
   const handlePin = async () => {
     try {
       await pinPlaylist({ playlistId: playlist.id });
-      toast.success('Pinned to sidebar');
+      toast.success('Playlist pinned');
     } catch {
       toast.error('Could not pin playlist');
     }
@@ -57,7 +57,7 @@ export function PlaylistLibraryCard({ playlist }: { playlist: LibraryPlaylistLis
     if (!playlist.pinId) return;
     try {
       await unpinPlaylist(playlist.pinId);
-      toast.success('Unpinned from sidebar');
+      toast.success('Playlist unpinned');
     } catch {
       toast.error('Could not unpin playlist');
     }
@@ -118,7 +118,7 @@ export function PlaylistLibraryCard({ playlist }: { playlist: LibraryPlaylistLis
                 void handlePin();
               }}
             >
-              <PushPinIcon size={18} /> Pin to sidebar
+              <PushPinIcon size={18} /> Pin playlist
             </ContextMenuItem>
           ) : (
             <ContextMenuItem
@@ -129,7 +129,7 @@ export function PlaylistLibraryCard({ playlist }: { playlist: LibraryPlaylistLis
                 void handleUnpin();
               }}
             >
-              <PushPinSlashIcon size={18} /> Unpin from sidebar
+              <PushPinSlashIcon size={18} /> Unpin playlist
             </ContextMenuItem>
           )}
           {!isFavorites ? (
@@ -174,9 +174,12 @@ export function PlaylistLibraryCard({ playlist }: { playlist: LibraryPlaylistLis
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+              <AlertDialogCancel className="pointer-coarse:h-11" disabled={isDeleting}>
+                Cancel
+              </AlertDialogCancel>
               <AlertDialogAction
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                variant="destructive"
+                className="pointer-coarse:h-11"
                 disabled={isDeleting}
                 onClick={(e) => {
                   e.preventDefault();

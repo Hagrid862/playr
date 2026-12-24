@@ -43,7 +43,7 @@ export function SortControl<T extends string>({
         <SelectTrigger
           aria-label="Sort by"
           className={cn(
-            'w-32 h-9 rounded-lg border-foreground/10 bg-surface text-xs',
+            'w-32 h-9 rounded-lg border-foreground/10 bg-surface text-xs pointer-coarse:data-[size=default]:h-11',
             triggerClassName,
           )}
         >
@@ -62,7 +62,7 @@ export function SortControl<T extends string>({
         aria-label={direction === 'desc' ? 'Sort ascending' : 'Sort descending'}
         variant="outline"
         size="icon"
-        className="h-9 w-9 shrink-0 rounded-lg border-foreground/10"
+        className="h-9 w-9 shrink-0 rounded-lg border-foreground/10 pointer-coarse:size-11"
         disabled={directionDisabled}
         onClick={() => onDirectionChange(direction === 'desc' ? 'asc' : 'desc')}
       >

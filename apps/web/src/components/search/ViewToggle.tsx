@@ -21,7 +21,7 @@ export function ViewToggle({
   return (
     <div
       className={cn(
-        'flex h-9 items-center gap-1 rounded-xl border border-foreground/10 bg-surface p-1',
+        'flex h-9 items-center gap-1 rounded-xl border border-foreground/10 bg-surface p-1 pointer-coarse:h-auto pointer-coarse:gap-0 pointer-coarse:p-0',
         className,
       )}
     >
@@ -33,7 +33,7 @@ export function ViewToggle({
           aria-pressed={value === option}
           variant={value === option ? 'secondary' : 'ghost'}
           size="icon"
-          className="h-7 w-7 rounded-lg"
+          className="h-7 w-7 rounded-lg pointer-coarse:size-11"
           onClick={() => onChange(option)}
         >
           <OptionIcon weight={value === option ? 'fill' : 'regular'} size={16} />

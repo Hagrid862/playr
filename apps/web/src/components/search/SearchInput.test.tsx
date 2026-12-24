@@ -504,4 +504,19 @@ describe('SearchInput', () => {
     const input = await screen.findByTestId('search-input-field');
     expect(input).toHaveAttribute('placeholder', 'Search on Playr...');
   });
+
+  it('says why Enter does nothing for a query under 3 characters', async () => {
+    customRenderWithRouter(<SearchInput />);
+    const input = await screen.findByTestId('search-input-field');
+
+    fireEvent.change(input, { target: { value: 'ab' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Type at least 3 characters to search.');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(mockNavigate).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: 'abc' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

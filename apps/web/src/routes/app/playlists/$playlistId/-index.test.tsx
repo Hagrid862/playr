@@ -174,3 +174,21 @@ describe('playlist page without a playlist', () => {
     expect(refetch).toHaveBeenCalledOnce();
   });
 });
+
+describe('deleting a playlist', () => {
+  it('confirms with a destructive button', async () => {
+    const user = userEvent.setup();
+    customRender(
+      <Suspense>
+        <Page />
+      </Suspense>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Playlist actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+
+    const confirm = await screen.findByRole('button', { name: 'Delete' });
+    expect(confirm).toHaveAttribute('data-variant', 'destructive');
+    expect(confirm).not.toHaveClass('bg-primary');
+  });
+});

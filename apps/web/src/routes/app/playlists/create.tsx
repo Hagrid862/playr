@@ -1,12 +1,13 @@
+import { FormActions } from '@/components/form/FormActions';
 import { PlaylistFormCover } from '@/components/playlists/PlaylistFormCover';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { TextField } from '@/components/form/TextField';
 import {
   useCreateLibraryPlaylist,
   useUploadLibraryPlaylistCover,
 } from '@/hooks/api/library-playlists/useLibraryPlaylistMutations';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { ApiError } from '@/lib/api-error';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useObjectUrl } from '@/hooks/useObjectUrl';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -19,16 +20,23 @@ function RouteComponent() {
   const navigate = useNavigate();
   const coverInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
+  const [nameError, setNameError] = useState<string | null>(null);
+  const nameFieldRef = useRef<HTMLDivElement>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const filePreviewUrl = useObjectUrl(coverFile);
   const { mutateAsync: createPlaylist, isPending: isCreating } = useCreateLibraryPlaylist();
   const { mutateAsync: uploadCover, isPending: isUploading } = useUploadLibraryPlaylistCover();
 
+  const showNameError = (message: string) => {
+    setNameError(message);
+    nameFieldRef.current?.querySelector('input')?.focus();
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) {
-      toast.error('Enter a playlist name');
+      showNameError('Enter a playlist name');
       return;
     }
     try {
@@ -41,6 +49,10 @@ function RouteComponent() {
       await navigate({ to: '/app/playlists/$playlistId', params: { playlistId: id } });
     } catch (err) {
       console.error(err);
+      if (err instanceof ApiError && err.status === 409) {
+        showNameError(err.message);
+        return;
+      }
       toast.error('Could not create playlist');
     }
   };
@@ -57,15 +69,19 @@ function RouteComponent() {
       onSubmit={(e) => void handleSubmit(e)}
       className="mx-auto flex w-full max-w-md flex-col gap-7 px-3 pb-6 pt-1 sm:px-4"
     >
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="playlist-name">Name</Label>
-        <Input
-          id="playlist-name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
+      <div ref={nameFieldRef}>
+        <TextField
+          label="Name"
           placeholder="My playlist"
+          value={name}
+          error={nameError ?? undefined}
+          onChange={(value) => {
+            setName(value);
+            setNameError(null);
+          }}
+          onBlur={() => {}}
           autoFocus
-          className="h-11 text-base"
+          className="pointer-coarse:[&_input]:h-11"
         />
       </div>
 
@@ -81,11 +97,14 @@ function RouteComponent() {
         onDiscardNewFile={clearCoverSelection}
       />
 
-      <div className="flex flex-col gap-3 border-t border-border/50 pt-5 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
-        <Button type="submit" disabled={busy} className="w-full sm:w-auto sm:min-w-[9rem]">
+      <FormActions>
+        <Button asChild variant="secondary" type="button">
+          <Link to="/app/playlists">Cancel</Link>
+        </Button>
+        <Button type="submit" disabled={busy}>
           {busy ? 'Creating…' : 'Create playlist'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }

@@ -247,7 +247,9 @@ describe('AddAlbumToPlaylistDropdownSubmenu', () => {
     const createBtn = screen.getByRole('button', { name: /Create & add/i });
     fireEvent.click(createBtn);
 
-    expect(toast.error).toHaveBeenCalledWith('Enter a name');
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a playlist name');
+    expect(screen.getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
+    expect(toast.error).not.toHaveBeenCalled();
 
     const cancelBtn = screen.getByRole('button', { name: /Cancel/i });
     fireEvent.click(cancelBtn);

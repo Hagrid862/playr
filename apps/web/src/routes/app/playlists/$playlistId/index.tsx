@@ -141,14 +141,14 @@ function RouteComponent() {
     if (isPinned && currentPin) {
       try {
         await unpinPlaylist(currentPin.id);
-        toast.success('Unpinned from sidebar');
+        toast.success('Playlist unpinned');
       } catch {
         toast.error('Could not unpin playlist');
       }
     } else {
       try {
         await pinPlaylist({ playlistId });
-        toast.success('Pinned to sidebar');
+        toast.success('Playlist pinned');
       } catch {
         toast.error('Could not pin playlist');
       }
@@ -239,7 +239,8 @@ function RouteComponent() {
           }
         >
           <DetailIconButton
-            aria-label={isPinned ? 'Unpin from sidebar' : 'Pin to sidebar'}
+            aria-label={isPinned ? 'Unpin playlist' : 'Pin playlist'}
+            className="pointer-coarse:size-11"
             disabled={isPinning || isUnpinning}
             onClick={() => void handlePin()}
           >
@@ -327,8 +328,11 @@ function RouteComponent() {
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel disabled={isSorting}>Cancel</AlertDialogCancel>
+                <AlertDialogCancel className="pointer-coarse:h-11" disabled={isSorting}>
+                  Cancel
+                </AlertDialogCancel>
                 <AlertDialogAction
+                  className="pointer-coarse:h-11"
                   disabled={isSorting}
                   onClick={(e) => {
                     e.preventDefault();
@@ -351,9 +355,12 @@ function RouteComponent() {
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+                <AlertDialogCancel className="pointer-coarse:h-11" disabled={isDeleting}>
+                  Cancel
+                </AlertDialogCancel>
                 <AlertDialogAction
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  variant="destructive"
+                  className="pointer-coarse:h-11"
                   disabled={isDeleting}
                   onClick={(e) => {
                     e.preventDefault();

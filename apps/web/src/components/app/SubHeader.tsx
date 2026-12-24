@@ -60,7 +60,8 @@ export function SubHeader({
           )}
           {search && (
             <div
-              className="min-w-8 pointer-coarse:min-w-11 [&_[data-testid=compact-search]>div:first-child]:max-w-full"
+              // The per-page search is off on phones and touch screens, so it takes no room there.
+              className="min-w-8 max-md:hidden pointer-coarse:hidden [&_[data-testid=compact-search]>div:first-child]:max-w-full"
               data-testid="sub-header-search"
             >
               {search}

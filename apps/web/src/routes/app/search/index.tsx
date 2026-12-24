@@ -7,7 +7,12 @@ import {
 } from '@repo/contracts';
 import { useSearch } from '@/hooks/api/search/useSearch';
 import { useLibrarySearch } from '@/hooks/api/search/useLibrarySearch';
-import { MagnifyingGlassIcon, FunnelIcon, XIcon } from '@phosphor-icons/react';
+import {
+  ClockCounterClockwiseIcon,
+  MagnifyingGlassIcon,
+  FunnelIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -124,7 +129,7 @@ function SearchPage() {
                     variant="ghost"
                     size="sm"
                     onClick={clearHistory}
-                    className="text-xs text-muted-foreground"
+                    className="text-xs text-muted-foreground pointer-coarse:h-11"
                   >
                     Clear All
                   </Button>
@@ -134,9 +139,9 @@ function SearchPage() {
                     <button
                       key={item}
                       onClick={() => navigate({ search: { query: item, page: 1 } })}
-                      className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-surface/40 transition-colors text-left w-full text-sm"
+                      className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-surface/40 transition-colors text-left w-full text-sm pointer-coarse:min-h-11"
                     >
-                      <MagnifyingGlassIcon className="text-muted-foreground w-4 h-4" />
+                      <ClockCounterClockwiseIcon className="text-muted-foreground w-4 h-4" />
                       <span className="text-foreground">{item}</span>
                     </button>
                   ))}
@@ -145,7 +150,7 @@ function SearchPage() {
             </div>
           ) : (
             <div className="flex-1 flex items-center justify-center text-muted-foreground">
-              <MagnifyingGlassIcon className="w-6 h-6 mr-2" />
+              <MagnifyingGlassIcon className="w-6 h-6 mr-2 max-md:hidden" />
               Start searching...
             </div>
           )}
@@ -202,6 +207,8 @@ function SearchPage() {
         }) as SearchQuery,
     });
   };
+  // An empty result list offers "Clear search" itself.
+  const hasNoResults = !isLoading && !error && (data?.results.length ?? 0) === 0;
   const clearSearch = () => {
     navigate({ search: {} as SearchQuery });
   };
@@ -211,10 +218,14 @@ function SearchPage() {
       <SubHeader
         title="Search"
         actions={
-          <div className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
+          <div className="flex flex-wrap items-center justify-end gap-2 md:pb-2">
             <Dialog>
               <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs gap-1.5 pointer-coarse:h-11"
+                >
                   <FunnelIcon size={14} />
                   Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
                 </Button>
@@ -241,7 +252,13 @@ function SearchPage() {
                     </div>
 
                     {activeFilterCount > 0 ? (
-                      <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="pointer-coarse:h-11"
+                        onClick={clearFilters}
+                      >
                         Clear filters
                       </Button>
                     ) : null}
@@ -278,20 +295,22 @@ function SearchPage() {
       />
       {searchField}
       <div className="flex-1 p-4 flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex min-h-7 items-center justify-between gap-3 pointer-coarse:min-h-11">
           <p className="min-w-0 truncate text-sm text-muted-foreground">
             Results for <span className="font-medium text-foreground">“{search.query}”</span>
           </p>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="shrink-0 gap-1.5 text-xs text-muted-foreground"
-            onClick={clearSearch}
-          >
-            <XIcon size={14} />
-            Clear search
-          </Button>
+          {hasNoResults ? null : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="shrink-0 gap-1.5 text-xs text-muted-foreground pointer-coarse:h-11"
+              onClick={clearSearch}
+            >
+              <XIcon size={14} />
+              Clear search
+            </Button>
+          )}
         </div>
         <div className="flex-1">
           {isLoading ? (

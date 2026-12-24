@@ -15,6 +15,7 @@ export function SearchPagination({ page, totalPages, onPageChange }: SearchPagin
       <Button
         variant="outline"
         size="sm"
+        className="pointer-coarse:h-11"
         disabled={page <= 1}
         onClick={() => onPageChange(Math.min(page - 1, totalPages))}
       >
@@ -26,6 +27,7 @@ export function SearchPagination({ page, totalPages, onPageChange }: SearchPagin
       <Button
         variant="outline"
         size="sm"
+        className="pointer-coarse:h-11"
         disabled={page >= totalPages}
         onClick={() => onPageChange(page + 1)}
       >

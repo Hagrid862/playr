@@ -25,7 +25,7 @@ export function SearchCategoryFilters({
           key={cat}
           variant={selectedCategories.includes(cat) ? 'secondary' : 'outline'}
           onClick={() => !lockedCategory && onToggle(cat)}
-          className="capitalize"
+          className="capitalize pointer-coarse:h-11"
           disabled={!!lockedCategory}
           data-testid={`category-filter-${cat}`}
         >

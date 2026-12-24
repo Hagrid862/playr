@@ -43,7 +43,8 @@ function AppLayout() {
         />
         <div className="flex-1 relative">
           <MobileSearchOverlay isOpen={mobileSearchExpanded} onClose={handleMobileSearchClose} />
-          <div className="overflow-y-auto h-full">
+          {/* Not a scroll container: the page scrolls in the sidebar layout, and `sticky` needs that. */}
+          <div className="overflow-x-clip h-full">
             {/* Reserve space for player bar and bottom nav, plus extra "scroll further" room
                 Mobile: Player (4rem) + Nav (3.5rem) + extra = 12rem (pb-48)
                 Desktop: Player (4.5rem) + extra = 10rem (pb-40) */}

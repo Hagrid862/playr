@@ -57,7 +57,7 @@ export function MobileSearchOverlay({ isOpen, onClose }: MobileSearchOverlayProp
               size="icon-sm"
               onClick={onClose}
               aria-label="Close search"
-              className="shrink-0 mt-1"
+              className="shrink-0 mt-1 pointer-coarse:mt-0 pointer-coarse:size-11"
             >
               <ArrowLeftIcon className="h-4 w-4" />
             </Button>

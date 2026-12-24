@@ -180,26 +180,26 @@ describe('PlaylistLibraryCard', () => {
     expect(screen.getByText('Chill Vibes')).toBeInTheDocument();
   });
 
-  it('handles Pin to sidebar mutation correctly', async () => {
+  it('handles Pin playlist mutation correctly', async () => {
     pinPlaylistMock.mockResolvedValueOnce(undefined);
     const playlist = defaultPlaylist();
     customRender(<PlaylistLibraryCard playlist={playlist} />);
 
-    const pinBtn = screen.getByRole('button', { name: /Pin to sidebar/i });
+    const pinBtn = screen.getByRole('button', { name: /Pin playlist/i });
     fireEvent.click(pinBtn);
 
     await waitFor(() => {
       expect(pinPlaylistMock).toHaveBeenCalledWith({ playlistId: 'playlist-1' });
-      expect(toast.success).toHaveBeenCalledWith('Pinned to sidebar');
+      expect(toast.success).toHaveBeenCalledWith('Playlist pinned');
     });
   });
 
-  it('handles Pin to sidebar mutation failure correctly', async () => {
+  it('handles Pin playlist mutation failure correctly', async () => {
     pinPlaylistMock.mockRejectedValueOnce(new Error('Mutation error'));
     const playlist = defaultPlaylist();
     customRender(<PlaylistLibraryCard playlist={playlist} />);
 
-    const pinBtn = screen.getByRole('button', { name: /Pin to sidebar/i });
+    const pinBtn = screen.getByRole('button', { name: /Pin playlist/i });
     fireEvent.click(pinBtn);
 
     await waitFor(() => {
@@ -208,19 +208,19 @@ describe('PlaylistLibraryCard', () => {
     });
   });
 
-  it('handles Unpin from sidebar mutation correctly', async () => {
+  it('handles Unpin playlist mutation correctly', async () => {
     unpinPlaylistMock.mockResolvedValueOnce(undefined);
     const playlist = defaultPlaylist();
     playlist.pinned = true;
     playlist.pinId = 'pin-abc';
     customRender(<PlaylistLibraryCard playlist={playlist} />);
 
-    const unpinBtn = screen.getByRole('button', { name: /Unpin from sidebar/i });
+    const unpinBtn = screen.getByRole('button', { name: /Unpin playlist/i });
     fireEvent.click(unpinBtn);
 
     await waitFor(() => {
       expect(unpinPlaylistMock).toHaveBeenCalledWith('pin-abc');
-      expect(toast.success).toHaveBeenCalledWith('Unpinned from sidebar');
+      expect(toast.success).toHaveBeenCalledWith('Playlist unpinned');
     });
   });
 
@@ -230,20 +230,20 @@ describe('PlaylistLibraryCard', () => {
     playlist.pinId = null; // Unpinnable
     customRender(<PlaylistLibraryCard playlist={playlist} />);
 
-    const unpinBtn = screen.getByRole('button', { name: /Unpin from sidebar/i });
+    const unpinBtn = screen.getByRole('button', { name: /Unpin playlist/i });
     fireEvent.click(unpinBtn);
 
     expect(unpinPlaylistMock).not.toHaveBeenCalled();
   });
 
-  it('handles Unpin from sidebar mutation failure correctly', async () => {
+  it('handles Unpin playlist mutation failure correctly', async () => {
     unpinPlaylistMock.mockRejectedValueOnce(new Error('Mutation error'));
     const playlist = defaultPlaylist();
     playlist.pinned = true;
     playlist.pinId = 'pin-abc';
     customRender(<PlaylistLibraryCard playlist={playlist} />);
 
-    const unpinBtn = screen.getByRole('button', { name: /Unpin from sidebar/i });
+    const unpinBtn = screen.getByRole('button', { name: /Unpin playlist/i });
     fireEvent.click(unpinBtn);
 
     await waitFor(() => {

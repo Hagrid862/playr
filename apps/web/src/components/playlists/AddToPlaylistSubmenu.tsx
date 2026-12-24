@@ -13,7 +13,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
+import { NewPlaylistNameInput } from '@/components/playlists/NewPlaylistNameInput';
+import { ApiError } from '@/lib/api-error';
 import { FavoritesPlaylistCover } from '@/components/playlists/FavoritesPlaylistCover';
 import {
   useAddPlaylistTrack,
@@ -33,9 +34,11 @@ export function AddToPlaylistSubmenu({ trackId }: { trackId: string }) {
   const { mutateAsync: createPlaylist, isPending: isCreating } = useCreateLibraryPlaylist();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [newName, setNewName] = useState('');
+  const [nameError, setNameError] = useState<string | null>(null);
 
   const closeDialog = () => {
     setDialogOpen(false);
+    setNameError(null);
     closeParentMenu();
   };
 
@@ -52,7 +55,7 @@ export function AddToPlaylistSubmenu({ trackId }: { trackId: string }) {
   const handleCreate = async () => {
     const name = newName.trim();
     if (!name) {
-      toast.error('Enter a name');
+      setNameError('Enter a playlist name');
       return;
     }
     try {
@@ -64,6 +67,10 @@ export function AddToPlaylistSubmenu({ trackId }: { trackId: string }) {
       toast.success('Playlist created and track added');
     } catch (e) {
       console.error(e);
+      if (e instanceof ApiError && e.status === 409) {
+        setNameError(e.message);
+        return;
+      }
       toast.error('Could not create playlist');
     }
   };
@@ -118,17 +125,23 @@ export function AddToPlaylistSubmenu({ trackId }: { trackId: string }) {
           <DialogHeader>
             <DialogTitle>New playlist</DialogTitle>
           </DialogHeader>
-          <Input
+          <NewPlaylistNameInput
             value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            placeholder="Playlist name"
-            autoFocus
+            error={nameError}
+            onChange={(value) => {
+              setNewName(value);
+              setNameError(null);
+            }}
           />
           <DialogFooter>
-            <Button variant="outline" onClick={closeDialog}>
+            <Button variant="outline" className="pointer-coarse:h-11" onClick={closeDialog}>
               Cancel
             </Button>
-            <Button disabled={isCreating || isAdding} onClick={() => void handleCreate()}>
+            <Button
+              className="pointer-coarse:h-11"
+              disabled={isCreating || isAdding}
+              onClick={() => void handleCreate()}
+            >
               Create & add
             </Button>
           </DialogFooter>

@@ -377,7 +377,7 @@ describe('Home', () => {
     ]);
     customRender(<Home />);
 
-    expect(screen.getByRole('heading', { name: 'Pinned Playlists' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Favorites & Pinned' })).toBeInTheDocument();
     expect(screen.getByText('Favorite songs')).toBeInTheDocument();
     expect(screen.getByText('Road trip')).toBeInTheDocument();
     expect(screen.queryByText('Unpinned mix')).not.toBeInTheDocument();

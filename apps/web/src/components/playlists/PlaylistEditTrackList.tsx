@@ -58,7 +58,7 @@ function SortablePlaylistTrackRow({
         type="button"
         {...attributes}
         {...listeners}
-        className="flex w-8 sm:w-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground/85 hover:text-foreground/80 active:cursor-grabbing"
+        className="flex w-8 sm:w-10 pointer-coarse:w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground/85 hover:text-foreground/80 active:cursor-grabbing"
         aria-label="Reorder track"
       >
         <DotsSixVerticalIcon size={22} weight="bold" />
@@ -82,7 +82,7 @@ function SortablePlaylistTrackRow({
         type="button"
         variant="ghost"
         size="icon"
-        className="size-9 shrink-0 self-center text-muted-foreground/85 hover:text-destructive"
+        className="size-9 shrink-0 self-center text-muted-foreground/85 hover:text-destructive pointer-coarse:size-11"
         aria-label={`Remove ${track.title} from playlist`}
         onClick={() => onRemove(track.id)}
       >
@@ -123,13 +123,13 @@ export function PlaylistEditTrackList() {
       <div className="sm:px-6 md:px-8">
         {/* The same columns as the rows: handle, number, title, time, remove */}
         <div className="flex items-center gap-1 py-2 text-xs font-medium text-muted-foreground border-b border-foreground/5 mb-2">
-          <div className="w-8 sm:w-10 shrink-0" />
+          <div className="w-8 sm:w-10 pointer-coarse:w-11 shrink-0" />
           <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 px-2 sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:px-4">
             <div className="text-center max-sm:hidden">#</div>
             <div>Title</div>
             <div className="max-sm:hidden">Time</div>
           </div>
-          <div className="w-9 shrink-0" />
+          <div className="w-9 pointer-coarse:w-11 shrink-0" />
         </div>
         <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragEnd={handleDragEnd}>
           <SortableContext items={draftTrackIds} strategy={verticalListSortingStrategy}>
