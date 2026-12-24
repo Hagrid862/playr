@@ -5,7 +5,7 @@ import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { useIsMounted } from '@/hooks/use-is-mounted';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { LARGE_SCREEN_QUERY, PHONE_QUERY } from '@/lib/breakpoints';
+import { LARGE_SCREEN_QUERY, PHONE_QUERY, QUEUE_COLUMN_QUERY } from '@/lib/breakpoints';
 import { cn } from '@/lib/utils';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import { Lyrics } from '../app/Lyrics';
@@ -25,7 +25,7 @@ function QueueLyricsView() {
 
 export function SidebarLayout({ children }: { children: React.ReactNode }) {
   const { isQueueOpen, setQueueOpen, isPlayerExpanded } = usePlayerStore();
-  const isDesktop = useMediaQuery('(min-width: 1500px)');
+  const isDesktop = useMediaQuery(QUEUE_COLUMN_QUERY);
   const isMobile = useMediaQuery(PHONE_QUERY);
   const isLarge = useMediaQuery(LARGE_SCREEN_QUERY);
   const isShortLandscape = useMediaQuery('(max-height: 500px) and (orientation: landscape)');

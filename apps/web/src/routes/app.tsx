@@ -18,7 +18,6 @@ function AppLayout() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   useLibrary(isAuthenticated);
   const [mobileSearchExpanded, setMobileSearchExpanded] = useState(false);
-  useClosePlayerOnNavigation();
   // The search page has its own field on phones, instead of the header button.
   const isSearchPage = useLocation({
     select: (location) => location.pathname.replace(/\/$/, '') === '/app/search',
@@ -31,6 +30,8 @@ function AppLayout() {
   const handleMobileSearchClose = useCallback(() => {
     setMobileSearchExpanded(false);
   }, []);
+
+  useClosePlayerOnNavigation({ isOpen: mobileSearchExpanded, close: handleMobileSearchClose });
 
   return (
     <SidebarLayout>
