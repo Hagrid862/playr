@@ -8,6 +8,7 @@ import { PropsWithChildren } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPlayerStateMock } from '../test-utils/player-test-utils';
 import { PlayerFullPage } from './PlayerFullPage';
+import { useCanSetVolume } from './use-can-set-volume';
 
 const playbackTrackFixture = (
   id: string,
@@ -38,6 +39,17 @@ vi.mock('@/lib/playback/sync/playback-sync', () => ({
   emitCurrentTimeSync: vi.fn(),
   firePlaybackCommand: vi.fn((cb: () => void) => cb()),
   isPlaybackSyncConnected: vi.fn(),
+}));
+
+// The artist and album links have their own test
+vi.mock('./PlayerTrackLinks', () => ({
+  PlayerTrackLinks: ({ track }: { track: PlaybackTrack | null }) => (
+    <p>{track?.artists.join(', ') || 'Unknown artist'}</p>
+  ),
+}));
+
+vi.mock('./use-can-set-volume', () => ({
+  useCanSetVolume: vi.fn(() => true),
 }));
 
 vi.mock('sonner', () => ({
@@ -334,6 +346,16 @@ describe('PlayerFullPage', () => {
     });
   });
 
+  describe('without a track', () => {
+    it('disables play and skipping', () => {
+      customRender(<PlayerFullPage />);
+
+      expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Previous Track' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Next Track' })).toBeDisabled();
+    });
+  });
+
   describe('close button', () => {
     it('calls setPlayerExpanded(false) when close button clicked', () => {
       customRender(<PlayerFullPage />);
@@ -558,6 +580,13 @@ describe('PlayerFullPage', () => {
   });
 
   describe('volume control', () => {
+    it('has no volume slider where the volume cannot be set', () => {
+      vi.mocked(useCanSetVolume).mockReturnValueOnce(false);
+      customRender(<PlayerFullPage />);
+
+      expect(screen.queryByRole('slider', { name: 'Volume' })).not.toBeInTheDocument();
+    });
+
     it('renders volume slider', () => {
       vi.mocked(usePlayerStore).mockReturnValue(
         buildState({

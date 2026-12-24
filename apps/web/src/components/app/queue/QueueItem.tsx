@@ -84,12 +84,14 @@ export function QueueItem({ track, onPlay, onRemove, isDragActive = false }: Que
         {...attributes}
         {...listeners}
         className={cn(
-          'text-foreground/20 cursor-grab active:cursor-grabbing p-1 -ml-1',
+          // `touch-none`: a finger on the handle drags the row instead of scrolling the list
+          'text-foreground/20 cursor-grab active:cursor-grabbing p-1 -ml-1 touch-none',
+          'pointer-coarse:flex pointer-coarse:size-11 pointer-coarse:shrink-0 pointer-coarse:items-center pointer-coarse:justify-center pointer-coarse:text-foreground/70',
           !hoverDisabled && 'hover:text-foreground/50',
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <DotsSixVerticalIcon size={20} />
+        <DotsSixVerticalIcon size={20} weight="bold" />
       </div>
 
       <div className="relative h-10 w-10 shrink-0 rounded-md overflow-hidden bg-muted">
@@ -141,7 +143,7 @@ export function QueueItem({ track, onPlay, onRemove, isDragActive = false }: Que
         className={cn(
           'h-8 w-8 text-foreground/20 transition-all opacity-0 focus-visible:opacity-100',
           // Touch screens cannot hover, so the button they would hit has to be visible.
-          'pointer-coarse:opacity-100 pointer-coarse:text-foreground/60',
+          'pointer-coarse:size-11 pointer-coarse:opacity-100 pointer-coarse:text-foreground/60',
           !hoverDisabled &&
             'group-hover:opacity-100 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-400/10',
         )}

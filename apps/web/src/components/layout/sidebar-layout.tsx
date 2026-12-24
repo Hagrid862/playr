@@ -28,6 +28,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
   const isDesktop = useMediaQuery('(min-width: 1500px)');
   const isMobile = useMediaQuery(PHONE_QUERY);
   const isLarge = useMediaQuery(LARGE_SCREEN_QUERY);
+  const isShortLandscape = useMediaQuery('(max-height: 500px) and (orientation: landscape)');
   const mounted = useIsMounted();
 
   // On large screens, sidebar state is uncontrolled (user can toggle).
@@ -112,7 +113,12 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
                 <SheetContent
                   side="right"
                   showCloseButton={false}
-                  className="w-full sm:w-[360px] p-0 bg-surface border-l border-foreground/10 text-foreground z-[70]"
+                  className={cn(
+                    'w-full sm:w-[360px] p-0 bg-surface border-l border-foreground/10 text-foreground z-[70]',
+                    // Full screen on phones, held either way
+                    (isMobile || isShortLandscape) &&
+                      'data-[side=right]:w-full data-[side=right]:sm:max-w-none',
+                  )}
                 >
                   <div className="w-full h-full relative overflow-hidden">
                     <QueueLyricsView />

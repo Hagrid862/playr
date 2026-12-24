@@ -149,16 +149,17 @@ describe('PlayerMobile', () => {
         <PlayerMobile formatTime={formatTime} formatTimeLeft={formatTimeLeft} compact={true} />,
       );
 
-      // Should NOT have shuffle, repeat, prev, next buttons in compact mode
+      // Should NOT have shuffle, repeat or prev buttons in compact mode
       expect(screen.queryByRole('button', { name: 'Toggle Shuffle' })).not.toBeInTheDocument();
       expect(
         screen.queryByRole('button', { name: /Toggle Repeat|Repeat Once/ }),
       ).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Previous Track' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Next Track' })).not.toBeInTheDocument();
 
-      // Should have favorite and play/pause
+      // Should have favorite, play/pause and next
       expect(screen.getByRole('button', { name: 'Favorite' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Play' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Next Track' })).toBeEnabled();
     });
 
     it('shows full transport controls when not compact', () => {
@@ -206,10 +207,15 @@ describe('PlayerMobile', () => {
       );
 
       customRender(<PlayerMobile formatTime={formatTime} formatTimeLeft={formatTimeLeft} />);
-      const btns = screen.getAllByRole('button');
-      // The play/pause button is the last one
-      fireEvent.click(btns[btns.length - 1]);
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }));
       expect(togglePlay).toHaveBeenCalled();
+    });
+
+    it('disables play and next without a track', () => {
+      customRender(<PlayerMobile formatTime={formatTime} formatTimeLeft={formatTimeLeft} />);
+
+      expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Next Track' })).toBeDisabled();
     });
 
     it('calls toggleShuffle when shuffle button clicked', () => {

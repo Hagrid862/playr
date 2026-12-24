@@ -18,6 +18,7 @@ describe('PlayerControls', () => {
 
   const buildState = (overrides: Partial<PlayerState> = {}): PlayerState =>
     createPlayerStateMock({
+      currentTrack: { id: 'track-1' } as PlayerState['currentTrack'],
       isPlaying: false,
       togglePlay,
       nextTrack,
@@ -61,6 +62,15 @@ describe('PlayerControls', () => {
   });
 
   describe('transport', () => {
+    it('is disabled while there is no track to play or skip', () => {
+      vi.mocked(usePlayerStore).mockReturnValue(buildState({ currentTrack: null }));
+      customRender(<PlayerControls />);
+
+      for (const name of ['Play', 'Previous Track', 'Next Track']) {
+        expect(screen.getByRole('button', { name })).toBeDisabled();
+      }
+    });
+
     it('triggers previousTrack', () => {
       customRender(<PlayerControls />);
       const previousButton = screen.getByRole('button', { name: /previous track/i });

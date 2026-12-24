@@ -16,7 +16,7 @@ export function QueueHeader({ onShowHistory, onToggleQueue }: QueueHeaderProps) 
         <Button
           variant="ghost"
           size="sm"
-          className="text-foreground/50 hover:text-foreground"
+          className="text-foreground/50 hover:text-foreground pointer-coarse:h-11"
           onClick={onShowHistory}
           title="Show History"
         >
@@ -27,7 +27,7 @@ export function QueueHeader({ onShowHistory, onToggleQueue }: QueueHeaderProps) 
           aria-label="Close queue"
           variant="ghost"
           size="icon"
-          className="text-foreground/50 hover:text-foreground md:hidden"
+          className="text-foreground/50 hover:text-foreground pointer-coarse:size-11 [@media(min-width:768px)_and_(pointer:fine)]:hidden"
           onClick={onToggleQueue}
         >
           <XIcon size={20} />

@@ -68,8 +68,14 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
   };
 
   return (
-    <div className="w-full h-full flex flex-col justify-center gap-1 px-3">
-      <div className="flex items-center gap-2">
+    <div
+      className={cn(
+        'w-full h-full flex flex-col justify-center gap-1 px-3',
+        // Touch: two 44px rows do not fit the bar, so the seek slider moves beside the controls
+        !compact && 'pointer-coarse:flex-row pointer-coarse:items-center pointer-coarse:gap-3',
+      )}
+    >
+      <div className="flex items-center gap-2 pointer-coarse:min-w-0 pointer-coarse:flex-1 pointer-coarse:gap-0.5">
         {/* Cover and title open the full player */}
         <button
           type="button"
@@ -109,7 +115,7 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
               aria-label="Toggle Shuffle"
               aria-pressed={isShuffled}
               className={cn(
-                'active:scale-95 shrink-0 h-7 w-7 rounded-full bg-transparent',
+                'active:scale-95 shrink-0 h-7 w-7 pointer-coarse:size-11 rounded-full bg-transparent',
                 isShuffled
                   ? 'text-emerald-700 dark:text-emerald-400'
                   : 'text-muted-foreground hover:text-foreground',
@@ -126,7 +132,7 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
               aria-label={repeatMode === 'one' ? 'Repeat Once' : 'Toggle Repeat'}
               aria-pressed={isRepeatEnabled}
               className={cn(
-                'active:scale-95 shrink-0 h-7 w-7 rounded-full bg-transparent',
+                'active:scale-95 shrink-0 h-7 w-7 pointer-coarse:size-11 rounded-full bg-transparent',
                 isRepeatEnabled
                   ? 'text-emerald-700 dark:text-emerald-400'
                   : 'text-muted-foreground hover:text-foreground',
@@ -149,7 +155,9 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
           aria-pressed={isFavorited}
           disabled={!currentTrack || playbackVersion === 0}
           className={cn(
-            'active:scale-95 shrink-0 h-8 w-8 rounded-full',
+            'active:scale-95 shrink-0 h-8 w-8 pointer-coarse:size-11 rounded-full',
+            // The narrowest phones need the room for the title; the full player has the star
+            compact && 'max-[359px]:hidden',
             isFavorited
               ? 'text-emerald-700 dark:text-emerald-400 hover:text-emerald-300'
               : 'text-muted-foreground hover:text-foreground',
@@ -167,7 +175,8 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
           <Button
             size="icon"
             aria-label="Previous Track"
-            className="active:scale-95 shrink-0 h-7 w-7 rounded-full text-foreground/60 hover:text-foreground bg-transparent"
+            disabled={!currentTrack}
+            className="active:scale-95 shrink-0 h-7 w-7 pointer-coarse:size-11 rounded-full text-foreground/60 hover:text-foreground bg-transparent"
             onClick={(e) => {
               e.stopPropagation();
               previousTrack();
@@ -182,7 +191,8 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
           size="icon"
           variant="ghost"
           aria-label={isPlaying ? 'Pause' : 'Play'}
-          className="active:scale-95 shrink-0 h-8 w-8 rounded-full text-foreground hover:bg-foreground/10"
+          disabled={!currentTrack}
+          className="active:scale-95 shrink-0 h-8 w-8 pointer-coarse:size-11 rounded-full text-foreground hover:bg-foreground/10"
           onClick={(e) => {
             e.stopPropagation();
             togglePlay();
@@ -195,19 +205,18 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
           )}
         </Button>
 
-        {!compact && (
-          <Button
-            size="icon"
-            aria-label="Next Track"
-            className="active:scale-95 shrink-0 h-7 w-7 rounded-full text-foreground/60 hover:text-foreground bg-transparent"
-            onClick={(e) => {
-              e.stopPropagation();
-              nextTrack();
-            }}
-          >
-            <SkipForwardIcon size={16} weight="fill" />
-          </Button>
-        )}
+        <Button
+          size="icon"
+          aria-label="Next Track"
+          disabled={!currentTrack}
+          className="active:scale-95 shrink-0 h-7 w-7 pointer-coarse:size-11 rounded-full text-foreground/60 hover:text-foreground bg-transparent"
+          onClick={(e) => {
+            e.stopPropagation();
+            nextTrack();
+          }}
+        >
+          <SkipForwardIcon size={16} weight="fill" />
+        </Button>
       </div>
 
       {compact ? (
@@ -232,8 +241,7 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
             if (latestSeekTimeRef.current !== null) commitSeek(latestSeekTimeRef.current);
             latestSeekTimeRef.current = null;
           }}
-          // The buttons sit right above: grab downwards only, so their taps stay theirs.
-          className="w-full pointer-coarse:after:top-0 pointer-coarse:after:translate-y-0"
+          className="w-full pointer-coarse:w-1/4 pointer-coarse:shrink-0"
         />
       )}
     </div>

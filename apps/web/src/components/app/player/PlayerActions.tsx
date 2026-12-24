@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import {
   CheckIcon,
+  DevicesIcon,
   DotsThreeIcon,
   QueueIcon,
   QuotesIcon,
@@ -32,9 +33,11 @@ import { StreamAudioQuality } from '@repo/contracts';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { featureFlags } from '@/lib/feature-flags';
+import { useCanSetVolume } from './use-can-set-volume';
 
 export function PlayerActions() {
   const [isDevicePopoverOpen, setIsDevicePopoverOpen] = useState(false);
+  const canSetVolume = useCanSetVolume();
   const {
     volume,
     setVolume,
@@ -65,7 +68,7 @@ export function PlayerActions() {
             size="icon"
             variant="ghost"
             aria-label="More Player Actions"
-            className="text-foreground/40 hover:text-foreground active:scale-95 h-9 w-9"
+            className="text-foreground/40 hover:text-foreground active:scale-95 h-9 w-9 pointer-coarse:size-11"
           >
             <DotsThreeIcon size={20} weight="bold" />
           </Button>
@@ -76,13 +79,14 @@ export function PlayerActions() {
           className="w-48 bg-surface border-foreground/10 text-foreground"
         >
           <DropdownMenuSub>
-            <DropdownMenuSubTrigger className="gap-2 focus:bg-foreground/10 data-[state=open]:bg-foreground/10">
+            <DropdownMenuSubTrigger className="pointer-coarse:min-h-11 gap-2 focus:bg-foreground/10 data-[state=open]:bg-foreground/10">
               <SpeakerHighIcon size={16} />
               <span>Audio Quality</span>
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-48 bg-surface border-foreground/10 text-foreground">
               <DropdownMenuCheckboxItem
                 checked={quality === 'auto'}
+                className="pointer-coarse:min-h-11"
                 onCheckedChange={() => setQuality('auto')}
               >
                 Auto
@@ -92,7 +96,7 @@ export function PlayerActions() {
                 checked={quality === StreamAudioQuality.lossless}
                 onCheckedChange={() => setQuality(StreamAudioQuality.lossless)}
                 disabled={!hasLossless}
-                className="text-amber-700 dark:text-amber-400 focus:text-amber-500 focus:bg-amber-500/10 data-disabled:opacity-50"
+                className="pointer-coarse:min-h-11 text-amber-700 dark:text-amber-400 focus:text-amber-500 focus:bg-amber-500/10 data-disabled:opacity-50"
               >
                 <div className="flex items-center gap-2">
                   Lossless
@@ -107,6 +111,7 @@ export function PlayerActions() {
                   setQuality(StreamAudioQuality.high)
                 }
                 disabled={!availableQualities.includes(StreamAudioQuality.high)}
+                className="pointer-coarse:min-h-11"
               >
                 High
               </DropdownMenuCheckboxItem>
@@ -117,6 +122,7 @@ export function PlayerActions() {
                   setQuality(StreamAudioQuality.standard)
                 }
                 disabled={!availableQualities.includes(StreamAudioQuality.standard)}
+                className="pointer-coarse:min-h-11"
               >
                 Standard
               </DropdownMenuCheckboxItem>
@@ -127,6 +133,7 @@ export function PlayerActions() {
                   setQuality(StreamAudioQuality.low)
                 }
                 disabled={!availableQualities.includes(StreamAudioQuality.low)}
+                className="pointer-coarse:min-h-11"
               >
                 Low
               </DropdownMenuCheckboxItem>
@@ -141,7 +148,7 @@ export function PlayerActions() {
         aria-pressed={playbackFavorited === 'favorited'}
         disabled={!currentTrack || playbackVersion === 0}
         className={cn(
-          'active:scale-95 h-9 w-9',
+          'active:scale-95 h-9 w-9 pointer-coarse:size-11',
           playbackFavorited === 'favorited'
             ? 'text-emerald-700 dark:text-emerald-400 hover:text-emerald-300'
             : 'text-foreground/40 hover:text-foreground',
@@ -168,7 +175,7 @@ export function PlayerActions() {
           variant="ghost"
           aria-label="Lyrics"
           className={cn(
-            'text-foreground/40 hover:text-foreground active:scale-95 h-9 w-9',
+            'text-foreground/40 hover:text-foreground active:scale-95 h-9 w-9 pointer-coarse:size-11',
             isQueueOpen && sidebarView === 'lyrics' && 'text-foreground bg-foreground/10',
           )}
           onClick={() => {
@@ -188,7 +195,7 @@ export function PlayerActions() {
         variant="ghost"
         aria-label="Queue"
         className={cn(
-          'text-foreground/40 hover:text-foreground active:scale-95 h-9 w-9',
+          'text-foreground/40 hover:text-foreground active:scale-95 h-9 w-9 pointer-coarse:size-11',
           isQueueOpen && sidebarView === 'queue' && 'text-foreground bg-foreground/10',
         )}
         onClick={() => {
@@ -216,10 +223,10 @@ export function PlayerActions() {
           <Button
             size="icon"
             variant="ghost"
-            aria-label="Volume"
-            className="text-foreground/40 hover:text-foreground active:scale-95 h-9 w-9 ml-1"
+            aria-label={canSetVolume ? 'Volume' : 'Playback devices'}
+            className="text-foreground/40 hover:text-foreground active:scale-95 h-9 w-9 pointer-coarse:size-11 ml-1"
           >
-            <SpeakerHighIcon size={20} />
+            {canSetVolume ? <SpeakerHighIcon size={20} /> : <DevicesIcon size={20} />}
           </Button>
         </PopoverTrigger>
         <PopoverContent
@@ -239,7 +246,7 @@ export function PlayerActions() {
                     key={device.id}
                     type="button"
                     className={cn(
-                      'w-full flex items-center justify-between rounded-md px-2 py-1.5 text-sm transition-colors',
+                      'w-full flex items-center justify-between rounded-md px-2 py-1.5 pointer-coarse:min-h-11 text-sm transition-colors',
                       device.id === activeDeviceId
                         ? 'bg-foreground/10 text-foreground'
                         : 'text-foreground/70 hover:text-foreground hover:bg-foreground/5',
@@ -261,17 +268,20 @@ export function PlayerActions() {
               )}
             </div>
           </div>
-          <div className="h-px bg-foreground/10 my-2" />
-          <div className="text-xs font-medium text-foreground/70 mb-2">Volume</div>
-          <Slider
-            value={volume * 100}
-            min={0}
-            max={100}
-            aria-label="Volume level"
-            keyboardStep={5}
-            onChange={(val) => setVolume(val / 100)}
-            className="h-4"
-          />
+          {canSetVolume && (
+            <>
+              <div className="h-px bg-foreground/10 my-2" />
+              <div className="text-xs font-medium text-foreground/70 mb-2">Volume</div>
+              <Slider
+                value={volume * 100}
+                min={0}
+                max={100}
+                aria-label="Volume level"
+                keyboardStep={5}
+                onChange={(val) => setVolume(val / 100)}
+              />
+            </>
+          )}
         </PopoverContent>
       </Popover>
     </div>
