@@ -24,6 +24,8 @@ export function FilterPicker({
   value,
   onChange,
   isLoading,
+  isError,
+  onRetry,
   onOpenChange,
 }: {
   /** What is filtered by, e.g. "Genre". */
@@ -32,6 +34,9 @@ export function FilterPicker({
   value: string | undefined;
   onChange: (value: string | undefined) => void;
   isLoading?: boolean;
+  /** The choices could not be loaded, in part or at all. */
+  isError?: boolean;
+  onRetry?: () => void;
   onOpenChange?: (open: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -95,6 +100,19 @@ export function FilterPicker({
             {isLoading ? (
               <div className="flex justify-center py-2">
                 <Spinner className="size-4" />
+              </div>
+            ) : isError ? (
+              <div role="alert" className="flex items-center justify-between gap-2 px-2 py-2">
+                <p className="text-destructive">Could not load {label.toLowerCase()}s.</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0 pointer-coarse:min-h-11"
+                  onClick={onRetry}
+                >
+                  Try again
+                </Button>
               </div>
             ) : shown.length === 0 ? (
               <p className="px-2 py-2 text-muted-foreground">No matches</p>

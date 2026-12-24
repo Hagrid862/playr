@@ -28,7 +28,7 @@ import type {
   LibraryTrackListSortBy,
   LibraryTrackListSortOrder,
   PlaybackTrack,
-  ZodTrack,
+  ZodTrackListItem,
 } from '@repo/contracts';
 import {
   CaretDownIcon,
@@ -96,7 +96,7 @@ const MOBILE_SORT_OPTIONS: readonly { value: LibraryTrackListSortBy | 'default';
     { value: 'duration', label: 'Time' },
   ];
 
-function getTrackPlayability(track: ZodTrack) {
+function getTrackPlayability(track: ZodTrackListItem) {
   const { isProcessing, isFailed } = getTrackAudioState(track);
   return { isProcessing, isFailed, isDisabled: isProcessing || isFailed };
 }
@@ -109,9 +109,9 @@ function LibrarySongContextMenuContent({
   onAddToQueue,
   onDelete,
 }: {
-  track: ZodTrack;
+  track: ZodTrackListItem;
   isDisabled: boolean;
-  onEdit: (track: ZodTrack) => void;
+  onEdit: (track: ZodTrackListItem) => void;
   onPlayNext: () => void;
   onAddToQueue: () => void;
   onDelete: (t: { id: string; title: string }) => void;
@@ -144,7 +144,7 @@ function LibrarySongContextMenuContent({
   );
 }
 
-function artistLine(track: ZodTrack) {
+function artistLine(track: ZodTrackListItem) {
   const names = track.artists?.map((a) => a.name).filter(Boolean);
   if (names?.length) return names.join(', ');
   return UNKNOWN_ARTIST_LABEL;
@@ -315,12 +315,12 @@ function LibrarySongsDesktopInitialLoadShell({
 
 type LibrarySongsVirtualListProps = {
   variant: 'mobile' | 'desktop';
-  tracks: ZodTrack[];
+  tracks: ZodTrackListItem[];
   playbackTracks: PlaybackTrack[];
   playTrack: (track: PlaybackTrack, remainder?: PlaybackTrack[]) => void;
   addToQueue: (track: PlaybackTrack) => void;
   playNext: (track: PlaybackTrack) => void;
-  onEditTrack: (track: ZodTrack) => void;
+  onEditTrack: (track: ZodTrackListItem) => void;
   onRequestDeleteTrack: (track: { id: string; title: string }) => void;
   currentTrack: PlaybackTrack | null;
   isPlaying: boolean;
@@ -690,7 +690,7 @@ function LibrarySongsPage() {
   };
   const { mutateAsync: deleteTrack, isPending: isDeletingTrack } = useDeleteLibraryTrack();
 
-  const tracks = useMemo<ZodTrack[]>(() => {
+  const tracks = useMemo<ZodTrackListItem[]>(() => {
     const pages = tracksQuery.data?.pages;
     if (!pages?.length) return [];
     return pages.flatMap((page) => page.data?.items ?? []);
@@ -724,7 +724,7 @@ function LibrarySongsPage() {
     }
   };
 
-  const handleEditTrack = (track: ZodTrack) => {
+  const handleEditTrack = (track: ZodTrackListItem) => {
     navigate({
       to: '/app/library/albums/$id/songs/$songId/edit',
       params: { id: track.albumId, songId: track.id },

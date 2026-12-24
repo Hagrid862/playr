@@ -25,6 +25,28 @@ describe('FilterPicker', () => {
     expect(onChange).toHaveBeenCalledWith('1');
   });
 
+  it('says the choices failed to load instead of "No matches", and retries', async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn();
+    customRender(
+      <FilterPicker
+        label="Genre"
+        options={[]}
+        value={undefined}
+        onChange={vi.fn()}
+        isError
+        onRetry={onRetry}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Filter by genre' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load genres.');
+    expect(screen.queryByText('No matches')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalled();
+  });
+
   it('shows the chosen value and clears it', async () => {
     const onChange = vi.fn();
     customRender(<FilterPicker label="Genre" options={options} value="2" onChange={onChange} />);

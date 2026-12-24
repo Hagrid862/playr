@@ -36,6 +36,8 @@ export function GenreFilter({ value, onChange }: LibraryFilterProps) {
       value={value}
       onChange={onChange}
       isLoading={inUse && query.isPending}
+      isError={query.isError}
+      onRetry={() => void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())}
       onOpenChange={onOpenChange}
     />
   );
@@ -67,6 +69,8 @@ export function ArtistFilter({ value, onChange }: LibraryFilterProps) {
       value={value}
       onChange={onChange}
       isLoading={inUse && query.isPending}
+      isError={query.isError}
+      onRetry={() => void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())}
       onOpenChange={onOpenChange}
     />
   );

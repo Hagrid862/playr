@@ -6,9 +6,16 @@ import { Suspense } from 'react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Route } from './index';
 
-const { playTrack, state } = vi.hoisted(() => ({
+const { playTrack, fetchNextPage, state } = vi.hoisted(() => ({
   playTrack: vi.fn(),
-  state: { tracks: [] as object[], albums: [] as object[], hasMoreTracks: false },
+  fetchNextPage: vi.fn(),
+  state: {
+    tracks: [] as object[],
+    albums: [] as object[],
+    hasMoreTracks: false,
+    failedNextPage: false,
+    isPlaceholderData: false,
+  },
 }));
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -46,11 +53,14 @@ vi.mock('@/hooks/api/library-tracks/useLibraryTracksInfinite', () => ({
   useLibraryTracksInfinite: () => ({
     data: { pages: [{ data: { items: state.tracks, total: state.tracks.length } }] },
     isPending: false,
-    isPlaceholderData: false,
-    isError: false,
+    isPlaceholderData: state.isPlaceholderData,
+    isError: state.failedNextPage,
+    isFetchNextPageError: state.failedNextPage,
+    isFetching: false,
     hasNextPage: state.hasMoreTracks,
-    isFetchingNextPage: state.hasMoreTracks,
-    fetchNextPage: vi.fn(),
+    isFetchingNextPage: state.hasMoreTracks && !state.failedNextPage,
+    fetchNextPage,
+    refetch: vi.fn(),
   }),
 }));
 vi.mock('@/components/library/MediaCard', () => ({
@@ -103,6 +113,8 @@ describe('artist page', () => {
       { id: 'album-1', name: 'Aleja Gwiazd', releaseDate: new Date('1987-01-01T00:00:00.000Z') },
     ];
     state.hasMoreTracks = false;
+    state.failedNextPage = false;
+    state.isPlaceholderData = false;
   });
 
   it('shows the releases, the songs and how many there are', async () => {
@@ -128,6 +140,27 @@ describe('artist page', () => {
     await renderPage();
 
     expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
+  });
+
+  it('does not play a partial list and offers to load the rest again', async () => {
+    state.hasMoreTracks = true;
+    state.failedNextPage = true;
+
+    await renderPage();
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load all songs.');
+    expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Shuffle' })).toBeDisabled();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+    expect(fetchNextPage).toHaveBeenCalled();
+  });
+
+  it("does not show another artist's song count while loading", async () => {
+    state.isPlaceholderData = true;
+
+    await renderPage();
+
+    expect(screen.getByTestId('detail-header')).not.toHaveTextContent('2 songs');
   });
 
   it('shows the first ten songs until asked for all', async () => {

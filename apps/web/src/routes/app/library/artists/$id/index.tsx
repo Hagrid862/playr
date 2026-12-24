@@ -22,7 +22,7 @@ import {
   TrashIcon,
   UserIcon,
 } from '@phosphor-icons/react';
-import { AlbumType, type ZodTrack } from '@repo/contracts';
+import { AlbumType, type ZodTrackListItem } from '@repo/contracts';
 import { useLibraryArtistAlbumsInfinite } from '@/hooks/api/library-artists/useLibraryArtistAlbumsInfinite';
 import { useLibraryTracksInfinite } from '@/hooks/api/library-tracks/useLibraryTracksInfinite';
 import { useFetchAllPages } from '@/hooks/useFetchAllPages';
@@ -99,7 +99,11 @@ function RouteComponent() {
     tracksQuery.isPending ||
     tracksQuery.isPlaceholderData ||
     (tracksQuery.hasNextPage === true && !tracksQuery.isError);
-  const play = (list: ZodTrack[]) => {
+  // A later page that failed leaves a partial list, which "Play" must not pass off as all songs.
+  const isIncomplete = tracksQuery.hasNextPage === true;
+  const retryTracks = () =>
+    void (tracksQuery.isFetchNextPageError ? tracksQuery.fetchNextPage() : tracksQuery.refetch());
+  const play = (list: ZodTrackListItem[]) => {
     const mapped = list.map(zodTrackToPlaybackTrack);
     const first = mapped[0];
     if (first) playTrack(first, mapped);
@@ -141,7 +145,11 @@ function RouteComponent() {
         title={artist.name}
         facts={[
           countLabel(releaseCount, 'release'),
-          countLabel(tracksQuery.data?.pages[0]?.data?.total, 'song'),
+          countLabel(
+            // The placeholder is the previous artist's songs.
+            tracksQuery.isPlaceholderData ? undefined : tracksQuery.data?.pages[0]?.data?.total,
+            'song',
+          ),
         ]}
         artworkShape="circle"
         artwork={
@@ -178,7 +186,7 @@ function RouteComponent() {
         <DetailActions
           onPlay={() => play(playableTracks)}
           onShuffle={() => play(shuffleArray(playableTracks))}
-          playDisabled={isLoadingTracks || playableTracks.length === 0}
+          playDisabled={isLoadingTracks || isIncomplete || playableTracks.length === 0}
           menu={
             <>
               <DropdownMenuItem
@@ -244,6 +252,9 @@ function RouteComponent() {
           playableTracks={playableTracks}
           isLoading={isLoadingTracks}
           isError={tracksQuery.isError}
+          isIncomplete={isIncomplete}
+          isRetrying={tracksQuery.isFetching}
+          onRetry={retryTracks}
         />
       </div>
 

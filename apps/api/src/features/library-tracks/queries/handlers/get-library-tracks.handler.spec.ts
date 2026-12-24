@@ -81,6 +81,7 @@ describe('GetLibraryTracksHandler', () => {
               artists: true,
               album: { include: { cover: true } },
               genres: { include: { genre: true } },
+              audioFiles: { select: { status: true } },
             },
           },
         },

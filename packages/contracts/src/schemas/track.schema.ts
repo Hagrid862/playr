@@ -1,4 +1,8 @@
-import { type TrackModel as Track, Visibility } from "../database";
+import {
+  ProcessingStatus,
+  type TrackModel as Track,
+  Visibility,
+} from "../database";
 import z from "zod";
 import { zodDateTime, zodDateTimeNullable } from "../utils/zod-datetime";
 import { AlbumSchema, type ZodAlbum } from "./album.schema";
@@ -22,7 +26,7 @@ export interface ZodTrack extends Omit<Track, "sourceSha256"> {
   visibility: Visibility;
 }
 
-export const TrackSchema: z.ZodType<ZodTrack> = z.object({
+const TrackObjectSchema = z.object({
   id: z.string(),
   title: z.string(),
   trackNumber: z.number().int(),
@@ -44,5 +48,20 @@ export const TrackSchema: z.ZodType<ZodTrack> = z.object({
   genres: z.array(z.lazy(() => TrackGenreSchema)).optional(),
   playlistTracks: z.array(z.lazy(() => PlaylistTrackSchema)).optional(),
 });
+
+export const TrackSchema: z.ZodType<ZodTrack> = TrackObjectSchema;
+
+// A list row needs only the state of a track's audio. The files themselves carry
+// waveforms and storage keys, which would be sent once per row.
+export interface ZodTrackListItem extends Omit<ZodTrack, "audioFiles"> {
+  audioFiles?: Pick<ZodAudioFile, "status">[];
+}
+
+export const TrackListItemSchema: z.ZodType<ZodTrackListItem> =
+  TrackObjectSchema.extend({
+    audioFiles: z
+      .array(z.object({ status: z.enum(ProcessingStatus) }))
+      .optional(),
+  });
 
 export type ZodTrackInfer = z.infer<typeof TrackSchema>;

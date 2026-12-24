@@ -5,7 +5,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { getTrackAudioState } from '@/lib/library/trackAudioState';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { usePlayerStore } from '@/stores/player-store/player.store';
-import type { ZodTrack } from '@repo/contracts';
+import type { ZodTrackListItem } from '@repo/contracts';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 
@@ -17,17 +17,29 @@ export function ArtistSongs({
   playableTracks,
   isLoading,
   isError,
+  isIncomplete,
+  isRetrying,
+  onRetry,
 }: {
-  tracks: ZodTrack[];
+  tracks: ZodTrackListItem[];
   /** What plays on after the chosen song. */
-  playableTracks: ZodTrack[];
+  playableTracks: ZodTrackListItem[];
   isLoading: boolean;
   isError: boolean;
+  /** Some songs are not loaded. */
+  isIncomplete: boolean;
+  isRetrying: boolean;
+  onRetry: () => void;
 }) {
   const navigate = useNavigate();
   const { playTrack, addToQueue, playNext } = usePlayerStore();
   const [showAll, setShowAll] = useState(false);
   const shown = showAll ? tracks : tracks.slice(0, COLLAPSED_COUNT);
+
+  let errorMessage = 'Could not load songs.';
+  if (tracks.length > 0) {
+    errorMessage = isIncomplete ? 'Could not load all songs.' : 'Could not refresh songs.';
+  }
 
   const renderContent = () => {
     if (isLoading && tracks.length === 0) {
@@ -38,11 +50,10 @@ export function ArtistSongs({
       );
     }
 
-    if (isError && tracks.length === 0) {
-      return <p className="text-sm text-destructive">Could not load songs.</p>;
-    }
-
     if (tracks.length === 0) {
+      // The alert above says why there are none.
+      if (isError) return null;
+
       return (
         <div className="py-8 md:py-12 flex flex-col items-center justify-center border border-dashed border-border/40 rounded-xl bg-surface/10">
           <p className="text-muted-foreground text-sm font-medium">No songs yet</p>
@@ -93,6 +104,21 @@ export function ArtistSongs({
   return (
     <section className="flex flex-col gap-4">
       <h3 className="heading-section text-foreground">Songs</h3>
+      {isError ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3">
+          <p className="text-sm text-destructive">{errorMessage}</p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="pointer-coarse:min-h-11 pointer-coarse:px-4"
+            disabled={isRetrying}
+            onClick={onRetry}
+          >
+            Try again
+          </Button>
+        </div>
+      ) : null}
       {renderContent()}
       {tracks.length > COLLAPSED_COUNT ? (
         <Button

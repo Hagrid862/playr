@@ -2,7 +2,7 @@ import { LibraryTrackRepository } from '@/shared/repositories/library-track.repo
 import { LibraryRepository } from '@/shared/repositories/library.repository';
 import { PreconditionFailedException } from '@nestjs/common';
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
-import { GetLibraryTracksResponse, type ZodTrack } from '@repo/contracts';
+import { GetLibraryTracksResponse, type ZodTrackListItem } from '@repo/contracts';
 import { Prisma } from '@repo/db';
 import { GetLibraryTracksQuery } from '../impl/get-library-tracks.query';
 import {
@@ -20,6 +20,8 @@ const LIBRARY_TRACK_WITH_TRACK_INCLUDE = {
         },
       },
       genres: { include: { genre: true } },
+      // Rows show and play by the state of the audio; the files stay behind.
+      audioFiles: { select: { status: true } },
     },
   },
 } satisfies Prisma.LibraryTrackInclude;
@@ -49,15 +51,6 @@ export class GetLibraryTracksHandler implements IQueryHandler<GetLibraryTracksQu
       },
     };
 
-    // An artist's page plays these rows, so it needs to know which of them have audio.
-    const include = artistId
-      ? {
-          track: {
-            include: { ...LIBRARY_TRACK_WITH_TRACK_INCLUDE.track.include, audioFiles: true },
-          },
-        }
-      : LIBRARY_TRACK_WITH_TRACK_INCLUDE;
-
     const getItems = async () => {
       if (
         sortOrder &&
@@ -70,14 +63,16 @@ export class GetLibraryTracksHandler implements IQueryHandler<GetLibraryTracksQu
           page,
           limit,
         });
-        return this.libraryTrackRepository.findManyByIdsOrdered(ids, { include });
+        return this.libraryTrackRepository.findManyByIdsOrdered(ids, {
+          include: LIBRARY_TRACK_WITH_TRACK_INCLUDE,
+        });
       }
       return this.libraryTrackRepository.getPaginated(
         page,
         limit,
         where,
         buildGetLibraryTracksOrderBy(sortBy as PrismaTrackSortBy | undefined, sortOrder),
-        { include },
+        { include: LIBRARY_TRACK_WITH_TRACK_INCLUDE },
       );
     };
 
@@ -87,7 +82,7 @@ export class GetLibraryTracksHandler implements IQueryHandler<GetLibraryTracksQu
     ]);
 
     return {
-      items: (items as unknown as { track: ZodTrack }[]).map((lt) => lt.track),
+      items: (items as unknown as { track: ZodTrackListItem }[]).map((lt) => lt.track),
       total,
       page,
       limit,
