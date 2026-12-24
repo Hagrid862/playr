@@ -384,9 +384,18 @@ export class PlaybackStatePersistenceService {
     userId: string,
     deletedTrackId: string,
   ): Promise<PurgeDeletedLibraryTrackResult> {
+    return this.purgeDeletedLibraryTracks(userId, [deletedTrackId]);
+  }
+
+  /** Same, for several tracks at once, so that devices get one new state. */
+  async purgeDeletedLibraryTracks(
+    userId: string,
+    deletedTrackIds: string[],
+  ): Promise<PurgeDeletedLibraryTrackResult> {
     const key = `state:${userId}`;
+    const deleted = new Set(deletedTrackIds);
     const matches = (track: PlaybackTrack) =>
-      track.id === deletedTrackId || track.trackId === deletedTrackId;
+      deleted.has(track.id) || (track.trackId !== undefined && deleted.has(track.trackId));
 
     for (let attempt = 0; attempt < ATOMIC_SET_MAX_ATTEMPTS; attempt++) {
       const conn = await this.redis.duplicate();

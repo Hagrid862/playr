@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CqrsModule } from '@nestjs/cqrs';
+import { PlaybackModule } from '../playback/playback.module';
 import { CreateLibraryAlbumHandler } from './commands/handlers/create-library-album.handler';
 import { DeleteLibraryAlbumHandler } from './commands/handlers/delete-library-album.handler';
 import { UpdateLibraryAlbumHandler } from './commands/handlers/update-library-album.handler';
@@ -11,7 +12,7 @@ import { GetLibraryAlbumsHandler } from './queries/handlers/get-library-albums.h
 import { GetLibraryAlbumTracksHandler } from './queries/handlers/get-library-album-tracks.handler';
 
 @Module({
-  imports: [CqrsModule],
+  imports: [CqrsModule, PlaybackModule],
   controllers: [AlbumsController],
   providers: [
     CreateLibraryAlbumHandler,
