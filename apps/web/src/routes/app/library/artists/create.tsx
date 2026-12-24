@@ -43,10 +43,10 @@ function RouteComponent() {
         <div className="flex flex-col gap-2">
           <Alert className="bg-primary/5 border-primary/20">
             <InfoIcon size={20} className="text-primary" />
-            <AlertTitle className="text-primary">Note on Local Artists</AlertTitle>
+            <AlertTitle className="text-primary">Note on Private Artists</AlertTitle>
             <AlertDescription className="text-muted-foreground">
-              Local artists are only visible to you and are strictly tied to your library. Use them
-              for your custom media collection (CDs, vinyls, etc.).
+              Private artists are only visible to you and are strictly tied to your library. Use
+              them for your custom media collection (CDs, vinyls, etc.).
             </AlertDescription>
           </Alert>
 

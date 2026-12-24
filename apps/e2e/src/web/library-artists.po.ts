@@ -32,7 +32,10 @@ export class LibraryArtistsPage {
     this.page = page;
 
     // Artists list
-    this.addArtistButton = page.getByRole("link", { name: "New artist" });
+    // The header action; an empty list repeats it in its content.
+    this.addArtistButton = page
+      .getByRole("link", { name: "New artist" })
+      .first();
     this.emptyStateHeading = page.getByRole("heading", {
       name: "No artists found",
     });

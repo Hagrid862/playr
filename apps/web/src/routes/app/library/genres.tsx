@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useLibraryGenresInfinite } from '@/hooks/api/library-genres/useLibraryGenresInfinite';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { formatLoadedOfTotal } from '@/lib/display-format';
 import { cn } from '@/lib/utils';
 import { Link, Outlet, createFileRoute, useLocation } from '@tanstack/react-router';
 import { motion } from 'framer-motion';
@@ -17,12 +18,6 @@ export const Route = createFileRoute('/app/library/genres')({
 });
 
 const GENRE_LIST_PAGE_SIZE = 50;
-
-function formatLoadedOfTotal(loaded: number, total: number | undefined, pluralNoun: string) {
-  if (total == null) return `${loaded} ${pluralNoun}`;
-  if (loaded >= total) return `${total} ${pluralNoun}`;
-  return `${loaded} of ${total} ${pluralNoun}`;
-}
 
 function GenresLayout() {
   usePersistentNavigation('genres', '/app/library/genres');
@@ -40,7 +35,7 @@ function GenresLayout() {
 
   const genresTotal = genresQuery.data?.pages[0]?.data?.total;
   const countsSubtitle = useMemo(
-    () => formatLoadedOfTotal(genres.length, genresTotal, 'genres'),
+    () => formatLoadedOfTotal(genres.length, genresTotal, 'genre'),
     [genres.length, genresTotal],
   );
 

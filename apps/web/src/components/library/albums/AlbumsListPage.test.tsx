@@ -26,6 +26,12 @@ class MockIntersectionObserver {
   unobserve = vi.fn();
 }
 
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
+    <a href={to}>{children}</a>
+  ),
+}));
+
 vi.mock('@/hooks/api/library-albums/useLibraryAlbumsInfinite', () => ({
   useLibraryAlbumsInfinite: vi.fn(),
 }));
@@ -194,6 +200,10 @@ describe('AlbumsListPage', () => {
     customRender(<AlbumsListPage />);
 
     expect(screen.getByText('No albums found')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'New album' })).toHaveAttribute(
+      'href',
+      '/app/library/albums/create',
+    );
     expect(screen.getByText(/Your library is empty/i)).toBeInTheDocument();
   });
 
@@ -301,9 +311,7 @@ describe('AlbumsListPage', () => {
 
     customRender(<AlbumsListPage />);
 
-    expect(screen.getByTestId('media-card-subtitle')).toHaveTextContent(
-      'Artist One, Artist Two - album',
-    );
+    expect(screen.getByTestId('media-card-subtitle')).toHaveTextContent(/^Artist One, Artist Two$/);
   });
 
   it('uses the unknown artist label when an album has no artists', () => {
@@ -320,7 +328,7 @@ describe('AlbumsListPage', () => {
     customRender(<AlbumsListPage />);
 
     expect(screen.getByTestId('media-card-subtitle')).toHaveTextContent(
-      `${UNKNOWN_ARTIST_LABEL} - album`,
+      new RegExp(`^${UNKNOWN_ARTIST_LABEL}$`),
     );
   });
 

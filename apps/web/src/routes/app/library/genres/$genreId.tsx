@@ -1,5 +1,7 @@
 import { MediaCard } from '@/components/library/MediaCard';
 import { SongCard } from '@/components/library/SongCard';
+import { SongListHeader } from '@/components/library/SongListHeader';
+import { EmptyState } from '@/components/app/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -7,12 +9,14 @@ import { useDeleteLibraryTrack } from '@/hooks/api/library-tracks/useDeleteLibra
 import { useLibraryAlbumsInfinite } from '@/hooks/api/library-albums/useLibraryAlbumsInfinite';
 import { useLibraryGenre } from '@/hooks/api/library-genres/useLibraryGenre';
 import { useLibraryTracksInfinite } from '@/hooks/api/library-tracks/useLibraryTracksInfinite';
+import { ApiError } from '@/lib/api-error';
 import { UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';
+import { formatLoadedOfTotal } from '@/lib/display-format';
 import { getTrackAudioState } from '@/lib/library/trackAudioState';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import type { ZodLibraryAlbumInfer, ZodTrackListItem } from '@repo/contracts';
-import { DiscIcon } from '@phosphor-icons/react';
+import { DiscIcon, MusicNotesIcon } from '@phosphor-icons/react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -24,18 +28,12 @@ export const Route = createFileRoute('/app/library/genres/$genreId')({
 
 const GENRE_PAGE_SIZE = 50;
 
-function formatLoadedOfTotal(loaded: number, total: number | undefined, pluralNoun: string) {
-  if (total == null) return `${loaded} ${pluralNoun}`;
-  if (loaded >= total) return `${total} ${pluralNoun}`;
-  return `${loaded} of ${total} ${pluralNoun}`;
-}
-
 function GenreDetail() {
   const { genreId } = Route.useParams();
   const navigate = useNavigate();
   const [trackToDelete, setTrackToDelete] = useState<{ id: string; title: string } | null>(null);
 
-  const { data: genreData } = useLibraryGenre(genreId);
+  const { data: genreData, error: genreError } = useLibraryGenre(genreId);
   const genre = genreData?.data;
 
   const albumsQuery = useLibraryAlbumsInfinite({ genreId, limit: GENRE_PAGE_SIZE });
@@ -58,7 +56,7 @@ function GenreDetail() {
 
   const countsSubtitle = useMemo(
     () =>
-      `${formatLoadedOfTotal(albums.length, albumsTotal, 'albums')} • ${formatLoadedOfTotal(rawTracks.length, tracksTotal, 'songs')}`,
+      `${formatLoadedOfTotal(albums.length, albumsTotal, 'album')} • ${formatLoadedOfTotal(rawTracks.length, tracksTotal, 'song')}`,
     [albums.length, albumsTotal, rawTracks.length, tracksTotal],
   );
 
@@ -128,9 +126,24 @@ function GenreDetail() {
 
   const tracksHasMore = tracksQuery.hasNextPage === true;
 
+  // The album and song lists of an unknown genre are just empty, so only the genre itself tells.
+  if (genreError instanceof ApiError && genreError.status === 404) {
+    return (
+      <EmptyState
+        icon={MusicNotesIcon}
+        title="Genre not found"
+        description="This genre does not exist or has been removed."
+      >
+        <Button asChild>
+          <Link to="/app/library/genres">Back to Genres</Link>
+        </Button>
+      </EmptyState>
+    );
+  }
+
   return (
-    <div className="flex min-h-0 flex-col gap-8 px-4 pb-40 max-md:pb-[max(10rem,calc(6.5rem+env(safe-area-inset-bottom,0px)))] md:px-6 md:pb-40 md:pt-8">
-      <div className="flex flex-col gap-2">
+    <div className="flex min-h-0 flex-col gap-8 px-2 pb-40 max-md:pb-[max(10rem,calc(6.5rem+env(safe-area-inset-bottom,0px)))] md:pb-40 md:pt-8 lg:px-4">
+      <div className="flex flex-col gap-2 px-2">
         <h2 className="heading-page">{genre?.name}</h2>
         <p className="text-muted-foreground">{countsSubtitle}</p>
       </div>
@@ -171,7 +184,7 @@ function GenreDetail() {
               size="sm"
               onClick={() => albumsQuery.fetchNextPage()}
               disabled={albumsQuery.isFetchingNextPage}
-              className="text-xs"
+              className="text-xs pointer-coarse:min-h-11"
             >
               {albumsQuery.isFetchingNextPage ? 'Loading...' : 'Load more'}
             </Button>
@@ -182,8 +195,8 @@ function GenreDetail() {
       <Separator className="opacity-50" />
 
       {/* Songs — same structure as album detail track list */}
-      <div className="flex flex-col gap-6 px-0 pb-4 md:px-2 md:pb-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-2 md:px-0">
+      <div className="flex flex-col gap-6 pb-4 md:pb-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-2">
           <h3 className="heading-section text-foreground">Songs</h3>
           {tracksHasMore ? (
             <Button
@@ -191,7 +204,7 @@ function GenreDetail() {
               size="sm"
               onClick={() => tracksQuery.fetchNextPage()}
               disabled={tracksQuery.isFetchingNextPage}
-              className="shrink-0 text-xs"
+              className="shrink-0 text-xs pointer-coarse:min-h-11"
             >
               {tracksQuery.isFetchingNextPage ? 'Loading…' : 'Load more songs'}
             </Button>
@@ -215,7 +228,7 @@ function GenreDetail() {
 
               return (
                 <div key={group.albumId} className="flex flex-col gap-2">
-                  <div className="flex items-center gap-3 px-4 py-2 first:mt-0">
+                  <div className="flex items-center gap-3 px-2 py-2 first:mt-0">
                     {group.coverUrl ? (
                       <div className="relative size-10 shrink-0 overflow-hidden rounded-md ring-1 ring-foreground/10">
                         <img src={group.coverUrl} alt="" className="size-full object-cover" />
@@ -228,17 +241,13 @@ function GenreDetail() {
                     <Link
                       to="/app/library/albums/$id"
                       params={{ id: group.albumId }}
-                      className="min-w-0 text-sm font-medium text-foreground/70 transition-colors hover:text-primary"
+                      className="min-w-0 text-sm font-medium text-foreground/70 transition-colors hover:text-primary pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center"
                     >
                       <span className="line-clamp-2">{group.title}</span>
                     </Link>
                   </div>
 
-                  <div className="mb-2 grid grid-cols-[3rem_1fr_auto] gap-4 border-b border-foreground/5 px-4 py-2 text-xs font-medium text-muted-foreground">
-                    <div className="text-center">#</div>
-                    <div>Title</div>
-                    <div className="pr-2">Time</div>
-                  </div>
+                  <SongListHeader />
 
                   <div className="flex flex-col">
                     {group.tracks.map((track, i) => {
@@ -281,7 +290,7 @@ function GenreDetail() {
                   size="sm"
                   onClick={() => tracksQuery.fetchNextPage()}
                   disabled={tracksQuery.isFetchingNextPage}
-                  className="text-xs text-muted-foreground"
+                  className="text-xs text-muted-foreground pointer-coarse:min-h-11"
                 >
                   {tracksQuery.isFetchingNextPage ? 'Loading…' : 'Load more songs'}
                 </Button>

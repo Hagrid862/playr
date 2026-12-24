@@ -347,7 +347,7 @@ describe('LibraryAlbumMetadataSection', () => {
       />,
     );
 
-    expect(screen.getByText(/add an artist separately/i)).toBeInTheDocument();
+    expect(screen.getByText(/create an artist separately/i)).toBeInTheDocument();
   });
 
   it('opens invalid format dialog when a non-image is applied to the cover tile', async () => {

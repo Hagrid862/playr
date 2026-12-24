@@ -66,7 +66,7 @@ export function FilterPicker({
             type="button"
             variant={value ? 'secondary' : 'outline'}
             className={cn(
-              'h-9 min-w-0 max-w-56 gap-1.5 rounded-lg border-foreground/10 text-xs',
+              'h-9 min-w-0 max-w-56 gap-1.5 rounded-lg border-foreground/10 text-xs pointer-coarse:h-11',
               value && 'rounded-r-none',
             )}
             aria-label={
@@ -91,7 +91,7 @@ export function FilterPicker({
                 type="button"
                 aria-pressed={option.id === value}
                 onClick={() => choose(option.id)}
-                className="flex min-h-9 items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted/60"
+                className="flex min-h-9 pointer-coarse:min-h-11 items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted/60"
               >
                 <span className="min-w-0 break-words">{option.name}</span>
                 {option.id === value ? <CheckIcon size={14} className="shrink-0" /> : null}
@@ -126,7 +126,7 @@ export function FilterPicker({
           variant="secondary"
           size="icon"
           aria-label={`Clear ${label.toLowerCase()} filter`}
-          className="h-9 w-8 shrink-0 rounded-lg rounded-l-none"
+          className="h-9 w-8 shrink-0 rounded-lg rounded-l-none pointer-coarse:h-11 pointer-coarse:w-11"
           onClick={() => onChange(undefined)}
         >
           <XIcon size={12} />

@@ -5,11 +5,15 @@ import {
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
 import { PlayingIndicator } from '@/components/library/PlayingIndicator';
+import { TrackActionsButton } from '@/components/library/TrackActionsButton';
 import { TrackAudioStatusIcon } from '@/components/library/TrackAudioStatusIcon';
 import { useCurrentTrack } from '@/hooks/useCurrentTrack';
 import { UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';
+import { ENTITY_ICONS } from '@/lib/entity-icons';
+import { SONG_ROW_ACTIONS_SPACE_CLASS, SONG_ROW_COLUMNS_CLASS } from '@/lib/song-row-layout';
+import { TOUCH_MENU_CLASS } from '@/lib/touch-menu';
 import { cn } from '@/lib/utils';
-import { DiscIcon, PencilIcon, PlayIcon, QueueIcon, TrashIcon } from '@phosphor-icons/react';
+import { PencilIcon, PlayIcon, QueueIcon, TrashIcon } from '@phosphor-icons/react';
 import type { ZodArtist } from '@repo/contracts';
 import { formatDuration } from '@/lib/format-time';
 import { clickableFocusClass, clickableProps } from '@/lib/clickable-props';
@@ -76,10 +80,11 @@ export function SongCard({
   const row = (
     <div
       className={cn(
-        'group grid gap-4 items-center py-3 rounded-xl transition-all active:scale-[1]',
+        'group grid items-center py-3 rounded-xl transition-all active:scale-[1]',
         compact
-          ? 'grid-cols-[minmax(0,1fr)] px-2 sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:px-4'
-          : 'grid-cols-[3rem_minmax(0,1fr)_auto] px-4',
+          ? 'grid-cols-[minmax(0,1fr)] gap-4 px-2 sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:px-4'
+          : SONG_ROW_COLUMNS_CLASS,
+        hasMenu && SONG_ROW_ACTIONS_SPACE_CLASS,
         isDisabled && 'opacity-60 cursor-not-allowed',
         isPlayable && 'hover:bg-surface/40 cursor-pointer hover:scale-101',
         isActive ? 'bg-foreground/10' : '',
@@ -121,7 +126,7 @@ export function SongCard({
         )}
       </div>
 
-      <div className="min-w-0 flex items-center gap-3">
+      <div className="min-w-0 flex items-center gap-2 sm:gap-3">
         {resolvedArtworkUrl ? (
           <img
             src={resolvedArtworkUrl}
@@ -134,14 +139,15 @@ export function SongCard({
             aria-hidden
             className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted ring-1 ring-foreground/10"
           >
-            <DiscIcon className="size-5 text-muted-foreground" weight="duotone" />
+            <ENTITY_ICONS.track className="size-5 text-muted-foreground" weight="duotone" />
           </div>
         ) : null}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <div
               className={cn(
-                'font-bold truncate text-base',
+                // Two lines on phones, where one line would leave only the first word.
+                'min-w-0 text-base font-bold line-clamp-2 break-words sm:block sm:truncate',
                 isActive ? 'text-primary' : 'text-foreground/90 group-hover:text-foreground',
               )}
             >
@@ -174,8 +180,16 @@ export function SongCard({
 
   return (
     <ContextMenu>
-      <ContextMenuTrigger>{row}</ContextMenuTrigger>
-      <ContextMenuContent className="w-48">
+      <ContextMenuTrigger asChild>
+        <div className="relative">
+          {row}
+          <TrackActionsButton
+            title={title}
+            className="absolute right-0 top-1/2 -translate-y-1/2 sm:right-1"
+          />
+        </div>
+      </ContextMenuTrigger>
+      <ContextMenuContent className={TOUCH_MENU_CLASS}>
         {onEdit ? (
           <ContextMenuItem onClick={() => onEdit(id)} className="gap-2">
             <PencilIcon size={16} />

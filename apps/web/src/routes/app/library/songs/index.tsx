@@ -16,6 +16,10 @@ import { useLibraryTracksInfinite } from '@/hooks/api/library-tracks/useLibraryT
 import { useLibraryListSearch } from '@/hooks/useLibraryListSearch';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';
+import { ENTITY_ICONS } from '@/lib/entity-icons';
+import { findPageScroller } from '@/lib/page-scroller';
+import { TOUCH_MENU_CLASS } from '@/lib/touch-menu';
+import { TrackActionsButton } from '@/components/library/TrackActionsButton';
 import { defaultSortOrder, validateSongsSearch } from '@/lib/library/listSearch';
 import { ArtistFilter, GenreFilter } from '@/components/library/LibraryFilters';
 import { LibraryToolbar } from '@/components/library/LibraryToolbar';
@@ -34,7 +38,6 @@ import {
   CaretDownIcon,
   CaretUpIcon,
   DiscIcon,
-  MusicNoteIcon,
   PencilIcon,
   PlayIcon,
   QueueIcon,
@@ -43,7 +46,7 @@ import {
 } from '@phosphor-icons/react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { type VirtualItem, useVirtualizer } from '@tanstack/react-virtual';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { formatDuration } from '@/lib/format-time';
 import { ConfirmDialog } from '@/components/app/ConfirmDialog';
@@ -59,7 +62,7 @@ export const Route = createFileRoute('/app/library/songs/')({
 
 const PAGE_SIZE = 100;
 const FETCH_THRESHOLD = 20;
-const MOBILE_ROW_ESTIMATE = 88;
+const MOBILE_ROW_ESTIMATE = 84;
 const DESKTOP_ROW_ESTIMATE = 72;
 const COL_COUNT = 6;
 /** Space between the rounded header card and the first track row (desktop table). */
@@ -117,7 +120,7 @@ function LibrarySongContextMenuContent({
   onDelete: (t: { id: string; title: string }) => void;
 }) {
   return (
-    <ContextMenuContent className="w-48">
+    <ContextMenuContent className={TOUCH_MENU_CLASS}>
       <ContextMenuItem onClick={() => onEdit(track)} className="gap-2">
         <PencilIcon size={16} />
         Edit
@@ -161,6 +164,7 @@ function SortableColumnHead({
   sortState,
   onSortColumn,
   className,
+  headClassName,
   align = 'start',
 }: {
   label: string;
@@ -168,6 +172,8 @@ function SortableColumnHead({
   sortState: LibrarySongsSortState;
   onSortColumn: (column: LibraryTrackListSortBy) => void;
   className?: string;
+  /** Classes for the cell only, not for the button in it. */
+  headClassName?: string;
   align?: 'start' | 'end';
 }) {
   const active = sortState?.sortBy === column;
@@ -175,12 +181,17 @@ function SortableColumnHead({
 
   return (
     <TableHead
-      className={cn('px-3 text-muted-foreground', align === 'end' && 'text-right', className)}
+      className={cn(
+        'px-3 text-muted-foreground',
+        align === 'end' && 'text-right',
+        className,
+        headClassName,
+      )}
     >
       <button
         type="button"
         className={cn(
-          '-mx-1 inline-flex max-w-full items-center gap-1 rounded-md px-1 py-0.5 text-left font-medium text-foreground/90 hover:bg-muted/60 hover:text-foreground',
+          '-mx-1 inline-flex max-w-full items-center gap-1 rounded-md px-1 py-0.5 text-left font-medium text-foreground/90 pointer-coarse:min-h-11 pointer-coarse:min-w-11 hover:bg-muted/60 hover:text-foreground',
           align === 'end' && 'w-full justify-end',
           active && 'text-foreground',
           className,
@@ -214,7 +225,8 @@ function LibrarySongsDesktopTableChrome({
         <col style={{ width: '21%' }} />
         <col style={{ width: '21%' }} />
         <col style={{ width: 52 }} />
-        <col style={{ width: 72 }} />
+        {/* Wider on touch screens, for the actions button beside the time. */}
+        <col className="w-18 pointer-coarse:w-30" />
       </colgroup>
       <TableHeader className={songsTableHeaderStickyClass}>
         <TableRow className={songsTableHeaderRowClass}>
@@ -252,6 +264,7 @@ function LibrarySongsDesktopTableChrome({
             onSortColumn={onSortColumn}
             align="end"
             className="tabular-nums"
+            headClassName="pointer-coarse:pr-11"
           />
         </TableRow>
       </TableHeader>
@@ -351,16 +364,44 @@ function LibrarySongsVirtualList({
   'use no memo';
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  /** Phones scroll the whole page; the table keeps its own element. */
+  const isPageScroll = variant === 'mobile';
+  const [page, setPage] = useState<{ element: HTMLElement; offset: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const list = scrollRef.current;
+    if (!isPageScroll || !list) return;
+    const measure = () => {
+      const element = findPageScroller(list);
+      const offset = Math.round(
+        list.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop,
+      );
+      setPage((previous) =>
+        previous?.element === element && previous.offset === offset
+          ? previous
+          : { element, offset },
+      );
+    };
+    measure();
+    // The toolbar above can rewrap, which moves the list.
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+    // Which box scrolls is only clear once the rows give the list its height.
+  }, [isPageScroll, tracks.length]);
+
   const estimateSize = variant === 'mobile' ? MOBILE_ROW_ESTIMATE : DESKTOP_ROW_ESTIMATE;
 
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual; see TanStack/virtual#1119
   const virtualizer = useVirtualizer({
     count: tracks.length,
-    getScrollElement: () => scrollRef.current,
+    getScrollElement: () => (isPageScroll ? (page?.element ?? null) : scrollRef.current),
     estimateSize: () => estimateSize,
     overscan: 12,
-    /** ~1¼ row of space after the last song when scrolled to the end. */
-    paddingEnd: Math.round(estimateSize * 1.25),
+    scrollMargin: isPageScroll ? (page?.offset ?? 0) : 0,
+    // Otherwise attaching to the page would scroll it back to the top.
+    initialOffset: () => page?.element.scrollTop ?? 0,
+    /** ~1¼ row of space after the last song when scrolled to the end; the page has its own. */
+    paddingEnd: isPageScroll ? 0 : Math.round(estimateSize * 1.25),
   });
 
   const lastVisibleIndex = virtualizer.getVirtualItems().at(-1)?.index ?? 0;
@@ -379,12 +420,6 @@ function LibrarySongsVirtualList({
   /** Flush to layout bottom; player floats above. Safe area only on notched phones. */
   const scrollBottomPadClass = 'pb-0 max-md:pb-[env(safe-area-inset-bottom,0px)]';
 
-  const mobileScrollClass = cn(
-    'min-h-0 flex-1 overflow-y-auto custom-scrollbar',
-    'max-h-[min(560px,calc(100dvh-15rem))]',
-    scrollBottomPadClass,
-  );
-
   const desktopScrollClass = cn(
     'min-h-0 flex-1 overflow-y-auto overflow-x-auto custom-scrollbar',
     scrollBottomPadClass,
@@ -392,26 +427,30 @@ function LibrarySongsVirtualList({
 
   if (variant === 'mobile') {
     return (
-      <div ref={scrollRef} className={mobileScrollClass}>
-        <div className="relative w-full" style={{ height: `${virtualizer.getTotalSize()}px` }}>
-          {virtualizer.getVirtualItems().map((virtualRow: VirtualItem) => {
-            const track = tracks[virtualRow.index];
-            if (!track) return null;
-            const { isProcessing, isFailed, isDisabled } = getTrackPlayability(track);
-            const coverUrl = track.album?.cover?.url;
-            const active = currentTrack?.id === track.id;
+      <div
+        ref={scrollRef}
+        className="relative w-full"
+        style={{ height: `${virtualizer.getTotalSize()}px` }}
+      >
+        {virtualizer.getVirtualItems().map((virtualRow: VirtualItem) => {
+          const track = tracks[virtualRow.index];
+          if (!track) return null;
+          const { isProcessing, isFailed, isDisabled } = getTrackPlayability(track);
+          const coverUrl = track.album?.cover?.url;
+          const active = currentTrack?.id === track.id;
 
-            return (
-              <div
-                key={track.id}
-                className="absolute left-0 top-0 w-full"
-                style={{
-                  height: `${virtualRow.size}px`,
-                  transform: `translateY(${virtualRow.start}px)`,
-                }}
-              >
-                <ContextMenu>
-                  <ContextMenuTrigger asChild>
+          return (
+            <div
+              key={track.id}
+              className="absolute left-0 top-0 w-full"
+              style={{
+                height: `${virtualRow.size}px`,
+                transform: `translateY(${virtualRow.start - virtualizer.options.scrollMargin}px)`,
+              }}
+            >
+              <ContextMenu>
+                <ContextMenuTrigger asChild>
+                  <div className="relative">
                     <button
                       type="button"
                       disabled={isDisabled}
@@ -420,19 +459,22 @@ function LibrarySongsVirtualList({
                       aria-current={active ? 'true' : undefined}
                       onClick={() => playTrack(zodTrackToPlaybackTrack(track), playbackTracks)}
                       className={cn(
-                        'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors',
+                        'flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors pointer-coarse:pr-12',
                         isDisabled
                           ? 'cursor-not-allowed opacity-60'
                           : 'cursor-pointer hover:bg-surface/40 active:scale-[0.99]',
                         active ? 'bg-foreground/10' : '',
                       )}
                     >
-                      <div className="relative size-14 shrink-0 overflow-hidden rounded-md ring-1 ring-foreground/10">
+                      <div className="relative size-12 shrink-0 overflow-hidden rounded-md ring-1 ring-foreground/10">
                         {coverUrl ? (
                           <img src={coverUrl} alt="" className="size-full object-cover" />
                         ) : (
                           <div className="flex size-full items-center justify-center bg-muted">
-                            <DiscIcon className="size-7 text-muted-foreground" weight="duotone" />
+                            <ENTITY_ICONS.track
+                              className="size-6 text-muted-foreground"
+                              weight="duotone"
+                            />
                           </div>
                         )}
                       </div>
@@ -457,41 +499,32 @@ function LibrarySongsVirtualList({
                             {track.title}
                           </span>
                         </div>
-                        <div className="line-clamp-1 break-all text-sm text-muted-foreground">
-                          {track.artists && track.artists.length > 0 ? (
-                            track.artists.map((artist, i) => (
-                              <span key={artist.id} className="inline">
-                                {i > 0 && <span className="text-muted-foreground/80"> · </span>}
-                                <Link
-                                  to="/app/library/artists/$id"
-                                  params={{ id: artist.id }}
-                                  className="text-primary underline-offset-4 hover:underline"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  {artist.name}
-                                </Link>
-                              </span>
-                            ))
-                          ) : (
-                            <span>{UNKNOWN_ARTIST_LABEL}</span>
-                          )}
+                        <div className="truncate text-sm text-muted-foreground">
+                          {artistLine(track)}
                         </div>
                       </div>
+                      <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                        {formatDuration(track.duration)}
+                      </span>
                     </button>
-                  </ContextMenuTrigger>
-                  <LibrarySongContextMenuContent
-                    track={track}
-                    isDisabled={isDisabled}
-                    onEdit={onEditTrack}
-                    onPlayNext={() => playNext(zodTrackToPlaybackTrack(track))}
-                    onAddToQueue={() => addToQueue(zodTrackToPlaybackTrack(track))}
-                    onDelete={onRequestDeleteTrack}
-                  />
-                </ContextMenu>
-              </div>
-            );
-          })}
-        </div>
+                    <TrackActionsButton
+                      title={track.title}
+                      className="absolute right-0 top-1/2 -translate-y-1/2"
+                    />
+                  </div>
+                </ContextMenuTrigger>
+                <LibrarySongContextMenuContent
+                  track={track}
+                  isDisabled={isDisabled}
+                  onEdit={onEditTrack}
+                  onPlayNext={() => playNext(zodTrackToPlaybackTrack(track))}
+                  onAddToQueue={() => addToQueue(zodTrackToPlaybackTrack(track))}
+                  onDelete={onRequestDeleteTrack}
+                />
+              </ContextMenu>
+            </div>
+          );
+        })}
       </div>
     );
   }
@@ -555,7 +588,10 @@ function LibrarySongsVirtualList({
                             <img src={coverUrl} alt="" className="size-full object-cover" />
                           ) : (
                             <div className="flex size-full items-center justify-center bg-muted">
-                              <DiscIcon className="size-5 text-muted-foreground" weight="duotone" />
+                              <ENTITY_ICONS.track
+                                className="size-5 text-muted-foreground"
+                                weight="duotone"
+                              />
                             </div>
                           )}
                         </div>
@@ -580,7 +616,8 @@ function LibrarySongsVirtualList({
                         </div>
                       </TableCell>
                       <TableCell className="overflow-hidden px-3 py-2 align-middle whitespace-normal">
-                        <div className="line-clamp-2 text-muted-foreground">
+                        {/* One line on touch screens: the links' padded hit area needs the box to stay one tall. */}
+                        <div className="line-clamp-2 text-muted-foreground pointer-coarse:block pointer-coarse:truncate pointer-coarse:py-3.5">
                           {track.artists && track.artists.length > 0 ? (
                             track.artists.map((artist, i) => (
                               <span key={artist.id} className="inline">
@@ -588,7 +625,8 @@ function LibrarySongsVirtualList({
                                 <Link
                                   to="/app/library/artists/$id"
                                   params={{ id: artist.id }}
-                                  className="text-primary underline-offset-4 hover:underline"
+                                  // Touch: a box of its own, so that a short name ("AC/DC") is still 44px wide.
+                                  className="text-primary underline-offset-4 pointer-coarse:-my-3.5 pointer-coarse:inline-block pointer-coarse:max-w-full pointer-coarse:min-w-11 pointer-coarse:truncate pointer-coarse:py-3.5 pointer-coarse:align-top pointer-coarse:text-muted-foreground hover:underline"
                                   onClick={(e) => e.stopPropagation()}
                                 >
                                   {artist.name}
@@ -604,7 +642,7 @@ function LibrarySongsVirtualList({
                         <Link
                           to="/app/library/albums/$id"
                           params={{ id: track.albumId }}
-                          className="block truncate text-primary underline-offset-4 hover:underline"
+                          className="block truncate text-primary underline-offset-4 pointer-coarse:py-3.5 pointer-coarse:text-muted-foreground hover:underline"
                           onClick={(e) => e.stopPropagation()}
                         >
                           {albumName}
@@ -616,7 +654,10 @@ function LibrarySongsVirtualList({
                           : track.trackNumber}
                       </TableCell>
                       <TableCell className="px-3 py-2 text-right text-muted-foreground tabular-nums">
-                        {formatDuration(track.duration)}
+                        <div className="flex items-center justify-end gap-1">
+                          {formatDuration(track.duration)}
+                          <TrackActionsButton title={track.title} className="-my-2 -mr-3" />
+                        </div>
                       </TableCell>
                     </TableRow>
                   </ContextMenuTrigger>
@@ -844,7 +885,7 @@ function LibrarySongsPage() {
     return (
       <div className={paddedShellClass}>
         {toolbar}
-        <EmptyState icon={MusicNoteIcon} title="No songs match these filters">
+        <EmptyState icon={ENTITY_ICONS.track} title="No songs match these filters">
           <Button
             type="button"
             variant="outline"
@@ -861,10 +902,14 @@ function LibrarySongsPage() {
     return (
       <div className={paddedShellClass}>
         <EmptyState
-          icon={MusicNoteIcon}
+          icon={ENTITY_ICONS.track}
           title="No songs in your library."
-          description="Add an album with audio files to see its songs here."
-        />
+          description="Create an album with audio files to see its songs here."
+        >
+          <Button asChild>
+            <Link to="/app/library/albums/create">New album</Link>
+          </Button>
+        </EmptyState>
       </div>
     );
   }
@@ -872,9 +917,12 @@ function LibrarySongsPage() {
   const variant = isMobile ? 'mobile' : 'desktop';
 
   return (
-    <div className={songsLoadedShellClass}>
+    // A clipping, height-bound shell would stop phones from scrolling the page.
+    <div className={isMobile ? 'flex min-w-0 flex-col gap-4 px-4 pt-4' : songsLoadedShellClass}>
       {toolbar}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div
+        className={isMobile ? 'min-w-0' : 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'}
+      >
         <LibrarySongsVirtualList
           key={`${variant}:${listKey}`}
           variant={variant}

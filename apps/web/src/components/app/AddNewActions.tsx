@@ -1,26 +1,27 @@
 import { SubHeader } from '@/components/app/SubHeader';
 import { clickableFocusClass } from '@/lib/clickable-props';
 import { cn } from '@/lib/utils';
-import { CaretRightIcon, DiscIcon, PlaylistIcon, UsersThreeIcon } from '@phosphor-icons/react';
+import { ENTITY_ICONS } from '@/lib/entity-icons';
+import { CaretRightIcon } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 
 const ACTIONS = [
   {
     title: 'Album',
     description: 'Upload songs as a new album',
-    icon: DiscIcon,
+    icon: ENTITY_ICONS.album,
     to: '/app/library/albums/create',
   },
   {
     title: 'Artist',
     description: 'Create an artist profile',
-    icon: UsersThreeIcon,
+    icon: ENTITY_ICONS.artist,
     to: '/app/library/artists/create',
   },
   {
     title: 'Playlist',
     description: 'Collect songs from your library',
-    icon: PlaylistIcon,
+    icon: ENTITY_ICONS.playlist,
     to: '/app/playlists/create',
   },
 ] as const;

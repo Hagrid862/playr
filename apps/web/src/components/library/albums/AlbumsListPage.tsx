@@ -14,6 +14,7 @@ import { useInfiniteScrollFetch } from '@/hooks/useInfiniteScrollFetch';
 import { useLibraryListSearch } from '@/hooks/useLibraryListSearch';
 import { LIBRARY_SCROLL_CLEAR_PLAYER_CLASS } from '@/lib/app-player-layout';
 import { UNKNOWN_ALBUM_LABEL, UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';
+import { ENTITY_ICONS } from '@/lib/entity-icons';
 import { releaseYear } from '@/lib/format-time';
 import {
   defaultSortOrder,
@@ -25,7 +26,8 @@ import { MEDIA_GRID_CLASS } from '@/lib/media-grid';
 import { cn } from '@/lib/utils';
 import { useLibraryViewStore } from '@/stores/library-view.store';
 import { type LibraryAlbumListSortBy, type ZodAlbum, AlbumSystemKind } from '@repo/contracts';
-import { DiscIcon, WarningIcon } from '@phosphor-icons/react';
+import { WarningIcon } from '@phosphor-icons/react';
+import { Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
 
 const LIST_PAGE_SIZE = 50;
@@ -135,7 +137,7 @@ export function AlbumsListPage({
 
     if (albums.length === 0) {
       return isFiltered ? (
-        <EmptyState icon={DiscIcon} title="No albums match these filters">
+        <EmptyState icon={ENTITY_ICONS.album} title="No albums match these filters">
           <Button
             type="button"
             variant="outline"
@@ -146,10 +148,14 @@ export function AlbumsListPage({
         </EmptyState>
       ) : (
         <EmptyState
-          icon={DiscIcon}
+          icon={ENTITY_ICONS.album}
           title="No albums found"
-          description="Your library is empty. Add your first album to get started."
-        />
+          description="Your library is empty. Create your first album to get started."
+        >
+          <Button asChild>
+            <Link to="/app/library/albums/create">New album</Link>
+          </Button>
+        </EmptyState>
       );
     }
 
@@ -163,7 +169,9 @@ export function AlbumsListPage({
       const shared = {
         title,
         coverUrl: album.cover?.url ?? undefined,
-        placeholderIcon: <DiscIcon className="size-1/2 text-muted-foreground" weight="duotone" />,
+        placeholderIcon: (
+          <ENTITY_ICONS.album className="size-1/2 text-muted-foreground" weight="duotone" />
+        ),
         contextMenu: <AlbumLibraryContextMenu album={album} />,
       };
 
@@ -172,8 +180,8 @@ export function AlbumsListPage({
           key={album.id}
           {...shared}
           id={album.id}
-          // Sorted by year, the year says more than the type.
-          subtitle={`${artists} - ${sort === 'year' ? (year ?? 'no year') : album.type}`}
+          // Same as on Home: just who made it, plus the year when sorted by it.
+          subtitle={sort === 'year' ? `${artists} - ${year ?? 'no year'}` : artists}
           link="/app/library/albums/$id"
         />
       ) : (

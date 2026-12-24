@@ -1232,7 +1232,7 @@ describe('LibraryAlbumFromFilesForm', () => {
     expect(await screen.findByRole('heading', { name: /new artist/i })).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/artist name/i), 'Modal Artist');
-    await user.click(screen.getByRole('button', { name: /add artist/i }));
+    await user.click(screen.getByRole('button', { name: /create artist/i }));
 
     await waitFor(() => {
       expect(screen.queryByRole('heading', { name: /new artist/i })).not.toBeInTheDocument();
@@ -1263,7 +1263,7 @@ describe('LibraryAlbumFromFilesForm', () => {
     expect(await screen.findByRole('heading', { name: /new artist/i })).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/artist name/i), 'Modal Artist');
-    await user.click(screen.getByRole('button', { name: /add artist/i }));
+    await user.click(screen.getByRole('button', { name: /create artist/i }));
 
     await waitFor(() => {
       expect(screen.queryByRole('heading', { name: /new artist/i })).not.toBeInTheDocument();

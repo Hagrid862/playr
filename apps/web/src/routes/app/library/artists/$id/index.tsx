@@ -236,7 +236,7 @@ function RouteComponent() {
               <p className="text-muted-foreground text-sm font-medium">No albums yet</p>
               <Button variant="link" asChild className="mt-2 h-auto p-0 text-primary">
                 <Link to="/app/library/artists/$id/add-content" params={{ id }}>
-                  Add your first album
+                  New album
                 </Link>
               </Button>
             </div>

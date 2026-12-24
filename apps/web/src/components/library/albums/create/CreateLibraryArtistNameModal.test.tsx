@@ -26,13 +26,13 @@ vi.mock('@/components/ui/dialog', async (importOriginal) => {
   };
 });
 
-/** Lets "Add artist" stay clickable when empty so `handleConfirm` runs its trimmed-name guard (production uses `disabled`). */
+/** Lets "Create artist" stay clickable when empty so `handleConfirm` runs its trimmed-name guard (production uses `disabled`). */
 vi.mock('@/components/ui/button', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/components/ui/button')>();
   return {
     ...actual,
     Button: ({ onClick, children, ...rest }: ComponentProps<'button'>) => {
-      const isAddOrChecking = children === 'Add artist' || children === 'Checking…';
+      const isAddOrChecking = children === 'Create artist' || children === 'Checking…';
       const isChecking = children === 'Checking…';
       return (
         <button
@@ -81,7 +81,7 @@ describe('CreateLibraryArtistNameModal', () => {
     );
 
     await user.type(screen.getByLabelText(/artist name/i), 'New Artist');
-    await user.click(screen.getByRole('button', { name: /add artist/i }));
+    await user.click(screen.getByRole('button', { name: /create artist/i }));
 
     expect(onConfirm).toHaveBeenCalledWith('New Artist');
     expect(onOpenChange).toHaveBeenCalledWith(false);
@@ -99,7 +99,7 @@ describe('CreateLibraryArtistNameModal', () => {
     );
 
     await user.type(screen.getByLabelText(/artist name/i), 'Taken');
-    await user.click(screen.getByRole('button', { name: /add artist/i }));
+    await user.click(screen.getByRole('button', { name: /create artist/i }));
 
     expect(onConfirm).not.toHaveBeenCalled();
     expect(screen.getByText(/already added an artist with this name/i)).toBeInTheDocument();
@@ -119,7 +119,7 @@ describe('CreateLibraryArtistNameModal', () => {
     );
 
     await user.type(screen.getByLabelText(/artist name/i), 'Existing');
-    await user.click(screen.getByRole('button', { name: /add artist/i }));
+    await user.click(screen.getByRole('button', { name: /create artist/i }));
 
     expect(onConfirm).not.toHaveBeenCalled();
     expect(screen.getByText(/already exists in your library/i)).toBeInTheDocument();
@@ -139,7 +139,7 @@ describe('CreateLibraryArtistNameModal', () => {
     );
 
     await user.type(screen.getByLabelText(/artist name/i), 'Err');
-    await user.click(screen.getByRole('button', { name: /add artist/i }));
+    await user.click(screen.getByRole('button', { name: /create artist/i }));
 
     expect(onConfirm).not.toHaveBeenCalled();
     expect(screen.getByText(/could not verify name/i)).toBeInTheDocument();
@@ -156,7 +156,7 @@ describe('CreateLibraryArtistNameModal', () => {
       />,
     );
 
-    const addBtn = screen.getByRole('button', { name: /add artist/i });
+    const addBtn = screen.getByRole('button', { name: /create artist/i });
     await user.click(addBtn);
     expect(onConfirm).not.toHaveBeenCalled();
   });
@@ -204,8 +204,8 @@ describe('CreateLibraryArtistNameModal', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: /add artist/i })).not.toBeDisabled();
-    await user.click(screen.getByRole('button', { name: /add artist/i }));
+    expect(screen.getByRole('button', { name: /create artist/i })).not.toBeDisabled();
+    await user.click(screen.getByRole('button', { name: /create artist/i }));
     expect(onConfirm).not.toHaveBeenCalled();
     expect(checkLibraryArtistNameAvailability).not.toHaveBeenCalled();
   });
@@ -222,7 +222,7 @@ describe('CreateLibraryArtistNameModal', () => {
     );
 
     await user.type(screen.getByLabelText(/artist name/i), '   ');
-    await user.click(screen.getByRole('button', { name: /add artist/i }));
+    await user.click(screen.getByRole('button', { name: /create artist/i }));
 
     expect(checkLibraryArtistNameAvailability).not.toHaveBeenCalled();
     expect(onConfirm).not.toHaveBeenCalled();
