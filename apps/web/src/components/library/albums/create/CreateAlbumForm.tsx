@@ -7,6 +7,7 @@ import { Link } from '@tanstack/react-router';
 import { SyntheticEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { CreateAlbumDetails } from './CreateAlbumDetails';
 import { CreateAlbumModals } from './CreateAlbumModals';
+import { albumTypeDisplayName } from '@/lib/library/albumDetailMeta';
 
 interface CreateAlbumFormProps {
   id?: string;
@@ -40,7 +41,7 @@ export function CreateAlbumForm({
   const [isFormatModalOpen, setIsFormatModalOpen] = useState(false);
   const [isMultipleFilesModalOpen, setIsMultipleFilesModalOpen] = useState(false);
 
-  const typeLabel = type.charAt(0).toUpperCase() + type.slice(1);
+  const typeLabel = albumTypeDisplayName(type);
 
   const handleFileChange = useCallback(
     (file: File | null) => {

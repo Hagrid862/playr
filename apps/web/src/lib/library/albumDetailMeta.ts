@@ -32,6 +32,7 @@ export function buildGenreMiddleSegment(names: string[]): {
 
 /** Same label shape as album type options in `EditAlbumMetadata`. */
 export function albumTypeDisplayName(type: AlbumType): string {
+  if (type === AlbumType.ep) return 'EP';
   const entry = Object.entries(AlbumType).find(([, v]) => v === type);
   const key = entry?.[0] ?? 'album';
   return key.charAt(0).toUpperCase() + key.slice(1);

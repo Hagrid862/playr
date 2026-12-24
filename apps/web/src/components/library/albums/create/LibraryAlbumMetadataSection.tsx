@@ -23,10 +23,11 @@ import { isLocalPendingArtistId } from './pendingLibraryArtist';
 import { isLocalPendingGenreId } from './pendingLibraryGenre';
 import type { LibraryAlbumFromFilesFormData } from './useLibraryAlbumFromFilesForm';
 import { LIBRARY_ALBUM_ARTIST_NONE_VALUE } from './libraryAlbumArtistConstants';
+import { albumTypeDisplayName } from '@/lib/library/albumDetailMeta';
 
-const albumTypeOptions = Object.entries(AlbumType).map(([key, value]) => ({
+const albumTypeOptions = Object.values(AlbumType).map((value) => ({
   value,
-  label: key.charAt(0).toUpperCase() + key.slice(1),
+  label: albumTypeDisplayName(value),
 }));
 
 interface LibraryAlbumMetadataSectionProps {
