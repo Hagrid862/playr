@@ -10,6 +10,7 @@ export const CreateLibraryAlbumRequestSchema = z.object({
   name: zodRequiredString("Album name is required").pipe(
     z
       .string()
+      .trim()
       .min(1, "Album name is required")
       .max(255, "Album name must be 255 characters or less"),
   ),

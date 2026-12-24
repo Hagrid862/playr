@@ -7,6 +7,7 @@ import { libraryGenreIdsSchema } from "../../utils/genre-ids";
 export const UpdateLibraryAlbumRequestSchema = z.object({
   name: z
     .string()
+    .trim()
     .min(1, "Album name cannot be empty")
     .max(255, "Album name must be 255 characters or less")
     .optional(),

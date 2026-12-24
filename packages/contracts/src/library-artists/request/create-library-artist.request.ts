@@ -5,6 +5,7 @@ export const CreateLibraryArtistRequestSchema = z.object({
   name: zodRequiredString("Artist name is required").pipe(
     z
       .string()
+      .trim()
       .min(1, "Artist name is required")
       .max(255, "Artist name must be 255 characters or less"),
   ),

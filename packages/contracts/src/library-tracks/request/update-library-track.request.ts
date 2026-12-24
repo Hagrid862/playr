@@ -5,6 +5,7 @@ import { libraryGenreIdsSchema } from "../../utils/genre-ids";
 export const UpdateLibraryTrackRequestSchema = z.object({
   title: z
     .string()
+    .trim()
     .min(1, "Track title cannot be empty")
     .max(255, "Track title must be 255 characters or less")
     .optional(),

@@ -7,6 +7,7 @@ const BulkCreateLibraryTrackItemSchema = z.object({
   title: zodRequiredString("Track title is required").pipe(
     z
       .string()
+      .trim()
       .min(1, "Track title is required")
       .max(255, "Track title must be 255 characters or less"),
   ),
