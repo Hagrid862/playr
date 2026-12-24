@@ -109,16 +109,8 @@ export class ForgotPasswordPage {
     await expect(field.locator('[data-slot="field-error"]')).toHaveText(error);
   }
 
-  async expectSendResetCodeButtonDisabled() {
-    await expect(this.sendResetCodeButton).toBeDisabled();
-  }
-
   async expectSendResetCodeButtonEnabled() {
     await expect(this.sendResetCodeButton).toBeEnabled();
-  }
-
-  async expectResetPasswordButtonDisabled() {
-    await expect(this.resetPasswordButton).toBeDisabled();
   }
 
   async expectResetPasswordButtonEnabled() {

@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { SyntheticEvent, useState } from 'react';
 import { AuthCard, AuthPage } from '@/components/auth/AuthCard';
+import { focusFirstInvalidField } from '@/components/auth/focus-first-invalid-field';
 import { useResendTimer } from '@/hooks/use-resend-timer';
 import { useForgotPassword, useRecoverPassword } from '@/hooks/api/auth';
 import { useForgotPasswordForm } from '@/hooks/forms/useForgotPasswordForm.ts';
@@ -35,7 +36,6 @@ export function RouteComponent() {
 
   const {
     formData: forgotPasswordFormData,
-    isFormValid: forgotPasswordIsFormValid,
     setTouched: forgotPasswordSetTouched,
     handleChange: forgotPasswordHandleChange,
     handleBlur: forgotPasswordHandleBlur,
@@ -45,7 +45,6 @@ export function RouteComponent() {
 
   const {
     formData: recoverPasswordFormData,
-    isFormValid: recoverPasswordIsFormValid,
     isPasswordFocused,
     setIsPasswordFocused,
     setTouched: recoverPasswordSetTouched,
@@ -58,7 +57,10 @@ export function RouteComponent() {
   const onForgotPasswordSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = forgotPasswordHandleSubmit();
-    if (!data) return;
+    if (!data) {
+      focusFirstInvalidField(e.currentTarget);
+      return;
+    }
 
     try {
       await forgotPassword(data);
@@ -74,7 +76,10 @@ export function RouteComponent() {
   const onRecoverPasswordSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = recoverPasswordHandleSubmit();
-    if (!data) return;
+    if (!data) {
+      focusFirstInvalidField(e.currentTarget);
+      return;
+    }
 
     try {
       await recoverPassword(data);
@@ -130,7 +135,6 @@ export function RouteComponent() {
         >
           <ForgotPasswordForm
             formData={forgotPasswordFormData}
-            isValid={forgotPasswordIsFormValid}
             resendTimer={resendTimer}
             isLoading={forgotPasswordIsLoading}
             onSubmit={onForgotPasswordSubmit}
@@ -160,7 +164,6 @@ export function RouteComponent() {
         >
           <RecoverPasswordForm
             formData={recoverPasswordFormData}
-            isValid={recoverPasswordIsFormValid}
             isLoading={recoverPasswordIsLoading}
             onSubmit={onRecoverPasswordSubmit}
             onChange={recoverPasswordHandleChange}

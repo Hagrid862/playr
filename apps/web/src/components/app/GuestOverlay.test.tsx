@@ -19,6 +19,7 @@ describe('GuestOverlay', () => {
     expect(screen.getByText('Playr')).toBeInTheDocument();
     expect(screen.getByText('Your music, your way')).toBeInTheDocument();
     expect(screen.getByText(/Stream your favorite songs/)).toBeInTheDocument();
+    expect(screen.queryByText('Join now!')).not.toBeInTheDocument();
   });
 
   it('renders login and register links', () => {

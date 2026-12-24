@@ -24,10 +24,11 @@ interface AuthPageProps {
 /** Full-screen shell shared by all account pages (sign in, sign up, password reset...). */
 export function AuthPage({ children, showBackLink = false, below }: AuthPageProps) {
   return (
-    <div className="relative flex min-h-dvh w-full flex-col items-center justify-center bg-background px-4 py-16">
+    // Touch screens get 44px targets on every control of the account pages.
+    <div className="relative flex min-h-dvh w-full flex-col items-center justify-center bg-background px-4 py-16 [@media(max-height:32rem)]:py-4 pointer-coarse:[&_:is(input,button,a,[role=button])]:min-h-11 pointer-coarse:[&_[data-slot=input-otp-slot]]:min-h-11">
       {showBackLink && (
         <div className="absolute top-4 left-4 md:top-8 md:left-8">
-          <Button variant="ghost" size="icon" asChild className="h-10 w-10">
+          <Button variant="ghost" size="icon" asChild className="h-10 w-10 pointer-coarse:size-11">
             <Link to="/app" aria-label="Back to Playr">
               <ArrowLeftIcon size={24} aria-hidden />
             </Link>
@@ -68,14 +69,17 @@ export function AuthCard({
   const header = (
     <CardHeader className={aside ? 'p-0 pb-4' : undefined}>
       <CardTitle className="text-2xl">{title}</CardTitle>
-      {description && <CardDescription className="py-2">{description}</CardDescription>}
+      {/* Landscape phones: the form's button has to stay above the fold. */}
+      {description && (
+        <CardDescription className="py-2 short:hidden">{description}</CardDescription>
+      )}
     </CardHeader>
   );
 
   return (
     <Card
       className={cn(
-        'w-full max-w-sm',
+        'w-full max-w-sm short:gap-2 short:py-3',
         aside && 'max-w-md gap-0 overflow-hidden pt-0 pb-0 lg:max-w-4xl',
         className,
       )}
@@ -94,7 +98,7 @@ export function AuthCard({
       ) : (
         <>
           {header}
-          <CardContent className="grid gap-6">{children}</CardContent>
+          <CardContent className="grid gap-6 short:gap-3">{children}</CardContent>
         </>
       )}
       {footer && (

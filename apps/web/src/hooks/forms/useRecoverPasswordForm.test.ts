@@ -235,4 +235,21 @@ describe('useRecoverPasswordForm', () => {
     });
     expect(result.current.isPasswordFocused).toBe(false);
   });
+
+  it('names every empty field, and a mismatch while other fields are still invalid', () => {
+    const { result } = renderHook(() => useRecoverPasswordForm());
+
+    act(() => {
+      result.current.handleSubmit();
+    });
+    expect(result.current.getFieldError('otpCode')).toBe('Verification code is required');
+    expect(result.current.getFieldError('newPassword')).toBe('New password is required');
+    expect(result.current.getFieldError('confirmPassword')).toBe('Please confirm your password');
+
+    act(() => {
+      result.current.handleChange('newPassword', 'Password123!');
+      result.current.handleChange('confirmPassword', 'Password124!');
+    });
+    expect(result.current.getFieldError('confirmPassword')).toBe('Passwords do not match');
+  });
 });

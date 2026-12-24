@@ -24,7 +24,6 @@ vi.mock('@/components/ui/input-otp', () => ({
 describe('VerifyEmailForm', () => {
   const defaultProps = {
     formData: { email: 'test@example.com', otpCode: '' },
-    isValid: false,
     isVerifyEmailLoading: false,
     onSubmit: vi.fn((e) => e.preventDefault()),
     onChange: vi.fn(),
@@ -80,7 +79,7 @@ describe('VerifyEmailForm', () => {
   });
 
   it('should call onSubmit when form is submitted', () => {
-    render(<VerifyEmailForm {...defaultProps} isValid={true} />);
+    render(<VerifyEmailForm {...defaultProps} />);
     fireEvent.submit(screen.getByRole('button', { name: /verify/i }).closest('form')!);
     expect(defaultProps.onSubmit).toHaveBeenCalled();
   });
@@ -115,9 +114,9 @@ describe('VerifyEmailForm', () => {
     expect(spinner).toBeInTheDocument();
   });
 
-  it('should disable verify button when isValid is false', () => {
-    render(<VerifyEmailForm {...defaultProps} isValid={false} />);
-    expect(screen.getByRole('button', { name: /verify/i })).toBeDisabled();
+  it('keeps the verify button enabled without a code, so submitting can explain it', () => {
+    render(<VerifyEmailForm {...defaultProps} />);
+    expect(screen.getByRole('button', { name: /verify/i })).toBeEnabled();
   });
 
   it('focuses the code input on mount', () => {

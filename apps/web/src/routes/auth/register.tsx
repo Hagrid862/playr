@@ -1,5 +1,6 @@
 import { AuthCard, AuthPage } from '@/components/auth/AuthCard';
 import { RegisterForm } from '@/components/auth/RegisterForm';
+import { focusFirstInvalidField } from '@/components/auth/focus-first-invalid-field';
 import { RegisterWelcomePanel } from '@/components/auth/RegisterWelcomePanel';
 import { Button } from '@/components/ui/button';
 import { useRegister } from '@/hooks/api/auth';
@@ -20,7 +21,6 @@ export function RouteComponent() {
   const {
     formData,
     errors,
-    isFormValid,
     isPasswordFocused,
     showPasswordError,
     handleChange,
@@ -33,6 +33,7 @@ export function RouteComponent() {
   const onSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = handleSubmit();
+    if (!data) focusFirstInvalidField(e.currentTarget);
     if (data) {
       try {
         const response = await registerUser(data);
@@ -68,7 +69,7 @@ export function RouteComponent() {
             type="submit"
             color="primary"
             className="w-full"
-            disabled={!isFormValid || isLoading}
+            disabled={isLoading}
           >
             {isLoading ? (
               <>

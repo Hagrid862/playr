@@ -11,7 +11,6 @@ import { blurAfterClick } from '@/lib/blur-after-click';
 
 interface RecoverPasswordFormProps {
   formData: FormData;
-  isValid: boolean;
   isLoading: boolean;
   isPasswordFocused: boolean;
   onSubmit: (e: SyntheticEvent<HTMLFormElement>) => void | Promise<void>;
@@ -26,7 +25,6 @@ interface RecoverPasswordFormProps {
 
 export function RecoverPasswordForm({
   formData,
-  isValid,
   isLoading,
   isPasswordFocused,
   onSubmit,
@@ -44,7 +42,7 @@ export function RecoverPasswordForm({
   const confirmPasswordError = getFieldError('confirmPassword');
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-4">
+    <form onSubmit={onSubmit} className="grid gap-4" noValidate>
       {/* OTP Code - 8 digits */}
       <Field data-invalid={!!otpError} className="grid gap-2">
         <FieldLabel htmlFor="otp-code">Verification code</FieldLabel>
@@ -59,9 +57,10 @@ export function RecoverPasswordForm({
             value={formData.otpCode}
             onChange={(value) => onChange('otpCode', value)}
             onBlur={(e) => blurAfterClick(e.currentTarget, () => onBlur('otpCode'))}
+            containerClassName="w-full min-w-0"
             disabled={isLoading}
           >
-            <InputOTPGroup className="gap-1 *:data-[slot=input-otp-slot]:h-10 *:data-[slot=input-otp-slot]:w-8 sm:*:data-[slot=input-otp-slot]:h-12 sm:*:data-[slot=input-otp-slot]:w-10 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border *:data-[slot=input-otp-slot]:text-xl">
+            <InputOTPGroup className="w-full justify-center gap-1 *:data-[slot=input-otp-slot]:h-10 *:data-[slot=input-otp-slot]:w-full *:data-[slot=input-otp-slot]:max-w-8 *:data-[slot=input-otp-slot]:min-w-0 *:data-[slot=input-otp-slot]:flex-1 sm:*:data-[slot=input-otp-slot]:h-12 sm:*:data-[slot=input-otp-slot]:max-w-10 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border *:data-[slot=input-otp-slot]:text-xl">
               <InputOTPSlot index={0} />
               <InputOTPSlot index={1} />
               <InputOTPSlot index={2} />
@@ -136,7 +135,7 @@ export function RecoverPasswordForm({
         </div>
       )}
 
-      <Button type="submit" className="w-full" disabled={!isValid || isLoading}>
+      <Button type="submit" className="w-full" disabled={isLoading}>
         {isLoading ? (
           <>
             <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" />

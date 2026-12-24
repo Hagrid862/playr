@@ -26,6 +26,7 @@ export const useForgotPasswordForm = (email = '') => {
     result.error.issues.forEach((issue) => {
       errs[issue.path[0] as keyof FormData] = issue.message;
     });
+    if (!formData.email) errs.email = 'Email is required';
     return errs;
   }, [formData]);
 

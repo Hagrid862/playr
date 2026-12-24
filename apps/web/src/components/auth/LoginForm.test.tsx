@@ -7,7 +7,6 @@ describe('LoginForm', () => {
   const mockProps = {
     formData: { email: '', password: '' },
     isLoading: false,
-    isValid: false,
     onSubmit: vi.fn((e) => e.preventDefault()),
     onChange: vi.fn(),
     onBlur: vi.fn(),
@@ -50,18 +49,13 @@ describe('LoginForm', () => {
     expect(await screen.findByRole('button', { name: /signing in.../i })).toBeDisabled();
   });
 
-  it('disables submit button when invalid', async () => {
-    customRenderWithRouter(<LoginForm {...mockProps} isValid={false} />);
-    expect(await screen.findByRole('button', { name: /^sign in$/i })).toBeDisabled();
-  });
-
-  it('enables submit button when valid and not loading', async () => {
-    customRenderWithRouter(<LoginForm {...mockProps} isValid={true} isLoading={false} />);
+  it('keeps the submit button enabled for an empty form, so submitting can explain it', async () => {
+    customRenderWithRouter(<LoginForm {...mockProps} />);
     expect(await screen.findByRole('button', { name: /^sign in$/i })).toBeEnabled();
   });
 
   it('calls onSubmit when form is submitted', async () => {
-    customRenderWithRouter(<LoginForm {...mockProps} isValid={true} />);
+    customRenderWithRouter(<LoginForm {...mockProps} />);
     const button = await screen.findByRole('button', { name: /^sign in$/i });
     const form = button.closest('form');
     if (form) {

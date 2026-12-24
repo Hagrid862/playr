@@ -37,8 +37,15 @@ export const useRecoverPasswordForm = () => {
 
     const errs: Partial<Record<keyof FormData, string>> = {};
     result.error.issues.forEach((issue) => {
-      errs[issue.path[0] as keyof FormData] = issue.message;
+      errs[issue.path[0] as keyof FormData] ??= issue.message;
     });
+    if (!formData.otpCode) errs.otpCode = 'Verification code is required';
+    if (!formData.newPassword) errs.newPassword = 'New password is required';
+    // The schema compares the passwords only once everything else is valid.
+    if (!formData.confirmPassword) errs.confirmPassword = 'Please confirm your password';
+    else if (formData.confirmPassword !== formData.newPassword) {
+      errs.confirmPassword = 'Passwords do not match';
+    }
     return errs;
   }, [formData]);
 

@@ -29,6 +29,7 @@ import {
 import { PlaylistSystemRole, type LibraryPlaylistPinRowSchema } from '@repo/contracts';
 import { useLibraryPlaylistPins } from '@/hooks/api/library-playlists/useLibraryPlaylistPins';
 import { useSignOut } from '@/hooks/useSignOut';
+import { useAuthStore } from '@/stores/auth.store';
 import { Link, useLocation } from '@tanstack/react-router';
 import { useSearchPreferencesStore } from '@/stores/search-preferences.store';
 import { z } from 'zod';
@@ -43,6 +44,7 @@ const LARGE_BREAKPOINT = '(min-width: 1200px)';
 export function AppSidebar() {
   const location = useLocation();
   const { signOut, isSigningOut } = useSignOut();
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const { data: pinsResponse } = useLibraryPlaylistPins();
   const pins = pinsResponse?.data ?? [];
   const { lastSearch } = useSearchPreferencesStore();
@@ -278,17 +280,24 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton onClick={() => void signOut()} disabled={isSigningOut}>
-              {isSigningOut && <Spinner className="mr-2" />}
-              <SignOutIcon />
-              <span>Log out</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter>
+      {/* The sidebar also sits behind the guest welcome card, where there is nothing to log out of. */}
+      {isAuthenticated && (
+        <SidebarFooter>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                aria-label="Log out"
+                onClick={() => void signOut()}
+                disabled={isSigningOut}
+              >
+                {isSigningOut && <Spinner className="mr-2" />}
+                <SignOutIcon />
+                <span>Log out</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+      )}
       <SidebarRail />
     </Sidebar>
   );
