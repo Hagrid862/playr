@@ -43,7 +43,9 @@ export function AddAlbumToPlaylistSubmenu({ albumId }: { albumId: string }) {
     } else if (addedCount === trackCount) {
       toast.success('Added album to playlist');
     } else {
-      toast.success(`Added ${pluralize(trackCount, 'song')} (${addedCount} new)`);
+      toast.success(
+        `Added ${pluralize(addedCount, 'song')}; ${trackCount - addedCount} already in the playlist`,
+      );
     }
   };
 

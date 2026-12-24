@@ -38,7 +38,7 @@ export class AddPlaylistTrackHandler implements ICommandHandler<AddPlaylistTrack
       throw new BadRequestException('Track is not in your library');
     }
 
-    await this.playlistRepository.addTrackToPlaylist(playlistId, body.trackId);
-    return { ok: true as const };
+    const added = await this.playlistRepository.addTrackToPlaylist(playlistId, body.trackId);
+    return { ok: true as const, added };
   }
 }

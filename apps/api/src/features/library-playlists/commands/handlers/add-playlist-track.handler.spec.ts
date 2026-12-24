@@ -71,11 +71,11 @@ describe('AddPlaylistTrackHandler', () => {
     libraryRepository.getByUserId.mockResolvedValue(mockLibrary);
     playlistRepository.findActiveLibraryPlaylist.mockResolvedValue(mockPlaylist);
     libraryTrackRepository.getByLibraryAndTrack.mockResolvedValue({ id: 'link-123' } as any);
-    playlistRepository.addTrackToPlaylist.mockResolvedValue(undefined as any);
+    playlistRepository.addTrackToPlaylist.mockResolvedValue(true);
 
     const result = await handler.execute(command);
 
-    expect(result).toEqual({ ok: true });
+    expect(result).toEqual({ ok: true, added: true });
     expect(libraryRepository.getByUserId).toHaveBeenCalledWith(mockUserId);
     expect(playlistRepository.findActiveLibraryPlaylist).toHaveBeenCalledWith(
       mockPlaylistId,
