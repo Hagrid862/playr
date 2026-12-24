@@ -12,6 +12,7 @@ import {
   Get,
   Headers,
   HttpStatus,
+  Logger,
   Param,
   ParseFilePipeBuilder,
   Patch,
@@ -33,6 +34,7 @@ import {
   StreamPreferredFormatSchema,
 } from '@repo/contracts';
 import type { Response } from 'express';
+import { pipeline, Readable } from 'stream';
 import { CreateLibraryTrackCommand } from './commands/impl/create-library-track.command';
 import { DeleteLibraryTrackCommand } from './commands/impl/delete-library-track.command';
 import { UpdateLibraryTrackCommand } from './commands/impl/update-library-track.command';
@@ -54,6 +56,8 @@ import { GetTrackStreamQuery } from './queries/impl/get-track-stream.query';
 @ApiTags('Library Tracks')
 @Controller('library/tracks')
 export class LibraryTracksController {
+  private readonly logger = new Logger(LibraryTracksController.name);
+
   constructor(
     private readonly commandBus: CommandBus,
     private readonly queryBus: QueryBus,
@@ -284,6 +288,15 @@ export class LibraryTracksController {
         new GetTrackStreamQuery(id, requestedQualityEnum, range, preferredFormat),
       );
 
+      const source = stream as Readable;
+      // The player drops a request on every seek, skip and track change. A storage body keeps
+      // one of the S3 client's sockets until it is read to the end or destroyed, and the client
+      // may already be gone by the time storage answers.
+      if (res.destroyed) {
+        source.destroy();
+        return;
+      }
+
       const { start, end, totalSize, mimeType, quality, format, isPartial } = metadata;
 
       res.status(isPartial ? HttpStatus.PARTIAL_CONTENT : HttpStatus.OK);
@@ -302,7 +315,19 @@ export class LibraryTracksController {
 
       res.set(headers);
 
-      stream.pipe(res);
+      // Destroying a half-read storage body makes it report "aborted", which is no failure when
+      // the response closed first.
+      let clientLeft = false;
+      res.once('close', () => {
+        clientLeft = !source.errored;
+      });
+
+      // Unlike pipe(), pipeline() destroys the source when the response closes early.
+      pipeline(source, res, (error) => {
+        if (error && !clientLeft) {
+          this.logger.error(`Failed to stream track ${id}`, error);
+        }
+      });
     } catch (error: unknown) {
       if (error instanceof Error && error.message === 'Requested range not satisfiable') {
         res.status(HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE).header({
