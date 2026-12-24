@@ -114,7 +114,7 @@ function RouteComponent() {
     try {
       await deleteArtist(id);
       setIsDeleteDialogOpen(false);
-      navigate({ to: '/app/library/artists' });
+      navigate({ to: '/app/library/artists', replace: true });
     } catch (error) {
       console.error('Failed to delete artist:', error);
     }

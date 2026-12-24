@@ -58,7 +58,11 @@ export const useDeleteLibraryPlaylist = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (playlistId: string) => deleteLibraryPlaylist(playlistId),
-    onSuccess: (_data, playlistId) => invalidatePlaylistQueries(qc, playlistId),
+    onSuccess: (_data, playlistId) => {
+      // Dropped, not refetched: Back must not show the playlist as if it were still there.
+      qc.removeQueries({ queryKey: ['library', 'playlists', playlistId] });
+      invalidatePlaylistQueries(qc);
+    },
   });
 };
 

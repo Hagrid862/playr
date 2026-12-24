@@ -89,7 +89,7 @@ function RouteComponent() {
       await deletePlaylist(playlistId);
       setIsDeleteDialogOpen(false);
       toast.success('Playlist deleted');
-      await navigate({ to: '/app/playlists' });
+      await navigate({ to: '/app/playlists', replace: true });
     } catch (e) {
       console.error(e);
       toast.error('Could not delete playlist');
