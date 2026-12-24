@@ -25,7 +25,10 @@ export interface ImportProgress {
   trackIds: Record<string, string>;
   /** Tracks whose audio is stored. */
   storedAudio: Record<string, true>;
-  /** Title of the track already holding this file, when it is not the title that was sent. */
+  /**
+   * Title of the track already holding this file: one that was on the album before, or one
+   * with a title other than the title that was sent.
+   */
   alreadyPresent: Record<string, string>;
   /** Why the latest attempt did not store a track's audio. */
   failures: Record<string, string>;
@@ -132,9 +135,10 @@ export const bulkCreateLibraryTracks = async ({
       throw new Error('Track count mismatch after creation');
     }
     batch.forEach((track, index) => {
-      progress.trackIds[track.id] = created[index].id;
-      const { title } = created[index];
-      if (title && title !== track.title.trim()) {
+      const { id, title } = created[index];
+      progress.trackIds[track.id] = id;
+      const wasOnAlbum = album.tracks?.some((t) => t.id === id);
+      if (title && (wasOnAlbum || title !== track.title.trim())) {
         progress.alreadyPresent[track.id] = title;
       }
     });

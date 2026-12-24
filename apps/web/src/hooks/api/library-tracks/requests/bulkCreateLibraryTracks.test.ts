@@ -63,6 +63,21 @@ describe('bulkCreateLibraryTracks', () => {
     expect(progress.failures).toEqual({});
   });
 
+  it('reports a file that a track already on the album holds, whatever its title', async () => {
+    const held = {
+      ...album,
+      tracks: [{ id: 'server-1', title: 'Track 1' }],
+    } as unknown as ZodAlbumInfer;
+    vi.mocked(apiClient).mockImplementation(async (endpoint) => {
+      if (endpoint.endsWith('/audio')) return { success: true } as never;
+      return { success: true, data: { tracks: [{ id: 'server-1', title: 'Track 1' }] } } as never;
+    });
+
+    const progress = await bulkCreateLibraryTracks({ album: held, tracks: [item(1)] });
+
+    expect(progress.alreadyPresent).toEqual({ 'local-1': 'Track 1' });
+  });
+
   it('splits more than 50 tracks into several requests', async () => {
     const tracks = Array.from({ length: 51 }, (_, index) => item(index + 1));
 

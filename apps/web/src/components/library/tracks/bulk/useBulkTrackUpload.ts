@@ -17,6 +17,12 @@ export function useBulkTrackUpload({
 
   const trackIds = useMemo(() => tracks.map((t) => t.id).join(','), [tracks]);
 
+  /** New files are numbered after this, so that they do not repeat a number on the album. */
+  const lastTrackNumber = useMemo(
+    () => Math.max(0, ...(album.tracks?.map((t) => t.trackNumber) ?? [])),
+    [album.tracks],
+  );
+
   useEffect(() => {
     if (tracks.length === 0) {
       return;
@@ -89,10 +95,10 @@ export function useBulkTrackUpload({
         const combined = [...prev, ...newTracks].sort((a, b) =>
           a.file.name.localeCompare(b.file.name, undefined, { numeric: true }),
         );
-        return combined.map((t, i) => ({ ...t, trackNumber: i + 1 }));
+        return combined.map((t, i) => ({ ...t, trackNumber: lastTrackNumber + i + 1 }));
       });
     },
-    [album.artists, album.name],
+    [album.artists, album.name, lastTrackNumber],
   );
 
   const updateTrack = useCallback(
@@ -113,11 +119,11 @@ export function useBulkTrackUpload({
         const filtered = prev.filter((t) => t.id !== id);
         return filtered.map((t, i) => ({
           ...t,
-          trackNumber: i + 1,
+          trackNumber: lastTrackNumber + i + 1,
         }));
       });
     },
-    [tracks],
+    [tracks, lastTrackNumber],
   );
 
   const clearAll = useCallback(() => {

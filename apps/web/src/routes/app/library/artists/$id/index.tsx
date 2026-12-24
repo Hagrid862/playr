@@ -267,7 +267,8 @@ function RouteComponent() {
             <DialogDescription>
               Are you sure you want to delete{' '}
               <span className="font-semibold text-foreground">{artist.name}</span>? This action
-              cannot be undone and will remove all associated local data.
+              cannot be undone. Their albums and songs stay in your library; any with no other
+              artist will show as Unknown artist.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
