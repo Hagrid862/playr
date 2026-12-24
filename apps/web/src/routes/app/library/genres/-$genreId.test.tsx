@@ -64,7 +64,7 @@ describe('genre page', () => {
 
     expect(await screen.findByText('Genre not found')).toBeInTheDocument();
     expect(screen.queryByText(/0 albums/)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to Genres' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Back to genres' })).toHaveAttribute(
       'href',
       '/app/library/genres',
     );

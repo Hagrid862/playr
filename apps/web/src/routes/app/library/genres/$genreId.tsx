@@ -1,7 +1,7 @@
 import { MediaCard } from '@/components/library/MediaCard';
 import { SongCard } from '@/components/library/SongCard';
 import { SongListHeader } from '@/components/library/SongListHeader';
-import { EmptyState } from '@/components/app/EmptyState';
+import { ResourceLoadError } from '@/components/app/ResourceLoadError';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -9,14 +9,13 @@ import { useDeleteLibraryTrack } from '@/hooks/api/library-tracks/useDeleteLibra
 import { useLibraryAlbumsInfinite } from '@/hooks/api/library-albums/useLibraryAlbumsInfinite';
 import { useLibraryGenre } from '@/hooks/api/library-genres/useLibraryGenre';
 import { useLibraryTracksInfinite } from '@/hooks/api/library-tracks/useLibraryTracksInfinite';
-import { ApiError } from '@/lib/api-error';
 import { UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';
 import { formatLoadedOfTotal } from '@/lib/display-format';
 import { getTrackAudioState } from '@/lib/library/trackAudioState';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import type { ZodLibraryAlbumInfer, ZodTrackListItem } from '@repo/contracts';
-import { DiscIcon, MusicNotesIcon } from '@phosphor-icons/react';
+import { DiscIcon } from '@phosphor-icons/react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -33,7 +32,7 @@ function GenreDetail() {
   const navigate = useNavigate();
   const [trackToDelete, setTrackToDelete] = useState<{ id: string; title: string } | null>(null);
 
-  const { data: genreData, error: genreError } = useLibraryGenre(genreId);
+  const { data: genreData, error: genreError, refetch: refetchGenre } = useLibraryGenre(genreId);
   const genre = genreData?.data;
 
   const albumsQuery = useLibraryAlbumsInfinite({ genreId, limit: GENRE_PAGE_SIZE });
@@ -127,17 +126,10 @@ function GenreDetail() {
   const tracksHasMore = tracksQuery.hasNextPage === true;
 
   // The album and song lists of an unknown genre are just empty, so only the genre itself tells.
-  if (genreError instanceof ApiError && genreError.status === 404) {
+  // A failed refetch keeps the genre already on screen
+  if (genreError && !genre) {
     return (
-      <EmptyState
-        icon={MusicNotesIcon}
-        title="Genre not found"
-        description="This genre does not exist or has been removed."
-      >
-        <Button asChild>
-          <Link to="/app/library/genres">Back to Genres</Link>
-        </Button>
-      </EmptyState>
+      <ResourceLoadError resource="genre" error={genreError} onRetry={() => void refetchGenre()} />
     );
   }
 

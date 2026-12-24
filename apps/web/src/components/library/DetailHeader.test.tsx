@@ -22,4 +22,12 @@ describe('DetailHeader', () => {
     expect(screen.getByText('Some Artist')).toBeInTheDocument();
     expect(screen.getAllByText('-')).toHaveLength(2);
   });
+
+  it('keeps each separator with the fact before it, so that no line starts with one', () => {
+    customRender(<DetailHeader kind="EP" title="Night Drive" facts={['4 songs']} artwork={null} />);
+
+    const separator = screen.getByText('-');
+    expect(separator.parentElement).toHaveTextContent('EP-');
+    expect(screen.getByText('4 songs').parentElement).toHaveTextContent(/^4 songs$/);
+  });
 });

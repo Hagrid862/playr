@@ -57,7 +57,7 @@ export function ArtistReleases({
             key={album.id}
             id={album.id}
             title={album.name}
-            subtitle={releaseYear(album.releaseDate) ?? 'Unknown'}
+            subtitle={releaseYear(album.releaseDate) ?? ''}
             coverUrl={album.cover?.url ?? undefined}
             link={`/app/library/albums/${album.id}`}
             placeholderIcon={
@@ -78,7 +78,7 @@ export function ArtistReleases({
           type="button"
           variant="outline"
           size="sm"
-          className="self-center"
+          className="self-center pointer-coarse:min-h-11 pointer-coarse:px-4"
           disabled={query.isFetchingNextPage}
           onClick={() => void query.fetchNextPage()}
         >

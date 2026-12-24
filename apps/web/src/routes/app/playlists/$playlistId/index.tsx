@@ -265,7 +265,7 @@ function RouteComponent() {
               </p>
             </div>
           ) : (
-            <div className="flex flex-col gap-8">
+            <div className="flex flex-col">
               <SongListHeader />
               <div className="flex flex-col">
                 {rows.map((row, i) => {

@@ -16,17 +16,14 @@ import { toast } from 'sonner';
 import { TooltipProvider } from './components/ui/tooltip';
 import { followOtherTabs, useAuthStore } from './stores/auth.store';
 import { NotFound } from './components/app/NotFound';
+import { shouldRetryQuery } from './lib/query-retry';
 import { ThemeProvider } from 'next-themes';
 
 // Create a client
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: (failureCount, error) => {
-        if (error.name === 'AbortError') return false;
-        if (error instanceof ApiError && error.status === 401) return false;
-        return failureCount < 3;
-      },
+      retry: shouldRetryQuery,
     },
   },
   mutationCache: new MutationCache({

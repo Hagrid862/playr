@@ -49,11 +49,14 @@ function ArtistsLayout() {
   const title = isCreate
     ? 'New artist'
     : isEdit
-      ? `Edit ${artist?.name ?? 'Artist'}`
+      ? // Still loading, or missing: the page below says which.
+        artist
+        ? `Edit ${artist.name}`
+        : 'Artist'
       : isAddContent
         ? 'New album'
         : isDetail
-          ? (artist?.name ?? 'Artist Detail')
+          ? (artist?.name ?? 'Artist')
           : 'Artists';
 
   return (

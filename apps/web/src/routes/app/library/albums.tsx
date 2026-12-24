@@ -34,11 +34,14 @@ function AlbumLayout() {
   const title = isCreate
     ? 'New album'
     : isEdit
-      ? `Edit ${album?.name ?? 'Album'}`
+      ? // Still loading, or missing: the page below says which.
+        album
+        ? `Edit ${album.name}`
+        : 'Album'
       : isAddContent
         ? 'Add songs'
         : isDetail
-          ? (album?.name ?? 'Album Detail')
+          ? (album?.name ?? 'Album')
           : 'Albums';
 
   return (

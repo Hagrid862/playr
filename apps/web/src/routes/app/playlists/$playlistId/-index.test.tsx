@@ -148,23 +148,28 @@ describe('playlist page without a playlist', () => {
     failedQuery.error = null;
   });
 
-  it.each([
-    [new ApiError(404, 'Not Found', {}), 'Playlist not found'],
-    [new Error('Network down'), 'Could not load playlist'],
-  ])('explains a failed load (%s) and offers a retry and a way back', async (error, title) => {
-    const user = userEvent.setup();
+  async function renderFailedPage(error: Error, title: string) {
     failedQuery.error = error;
     customRender(
       <Suspense>
         <Page />
       </Suspense>,
     );
-
     expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to playlists' })).toBeInTheDocument();
+  }
 
-    await user.click(screen.getByRole('button', { name: 'Try again' }));
+  it('says a missing playlist is gone and offers a way back', async () => {
+    await renderFailedPage(new ApiError(404, 'Not Found', {}), 'Playlist not found');
+
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
+
+  it('offers a retry after any other failure', async () => {
+    await renderFailedPage(new Error('Network down'), 'Could not load playlist');
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(refetch).toHaveBeenCalledOnce();
   });

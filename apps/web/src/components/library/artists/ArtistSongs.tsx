@@ -125,7 +125,7 @@ export function ArtistSongs({
           type="button"
           variant="outline"
           size="sm"
-          className="self-center"
+          className="self-center pointer-coarse:min-h-11 pointer-coarse:px-4"
           onClick={() => setShowAll((value) => !value)}
         >
           {showAll ? 'Show less' : `Show all ${tracks.length} songs`}

@@ -15,7 +15,6 @@ import {
   ListBulletsIcon,
   MusicNoteIcon,
   MusicNotesIcon,
-  HeartIcon,
   PencilIcon,
   PlusIcon,
   ShareIcon,
@@ -35,10 +34,12 @@ import { usePlayerStore } from '@/stores/player-store/player.store';
 import { useLibraryArtist } from '@/hooks/api/library-artists/useLibraryArtist';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
-import { DetailActions, DetailIconButton } from '@/components/library/DetailActions';
+import { DetailActions } from '@/components/library/DetailActions';
 import { DetailHeader } from '@/components/library/DetailHeader';
 import { shareOrCopyAppLink } from '@/lib/share-app-link';
+import { artistKindLabel } from '@/lib/display-format';
 import { DetailPageSkeleton } from '@/components/app/LoadingSkeletons';
+import { ResourceLoadError } from '@/components/app/ResourceLoadError';
 
 export const Route = createFileRoute('/app/library/artists/$id/')({
   component: RouteComponent,
@@ -54,7 +55,7 @@ function RouteComponent() {
   const navigate = useNavigate();
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
-  const { data: artistResponse, isLoading: isArtistLoading } = useLibraryArtist(id);
+  const { data: artistResponse, error: artistError, refetch: refetchArtist } = useLibraryArtist(id);
   const artist = artistResponse?.data?.artist;
 
   const { mutateAsync: deleteArtist, isPending: isDeleting } = useDeleteLibraryArtist();
@@ -126,22 +127,27 @@ function RouteComponent() {
     ? releaseTotals.reduce((sum, total) => sum + total, 0)
     : undefined;
 
-  if (isArtistLoading) {
+  // A failed refetch keeps the artist already on screen
+  if (!artist) {
+    if (artistError) {
+      return (
+        <ResourceLoadError
+          resource="artist"
+          error={artistError}
+          onRetry={() => void refetchArtist()}
+        />
+      );
+    }
     return <DetailPageSkeleton label="Loading artist details..." />;
   }
 
-  if (!artist) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-4">
-        <p className="text-muted-foreground">Artist not found</p>
-      </div>
-    );
-  }
+  const bannerUrl =
+    artist.banner?.url || (artist.bannerId ? `/api/images/${artist.bannerId}` : undefined);
 
   return (
     <div className="flex flex-col w-full min-h-full pb-8">
       <DetailHeader
-        kind={artist.isCommunity ? 'Community Artist' : 'Private Artist'}
+        kind={artistKindLabel(artist)}
         title={artist.name}
         facts={[
           countLabel(releaseCount, 'release'),
@@ -164,20 +170,16 @@ function RouteComponent() {
           )
         }
         banner={
-          <div className="h-40 sm:h-48 md:h-64 w-full bg-surface/40 rounded-xl shadow-sm border border-border/50 overflow-hidden relative group">
-            {artist.banner?.url || artist.bannerId ? (
+          bannerUrl ? (
+            <div className="h-40 sm:h-48 md:h-64 w-full bg-surface/40 rounded-xl shadow-sm border border-border/50 overflow-hidden relative group">
               <img
-                src={artist.banner?.url || `/api/images/${artist.bannerId}`}
+                src={bannerUrl}
                 alt="Banner"
                 className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-500"
               />
-            ) : (
-              <div className="size-full bg-linear-to-b from-background to-surface flex items-center justify-center">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(120,119,198,0.15),transparent_70%)]" />
-              </div>
-            )}
-            <div className="absolute inset-0 bg-linear-to-t from-background/80 to-transparent" />
-          </div>
+              <div className="absolute inset-0 bg-linear-to-t from-background/80 to-transparent" />
+            </div>
+          ) : undefined
         }
       />
 
@@ -219,11 +221,7 @@ function RouteComponent() {
               </DropdownMenuItem>
             </>
           }
-        >
-          <DetailIconButton aria-label="Add to favorites">
-            <HeartIcon size={20} />
-          </DetailIconButton>
-        </DetailActions>
+        />
 
         <Separator className="opacity-50 my-1 md:my-0" />
 
@@ -234,7 +232,11 @@ function RouteComponent() {
           empty={
             <div className="py-8 md:py-12 flex flex-col items-center justify-center border border-dashed border-border/40 rounded-xl bg-surface/10">
               <p className="text-muted-foreground text-sm font-medium">No albums yet</p>
-              <Button variant="link" asChild className="mt-2 h-auto p-0 text-primary">
+              <Button
+                variant="link"
+                asChild
+                className="mt-2 h-auto p-0 text-primary pointer-coarse:min-h-11"
+              >
                 <Link to="/app/library/artists/$id/add-content" params={{ id }}>
                   New album
                 </Link>
@@ -271,12 +273,18 @@ function RouteComponent() {
           <DialogFooter>
             <Button
               variant="outline"
+              className="pointer-coarse:min-h-11"
               onClick={() => setIsDeleteDialogOpen(false)}
               disabled={isDeleting}
             >
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleDelete} disabled={isDeleting}>
+            <Button
+              variant="destructive"
+              className="pointer-coarse:min-h-11"
+              onClick={handleDelete}
+              disabled={isDeleting}
+            >
               {isDeleting ? 'Deleting...' : 'Delete Artist'}
             </Button>
           </DialogFooter>

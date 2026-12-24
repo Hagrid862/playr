@@ -1,5 +1,6 @@
+import { ApiError } from '@/lib/api-error';
 import { customRender } from '@repo/testing/web';
-import { screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentType, ReactNode } from 'react';
 import { Suspense } from 'react';
@@ -15,6 +16,8 @@ const { playTrack, fetchNextPage, state } = vi.hoisted(() => ({
     hasMoreTracks: false,
     failedNextPage: false,
     isPlaceholderData: false,
+    artistError: null as Error | null,
+    artist: {} as object,
   },
 }));
 
@@ -29,8 +32,9 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 }));
 vi.mock('@/hooks/api/library-artists/useLibraryArtist', () => ({
   useLibraryArtist: () => ({
-    data: { data: { artist: { id: 'artist-1', name: 'Zdzisława Sośnicka' } } },
-    isLoading: false,
+    data: state.artistError ? undefined : { data: { artist: state.artist } },
+    error: state.artistError,
+    refetch: vi.fn(),
   }),
 }));
 vi.mock('@/hooks/api/library-artists/useDeleteLibraryArtist', () => ({
@@ -115,6 +119,8 @@ describe('artist page', () => {
     state.hasMoreTracks = false;
     state.failedNextPage = false;
     state.isPlaceholderData = false;
+    state.artistError = null;
+    state.artist = { id: 'artist-1', name: 'Zdzisława Sośnicka' };
   });
 
   it('shows the releases, the songs and how many there are', async () => {
@@ -182,5 +188,43 @@ describe('artist page', () => {
     expect(screen.getByText('No albums yet')).toBeInTheDocument();
     expect(screen.getByText('No songs yet')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
+  });
+
+  it('shows no favorite button, which artists do not support', async () => {
+    await renderPage();
+
+    expect(screen.queryByRole('button', { name: /favorite/i })).not.toBeInTheDocument();
+  });
+
+  it('keeps room for a banner only when there is one', async () => {
+    await renderPage();
+    expect(screen.queryByRole('img', { name: 'Banner' })).not.toBeInTheDocument();
+
+    cleanup();
+    state.artist = { ...state.artist, banner: { url: 'https://example.test/banner.jpg' } };
+    await renderPage();
+
+    expect(screen.getByRole('img', { name: 'Banner' })).toBeInTheDocument();
+  });
+
+  it('leaves out the year of an undated release', async () => {
+    state.albums = [{ id: 'album-2', name: 'Bez daty', releaseDate: null }];
+
+    await renderPage();
+
+    expect(screen.getByTestId('media-card')).not.toHaveTextContent('Unknown');
+  });
+
+  it('says that a missing artist was not found', async () => {
+    state.artistError = new ApiError(404, 'Not Found', {});
+
+    customRender(
+      <Suspense>
+        <Page />
+      </Suspense>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Artist not found' })).toBeInTheDocument();
+    expect(screen.queryByText('Add Content')).not.toBeInTheDocument();
   });
 });
