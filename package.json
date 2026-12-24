@@ -41,6 +41,9 @@
   "pnpm": {
     "overrides": {
       "@isaacs/brace-expansion": "^5.0.1",
+      "@nestjs-modules/mailer>mjml": "-",
+      "@nestjs-modules/mailer>preview-email": "-",
+      "parse5@>=7 <8.1.1": "^8.1.1",
       "fast-xml-parser": "^5.12.1",
       "fast-xml-builder": "^1.1.7",
       "fast-uri": "^3.1.7",
@@ -84,9 +87,6 @@
       "body-parser@2": "^2.4.0",
       "cross-spawn@6": "^6.0.8",
       "cross-spawn@7": "^7.1.1",
-      "preview-email@3": "^3.4.2",
-      "mailparser@3": "^3.15.6",
-      "mjml-core>prettier": "3.8.1",
       "@humanfs/node@0.16": "^0.16.8",
       "glob@13": "^13.0.7",
       "postcss-selector-parser@7": "^7.1.6",
