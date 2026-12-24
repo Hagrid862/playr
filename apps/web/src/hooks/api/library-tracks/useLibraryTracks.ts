@@ -4,6 +4,7 @@ import {
   type LibraryTrackListSortOrder,
 } from '@repo/contracts';
 import { useQuery } from '@tanstack/react-query';
+import { pollWhileProcessing } from './pollWhileProcessing';
 import { getLibraryTracks } from './requests/getLibraryTracks';
 
 export const useLibraryTracks = (
@@ -29,5 +30,6 @@ export const useLibraryTracks = (
         genreId,
         ...(sortBy && sortOrder ? { sortBy, sortOrder } : {}),
       }),
+    refetchInterval: (query) => pollWhileProcessing([query.state.data]),
   });
 };

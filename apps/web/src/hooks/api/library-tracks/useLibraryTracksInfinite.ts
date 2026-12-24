@@ -4,6 +4,7 @@ import type {
   LibraryTrackListSortOrder,
 } from '@repo/contracts';
 import { keepPreviousData, type InfiniteData, useInfiniteQuery } from '@tanstack/react-query';
+import { pollWhileProcessing } from './pollWhileProcessing';
 import { getLibraryTracks } from './requests/getLibraryTracks';
 
 type Params = {
@@ -51,5 +52,6 @@ export const useLibraryTracksInfinite = ({
     },
     /** Avoid empty flash / count flicker when `sortKey` (or other key parts) change. */
     placeholderData: keepPreviousData,
+    refetchInterval: (query) => pollWhileProcessing(query.state.data?.pages ?? []),
   });
 };
