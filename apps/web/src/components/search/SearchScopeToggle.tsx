@@ -33,7 +33,7 @@ export function SearchScopeToggle({ className, size = 'default' }: SearchScopeTo
       <div
         data-testid="search-scope-toggle"
         className={cn(
-          'flex items-center bg-surface border border-foreground/10 rounded-lg p-1',
+          'flex items-center bg-surface border border-foreground/10 rounded-lg p-1 pointer-coarse:h-auto pointer-coarse:p-0',
           sizeClasses.container,
           className,
         )}

@@ -3,13 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
-    <meta name="theme-color" content="#22c55e" />
+    <!-- Values from src/lib/theme-color.ts; the script below picks the one for the saved theme. -->
+    <meta name="theme-color" content="#007a55" />
     <meta
       name="description"
       content="Your music, your way. Stream your favorite songs and discover new music."
     />
-    <link rel="apple-touch-icon" href="/logo.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Name under the home screen icon; the tab title changes from page to page. -->
+    <meta name="apple-mobile-web-app-title" content="Playr" />
     <link rel="manifest" href="/manifest.json" />
     <title>Playr</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -31,6 +35,8 @@
           root.classList.remove('light', 'dark');
           root.classList.add(dark ? 'dark' : 'light');
           root.style.colorScheme = dark ? 'dark' : 'light';
+          var themeColor = document.querySelector('meta[name="theme-color"]');
+          themeColor.setAttribute('content', dark ? '#007a55' : '#006d4d');
         } catch (e) {}
       })();
     </script>

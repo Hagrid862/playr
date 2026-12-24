@@ -11,6 +11,7 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
 import { AuthState } from '@/stores/auth.store';
 import { QueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
+import { DocumentMeta } from '@/components/app/DocumentMeta';
 
 interface MyRouterContext {
   queryClient: QueryClient;
@@ -49,6 +50,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
     <>
       <ScrollRestoration />
       <ScrollToTop />
+      <DocumentMeta />
       <Outlet />
       <TanStackDevtools
         config={{
