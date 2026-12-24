@@ -39,10 +39,11 @@ function PlaylistsEditActions() {
 
   return (
     // Stays in view, so a long playlist can be saved from anywhere on it. The same footer as the
-    // other forms; the offsets keep it above the player bar.
+    // other forms; the offsets keep it above the player bar. The strip below covers the rows that
+    // would otherwise scroll past under it, around the floating player.
     <div
       data-testid="playlist-edit-actions"
-      className="sticky bottom-0 z-20 flex flex-col gap-2 bg-background pb-2 max-lg:px-2 md:bottom-20"
+      className="sticky bottom-0 z-20 flex flex-col gap-2 bg-background pb-2 max-lg:px-2 md:bottom-20 md:after:absolute md:after:inset-x-0 md:after:top-full md:after:h-20 md:after:bg-background"
     >
       <FormActions>
         <Button type="button" variant="secondary" disabled={isSaving} onClick={cancel}>

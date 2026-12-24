@@ -82,7 +82,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
                   'absolute bottom-2 left-3 right-3 h-16 bg-surface rounded-lg border border-foreground/10 shadow-xl shadow-black/30 z-40',
                 !isMobile && !isLarge && isPlayerExpanded && 'invisible',
                 isLarge &&
-                  'absolute bottom-2 left-0 right-0 h-16 py-1 px-2 max-w-[calc(100vw-2rem)] min-[800px]:max-w-250 mx-auto',
+                  'absolute bottom-2 left-0 right-0 h-16 py-1 px-2 max-w-[calc(100vw-2rem)] min-[800px]:max-w-250 mx-auto z-30',
               )}
             >
               <AppPlayer />
