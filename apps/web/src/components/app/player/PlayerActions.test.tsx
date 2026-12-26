@@ -11,6 +11,7 @@ import { PropsWithChildren } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPlayerStateMock } from '../test-utils/player-test-utils';
 import { PlayerActions } from './PlayerActions';
+import { useCanSetVolume } from './use-can-set-volume';
 
 const playbackTrackFixture = (id: string): PlaybackTrack => ({
   id,
@@ -77,6 +78,10 @@ vi.mock('@/lib/playback/sync/playback-sync', () => ({
     /* args evaluated at call site before mock runs; no-op */
   }),
 }));
+vi.mock('./use-can-set-volume', () => ({
+  useCanSetVolume: vi.fn(() => true),
+}));
+
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
@@ -249,6 +254,27 @@ describe('PlayerActions', () => {
   });
 
   describe('volume', () => {
+    it('offers only the devices where the volume cannot be set', () => {
+      vi.mocked(useCanSetVolume).mockReturnValueOnce(false);
+      customRender(<PlayerActions />);
+
+      expect(screen.getByRole('button', { name: 'Playback devices' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Volume' })).not.toBeInTheDocument();
+      expect(screen.queryByTestId('mock-slider')).not.toBeInTheDocument();
+    });
+
+    it('sets the volume of another device even where its own cannot be set', () => {
+      vi.mocked(useCanSetVolume).mockReturnValueOnce(false);
+      vi.mocked(usePlayerStore).mockReturnValue(
+        buildState({ activeDeviceId: 'speaker', localPlaybackDeviceId: 'phone' }),
+      );
+      customRender(<PlayerActions />);
+
+      expect(screen.getByRole('button', { name: 'Volume' })).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId('mock-slider'));
+      expect(setVolume).toHaveBeenCalledWith(0.75);
+    });
+
     it('handles volume change via slider', () => {
       customRender(<PlayerActions />);
       const volumeBtn = screen.getByRole('button', { name: /volume/i });

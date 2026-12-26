@@ -44,8 +44,9 @@ export function PlayerTrackInfo({
       style={{ borderRadius: '0.5rem' }}
     >
       {/* Floating Rounded Square Artwork */}
-      <div className="p-1.5 shrink-0 max-w-14">
-        <div className="h-full aspect-square bg-muted rounded-md flex items-center justify-center overflow-hidden shadow-inner">
+      {/* Sized outright: WebKit gave a width taken from the height as none, under the title. */}
+      <div className="p-1.5 shrink-0">
+        <div className="size-[2.625rem] bg-muted rounded-md flex items-center justify-center overflow-hidden shadow-inner">
           {coverUrl ? (
             <img src={coverUrl} alt="" className="size-full object-cover" />
           ) : (

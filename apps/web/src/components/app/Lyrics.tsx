@@ -13,7 +13,7 @@ export function Lyrics() {
           aria-label="Close lyrics"
           variant="ghost"
           size="icon"
-          className="text-foreground/50 hover:text-foreground md:hidden"
+          className="text-foreground/50 hover:text-foreground pointer-coarse:size-11 [@media(min-width:768px)_and_(pointer:fine)]:hidden"
           onClick={toggleQueue}
         >
           <XIcon size={20} />

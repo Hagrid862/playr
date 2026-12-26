@@ -173,7 +173,7 @@ export function History({ isVisible, onBack }: HistoryProps) {
             aria-label="Back to queue"
             variant="ghost"
             size="icon"
-            className="text-foreground/50 hover:text-foreground -ml-2"
+            className="text-foreground/50 hover:text-foreground pointer-coarse:size-11 -ml-2"
             onClick={onBack}
             title="Back to Queue"
           >
@@ -188,7 +188,7 @@ export function History({ isVisible, onBack }: HistoryProps) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-foreground/50 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-foreground/5 text-xs gap-1.5 px-2.5 h-8 font-medium transition-colors"
+                  className="text-foreground/50 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-foreground/5 text-xs gap-1.5 px-2.5 h-8 pointer-coarse:h-11 font-medium transition-colors"
                   disabled={isClearing}
                 >
                   <TrashIcon size={16} />
@@ -209,7 +209,7 @@ export function History({ isVisible, onBack }: HistoryProps) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 text-xs px-3 h-8"
+                    className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 text-xs px-3 h-8 pointer-coarse:h-11"
                     onClick={() => setIsClearPopoverOpen(false)}
                     disabled={isClearing}
                   >
@@ -218,7 +218,7 @@ export function History({ isVisible, onBack }: HistoryProps) {
                   <Button
                     variant="destructive"
                     size="sm"
-                    className="bg-rose-600 hover:bg-rose-500 text-on-media text-xs px-3 h-8 font-medium transition-colors"
+                    className="bg-rose-600 hover:bg-rose-500 text-on-media text-xs px-3 h-8 pointer-coarse:h-11 font-medium transition-colors"
                     onClick={() => {
                       clearHistory();
                       setIsClearPopoverOpen(false);
@@ -234,7 +234,7 @@ export function History({ isVisible, onBack }: HistoryProps) {
           <Button
             variant="ghost"
             size="icon"
-            className="text-foreground/50 hover:text-foreground md:hidden"
+            className="text-foreground/50 hover:text-foreground pointer-coarse:size-11 [@media(min-width:768px)_and_(pointer:fine)]:hidden"
             onClick={toggleQueue}
             aria-label="Close"
           >

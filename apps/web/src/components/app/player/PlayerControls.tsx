@@ -12,6 +12,7 @@ import {
 
 export function PlayerControls() {
   const {
+    currentTrack,
     isPlaying,
     togglePlay,
     nextTrack,
@@ -34,7 +35,7 @@ export function PlayerControls() {
         size="icon"
         aria-label="Toggle Shuffle"
         aria-pressed={isShuffled}
-        className={`bg-transparent hover:bg-foreground/2 active:bg-foreground/5 rounded-full h-8 w-8 active:scale-95 transition-all ${
+        className={`bg-transparent hover:bg-foreground/2 active:bg-foreground/5 rounded-full h-8 w-8 pointer-coarse:size-11 active:scale-95 transition-all ${
           isShuffled
             ? 'text-emerald-700 dark:text-emerald-400'
             : 'text-foreground/40 hover:text-foreground'
@@ -46,7 +47,8 @@ export function PlayerControls() {
       <Button
         size="icon"
         aria-label="Previous Track"
-        className="text-foreground/60 hover:text-foreground bg-transparent hover:bg-foreground/5 active:bg-foreground/10 rounded-full h-9 w-9 active:scale-95 transition-all"
+        disabled={!currentTrack}
+        className="text-foreground/60 hover:text-foreground bg-transparent hover:bg-foreground/5 active:bg-foreground/10 rounded-full h-9 w-9 pointer-coarse:size-11 active:scale-95 transition-all"
         onClick={previousTrack}
       >
         <SkipBackIcon size={22} weight="fill" />
@@ -54,6 +56,7 @@ export function PlayerControls() {
       <Button
         size="icon"
         aria-label={isPlaying ? 'Pause' : 'Play'}
+        disabled={!currentTrack}
         className="bg-foreground/15 text-foreground hover:bg-foreground/20 active:bg-foreground/25 rounded-full h-11 w-11 flex items-center justify-center active:scale-95 transition-all"
         onClick={togglePlay}
       >
@@ -66,7 +69,8 @@ export function PlayerControls() {
       <Button
         size="icon"
         aria-label="Next Track"
-        className="text-foreground/60 hover:text-foreground bg-transparent hover:bg-foreground/5 active:bg-foreground/10 rounded-full h-9 w-9 active:scale-95 transition-all"
+        disabled={!currentTrack}
+        className="text-foreground/60 hover:text-foreground bg-transparent hover:bg-foreground/5 active:bg-foreground/10 rounded-full h-9 w-9 pointer-coarse:size-11 active:scale-95 transition-all"
         onClick={nextTrack}
       >
         <SkipForwardIcon size={22} weight="fill" />
@@ -75,7 +79,7 @@ export function PlayerControls() {
         size="icon"
         aria-label={`Repeat ${repeatMode === 'one' ? 'Once' : 'Toggle'}`}
         aria-pressed={isRepeatEnabled}
-        className={`bg-transparent hover:bg-foreground/2 active:bg-foreground/5 rounded-full h-8 w-8 active:scale-95 transition-all ${
+        className={`bg-transparent hover:bg-foreground/2 active:bg-foreground/5 rounded-full h-8 w-8 pointer-coarse:size-11 active:scale-95 transition-all ${
           isRepeatEnabled
             ? 'text-emerald-700 dark:text-emerald-400'
             : 'text-foreground/40 hover:text-foreground'
