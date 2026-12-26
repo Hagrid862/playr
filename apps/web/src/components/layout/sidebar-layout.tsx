@@ -1,7 +1,7 @@
 import { AppSidebar } from '@/components/app/Sidebar';
 import { MobileBottomNav } from '@/components/app/MobileBottomNav';
 import { PlayerFullPage } from '@/components/app/player/PlayerFullPage';
-import { Sheet, SheetContent } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { useIsMounted } from '@/hooks/use-is-mounted';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -24,7 +24,7 @@ function QueueLyricsView() {
 }
 
 export function SidebarLayout({ children }: { children: React.ReactNode }) {
-  const { isQueueOpen, setQueueOpen, isPlayerExpanded } = usePlayerStore();
+  const { isQueueOpen, setQueueOpen, isPlayerExpanded, sidebarView } = usePlayerStore();
   const isDesktop = useMediaQuery(QUEUE_COLUMN_QUERY);
   const isMobile = useMediaQuery(PHONE_QUERY);
   const isLarge = useMediaQuery(LARGE_SCREEN_QUERY);
@@ -113,6 +113,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
                 <SheetContent
                   side="right"
                   showCloseButton={false}
+                  aria-describedby={undefined}
                   className={cn(
                     'w-full sm:w-[360px] p-0 bg-surface border-l border-foreground/10 text-foreground z-[70]',
                     // Full screen on phones, held either way
@@ -120,6 +121,9 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
                       'data-[side=right]:w-full data-[side=right]:sm:max-w-none',
                   )}
                 >
+                  <SheetTitle className="sr-only">
+                    {sidebarView === 'lyrics' ? 'Lyrics' : 'Queue'}
+                  </SheetTitle>
                   <div className="w-full h-full relative overflow-hidden">
                     <QueueLyricsView />
                   </div>

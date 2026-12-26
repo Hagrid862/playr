@@ -13,13 +13,17 @@ import { AddAlbumToPlaylistDropdownSubmenu } from './AddAlbumToPlaylistDropdownS
 import { AddAlbumToPlaylistSubmenu } from './AddAlbumToPlaylistSubmenu';
 import { AddToPlaylistSubmenu } from './AddToPlaylistSubmenu';
 
+const { createPlaylist } = vi.hoisted(() => ({
+  createPlaylist: vi.fn(async () => ({ data: { id: 'playlist-1' } })),
+}));
+
 vi.mock('@/hooks/api/library-playlists', () => {
   const mutation = () => ({ mutateAsync: vi.fn(), isPending: false });
   return {
     useLibraryPlaylists: () => ({ data: { data: { items: [] } } }),
     useAddPlaylistTrack: mutation,
     useAddPlaylistAlbum: mutation,
-    useCreateLibraryPlaylist: mutation,
+    useCreateLibraryPlaylist: () => ({ mutateAsync: createPlaylist, isPending: false }),
   };
 });
 
@@ -54,6 +58,27 @@ describe('New playlist from a menu', () => {
     fireEvent.contextMenu(screen.getByText('row'));
 
     await expectDialogFromSubmenu();
+  });
+
+  it('creates the playlist on Return', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    customRender(
+      <ContextMenu>
+        <ContextMenuTrigger>row</ContextMenuTrigger>
+        <ContextMenuContent>
+          <AddToPlaylistSubmenu trackId="track-1" />
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    fireEvent.contextMenu(screen.getByText('row'));
+    screen.getByRole('menuitem', { name: 'Add to playlist' }).focus();
+    await user.keyboard('{ArrowRight}');
+    await user.click(await screen.findByRole('menuitem', { name: 'New playlist…' }));
+
+    await user.type(await screen.findByLabelText('Playlist name'), 'Road trip{Enter}');
+
+    expect(createPlaylist).toHaveBeenCalledExactlyOnceWith({ name: 'Road trip' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('keeps the dialog open for an album in a dropdown menu', async () => {

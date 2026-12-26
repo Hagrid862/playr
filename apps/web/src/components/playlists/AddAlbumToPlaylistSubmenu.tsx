@@ -153,6 +153,9 @@ export function AddAlbumToPlaylistSubmenu({ albumId }: { albumId: string }) {
               setNewName(value);
               setNameError(null);
             }}
+            onSubmit={() => {
+              if (!isCreating && !isAdding) void handleCreate();
+            }}
           />
           <DialogFooter>
             <Button variant="outline" className="pointer-coarse:h-11" onClick={closeDialog}>

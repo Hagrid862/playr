@@ -442,7 +442,7 @@ function ArtistPendingOnlyNotice({ onClearAll }: { onClearAll: () => void }) {
               tabIndex={0}
             >
               Selected artists are drafts not in your library yet. Remove a draft from the chips
-              above to change your selection.
+              below to change your selection.
             </span>
           </TooltipTrigger>
           <TooltipContent sideOffset={4} className="max-w-xs">
