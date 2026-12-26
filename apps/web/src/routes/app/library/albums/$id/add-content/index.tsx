@@ -1,4 +1,6 @@
+import { focusFirstInvalidField } from '@/components/auth/focus-first-invalid-field';
 import { ResourceLoadError } from '@/components/app/ResourceLoadError';
+import { FormActions } from '@/components/form/FormActions';
 import { ImportStatusPanel } from '@/components/library/import-status/ImportStatusPanel';
 import { AlbumAudioDropCard } from '@/components/library/albums/create/AlbumAudioDropCard';
 import { CreateLibraryGenreNameModal } from '@/components/library/albums/create/CreateLibraryGenreNameModal';
@@ -80,6 +82,8 @@ function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
   );
 
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // The button stays enabled: pressing it says what is missing.
+  const [showErrors, setShowErrors] = useState(false);
   const [pendingGenres, setPendingGenres] = useState<{ id: string; name: string }[]>([]);
   const [createGenreModalOpen, setCreateGenreModalOpen] = useState(false);
   const [activeGenreCreationCallback, setActiveGenreCreationCallback] = useState<
@@ -179,7 +183,7 @@ function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
         <div className="flex shrink-0 flex-col gap-2">
           <Alert className="border-primary/20 bg-primary/5">
             <InfoIcon size={20} className="text-primary" />
-            <AlertTitle className="text-primary">Add tracks</AlertTitle>
+            <AlertTitle className="text-primary">Add songs</AlertTitle>
             <AlertDescription className="text-muted-foreground">
               Add one or more audio files to{' '}
               <span className="font-medium text-foreground">{album.name}</span>. Metadata is read
@@ -206,7 +210,19 @@ function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
           overlayDescription="Your tracks will be processed automatically"
         >
           <form
-            onSubmit={handleSubmit}
+            onSubmit={(e) => {
+              if (isFormValid) {
+                handleSubmit(e);
+                return;
+              }
+              e.preventDefault();
+              setShowErrors(true);
+              if (tracks.length === 0) {
+                e.currentTarget.querySelector<HTMLElement>('[data-audio-drop]')?.focus();
+              } else {
+                focusFirstInvalidField(e.currentTarget);
+              }
+            }}
             className="relative flex w-full min-w-0 flex-col gap-6 lg:min-h-0 lg:flex-1 lg:flex-col overflow-visible"
           >
             {/* Row 1: short album glance */}
@@ -246,6 +262,9 @@ function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
                   fileInputRef={fileInputRef}
                   onAddFiles={addFiles}
                   compact={tracks.length > 0}
+                  error={
+                    showErrors && tracks.length === 0 ? 'Choose at least one audio file' : undefined
+                  }
                 />
               </div>
 
@@ -286,6 +305,7 @@ function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
                     onRemoveTrack={removeTrack}
                     onClearTracks={clearAll}
                     onRequestCreateGenre={handleRequestCreateGenre}
+                    showErrors={showErrors}
                   />
                 </>
               )}
@@ -293,19 +313,13 @@ function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
 
             {importStatus ? <ImportStatusPanel status={importStatus} className="shrink-0" /> : null}
 
-            <Separator className="shrink-0" />
-
-            <div className="flex shrink-0 flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <Button asChild variant="secondary" type="button" className="min-w-32 sm:min-w-36">
+            <FormActions>
+              <Button asChild variant="secondary" type="button">
                 <Link to="/app/library/albums/$id" params={{ id: album.id }}>
                   Cancel
                 </Link>
               </Button>
-              <Button
-                type="submit"
-                disabled={!isFormValid || isSubmitting || tracks.length === 0}
-                className="min-w-32 sm:min-w-36"
-              >
+              <Button type="submit" disabled={isSubmitting || isLoadingGenres}>
                 {isSubmitting ? (
                   <>
                     <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" />
@@ -314,11 +328,13 @@ function AddContentTracksWorkspace({ album }: { album: ZodAlbumInfer }) {
                 ) : (
                   <>
                     <UploadSimpleIcon className="mr-2 h-4 w-4" />
-                    Upload {tracks.length} track{tracks.length !== 1 ? 's' : ''}
+                    {tracks.length === 0
+                      ? 'Upload tracks'
+                      : `Upload ${tracks.length} track${tracks.length !== 1 ? 's' : ''}`}
                   </>
                 )}
               </Button>
-            </div>
+            </FormActions>
           </form>
         </GlobalDropzone>
       </div>

@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { XIcon } from '@phosphor-icons/react';
 import { useId } from 'react';
+import { cn } from '@/lib/utils';
 
 interface FileFieldProps {
   label: string;
@@ -65,14 +66,17 @@ export function FileField({
               }
             }}
             onBlur={onBlur}
-            className={error ? 'border-destructive focus-visible:ring-destructive/50' : ''}
+            className={cn(
+              'pointer-coarse:h-11 pointer-coarse:file:h-9',
+              error && 'border-destructive focus-visible:ring-destructive/50',
+            )}
           />
           {showClearButton && value && (
             <Button
               type="button"
               variant="outline"
               size="icon"
-              className="shrink-0"
+              className="shrink-0 pointer-coarse:size-11"
               onClick={handleClear}
             >
               <XIcon />

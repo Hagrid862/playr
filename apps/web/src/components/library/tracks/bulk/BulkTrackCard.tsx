@@ -19,6 +19,7 @@ export function BulkTrackCard({
   onUpdate,
   onRemove,
   onRequestCreateGenre,
+  showErrors = false,
 }: BulkTrackCardProps) {
   return (
     <Card className="m-px">
@@ -30,7 +31,7 @@ export function BulkTrackCard({
           type="button"
           variant="ghost"
           size="icon"
-          className="shrink-0 h-8 w-8 text-muted-foreground hover:text-destructive"
+          className="shrink-0 h-8 w-8 pointer-coarse:size-11 text-muted-foreground hover:text-destructive"
           onClick={onRemove}
           aria-label="Remove track"
         >
@@ -42,16 +43,18 @@ export function BulkTrackCard({
           label="Track Title"
           placeholder="e.g. Smells Like Teen Spirit"
           value={track.title}
+          error={showErrors && !track.title.trim() ? 'Enter a track title' : undefined}
           onChange={(value) => onUpdate({ title: value })}
           onBlur={() => {}}
         />
         <div className="flex gap-4">
           <div className="w-24">
             <TextField
-              label="Disk No."
+              label="Disc No."
               placeholder="1"
               type="number"
               value={String(track.diskNumber)}
+              error={showErrors && track.diskNumber < 1 ? '1 or more' : undefined}
               onChange={(value) => onUpdate({ diskNumber: Number(value) || 1 })}
               onBlur={() => {}}
             />
@@ -62,18 +65,22 @@ export function BulkTrackCard({
               placeholder="1"
               type="number"
               value={String(track.trackNumber)}
+              error={showErrors && track.trackNumber < 1 ? '1 or more' : undefined}
               onChange={(value) => onUpdate({ trackNumber: Number(value) || 1 })}
               onBlur={() => {}}
             />
           </div>
         </div>
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-2 pointer-coarse:min-h-11">
           <Checkbox
             id={`explicit-${track.id}`}
+            className="pointer-coarse:after:-inset-3.5"
             checked={track.explicit}
             onCheckedChange={(checked) => onUpdate({ explicit: !!checked })}
           />
-          <Label htmlFor={`explicit-${track.id}`}>Explicit Content</Label>
+          <Label htmlFor={`explicit-${track.id}`} className="pointer-coarse:min-h-11">
+            Explicit Content
+          </Label>
         </div>
         <LibraryAlbumGenrePicker
           label="Track Genres"

@@ -1,4 +1,4 @@
-import { Field, FieldLabel } from '@/components/ui/field';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
@@ -54,6 +54,7 @@ export interface LibraryAlbumArtistPickerProps {
   isLoading: boolean;
   disabled?: boolean;
   nonePlaceholder?: string;
+  error?: string;
   /** Sentinels: create opens modal; none clears all; otherwise toggles id. */
   onSelect: (value: string) => void;
 }
@@ -67,6 +68,7 @@ export function LibraryAlbumArtistPicker({
   disabled = false,
   nonePlaceholder = 'No artists',
   onSelect,
+  error,
 }: LibraryAlbumArtistPickerProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -116,7 +118,7 @@ export function LibraryAlbumArtistPicker({
       role="option"
       aria-selected={selected}
       className={cn(
-        'focus:bg-accent focus:text-accent-foreground flex w-full cursor-default items-center gap-2 rounded-md py-1.5 pr-8 pl-2 text-left text-sm outline-none select-none',
+        'focus:bg-accent focus:text-accent-foreground flex w-full cursor-default items-center gap-2 rounded-md py-1.5 pointer-coarse:min-h-11 pr-8 pl-2 text-left text-sm outline-none select-none',
         selected && 'bg-accent/50',
         opts?.accent && 'font-medium text-primary',
       )}
@@ -128,7 +130,7 @@ export function LibraryAlbumArtistPicker({
   );
 
   return (
-    <Field>
+    <Field data-invalid={!!error}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Popover open={open} onOpenChange={handleOpenChange}>
         <PopoverTrigger asChild>
@@ -136,8 +138,9 @@ export function LibraryAlbumArtistPicker({
             id={id}
             type="button"
             disabled={disabled || isLoading}
+            aria-invalid={error ? true : undefined}
             className={cn(
-              'border-input data-placeholder:text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring/50 h-8 w-full min-w-0 rounded-lg border bg-transparent py-2 pr-2 pl-2.5 text-left text-sm transition-colors select-none focus-visible:ring-[3px] flex items-center justify-between gap-1.5 outline-none disabled:cursor-not-allowed disabled:opacity-50',
+              'aria-invalid:border-destructive border-input data-placeholder:text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring/50 h-8 pointer-coarse:h-11 w-full min-w-0 rounded-lg border bg-transparent py-2 pr-2 pl-2.5 text-left text-sm transition-colors select-none focus-visible:ring-[3px] flex items-center justify-between gap-1.5 outline-none disabled:cursor-not-allowed disabled:opacity-50',
             )}
             aria-haspopup="listbox"
             aria-expanded={open}
@@ -157,7 +160,7 @@ export function LibraryAlbumArtistPicker({
               placeholder="Search artists…"
               value={search}
               onChange={(ev) => setSearch(ev.target.value)}
-              className="h-8"
+              className="h-8 pointer-coarse:h-11"
               autoComplete="off"
               aria-label="Search artists"
               autoFocus
@@ -196,6 +199,7 @@ export function LibraryAlbumArtistPicker({
           </div>
         </PopoverContent>
       </Popover>
+      {error && <FieldError>{error}</FieldError>}
     </Field>
   );
 }

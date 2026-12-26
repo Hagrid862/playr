@@ -12,6 +12,16 @@ describe('AlbumAudioDropCard', () => {
     vi.clearAllMocks();
   });
 
+  it('words the prompt for touch and for drag-and-drop, showing one per pointer type', () => {
+    customRender(<AlbumAudioDropCard fileInputRef={createRef()} onAddFiles={onAddFiles} />);
+
+    expect(screen.getByText('Tap to choose audio files')).toHaveClass(
+      'hidden',
+      'pointer-coarse:inline',
+    );
+    expect(screen.getByText('Click here or drop audio files')).toHaveClass('pointer-coarse:hidden');
+  });
+
   it('invokes onAddFiles when files are selected from the hidden input', async () => {
     const user = userEvent.setup();
     const fileInputRef = createRef<HTMLInputElement>();

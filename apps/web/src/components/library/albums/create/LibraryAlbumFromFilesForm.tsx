@@ -1,3 +1,4 @@
+import { FormActions } from '@/components/form/FormActions';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useCreateLibraryAlbum } from '@/hooks/api/library-albums/useCreateLibraryAlbum';
@@ -26,6 +27,7 @@ import { AlbumAudioDropCard } from './AlbumAudioDropCard';
 import { CreateLibraryArtistNameModal } from './CreateLibraryArtistNameModal';
 import { CreateLibraryGenreNameModal } from './CreateLibraryGenreNameModal';
 import { LibraryAlbumFromFilesProcessingOverlay } from './LibraryAlbumFromFilesProcessingOverlay';
+import { focusFirstInvalidField } from '@/components/auth/focus-first-invalid-field';
 import { LibraryAlbumFromFilesTracksSection } from './LibraryAlbumFromFilesTracksSection';
 import { LibraryAlbumMetadataSection } from './LibraryAlbumMetadataSection';
 import {
@@ -82,6 +84,8 @@ export function LibraryAlbumFromFilesForm({
   const { mutateAsync: createLibraryGenre, isPending: isCreatingGenre } = useCreateLibraryGenre();
 
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // The button stays enabled: pressing it says on the fields what is missing.
+  const [showErrors, setShowErrors] = useState(false);
   const [createArtistModalOpen, setCreateArtistModalOpen] = useState(false);
   const [createGenreModalOpen, setCreateGenreModalOpen] = useState(false);
   const [pendingGenres, setPendingGenres] = useState<{ id: string; name: string }[]>([]);
@@ -307,7 +311,12 @@ export function LibraryAlbumFromFilesForm({
     async (e: React.FormEvent) => {
       e.preventDefault();
       setSubmitError(null);
-      if (!isFormValid || !libraryId || isPreparingRef.current) return;
+      if (!isFormValid) {
+        setShowErrors(true);
+        focusFirstInvalidField(e.currentTarget as HTMLFormElement);
+        return;
+      }
+      if (!libraryId || isPreparingRef.current) return;
       isPreparingRef.current = true;
       setIsPreparing(true);
       // Everything below belongs to the account that submitted the form
@@ -483,6 +492,12 @@ export function LibraryAlbumFromFilesForm({
               onRemoveGenreId={handleRemoveGenreId}
               onArtistSelectionChange={handleArtistSelectionChange}
               onRemoveArtistId={handleRemoveArtistId}
+              nameError={showErrors && !formData.name.trim() ? 'Enter an album title' : undefined}
+              artistError={
+                showErrors && formData.artistIds.length === 0
+                  ? 'Choose at least one artist'
+                  : undefined
+              }
             />
           </aside>
 
@@ -534,6 +549,7 @@ export function LibraryAlbumFromFilesForm({
                     onRemoveTrack={removeTrack}
                     onClearTracks={clearTracks}
                     onRequestCreateGenre={handleRequestCreateGenre}
+                    showErrors={showErrors}
                   />
                 </>
               )}
@@ -543,17 +559,11 @@ export function LibraryAlbumFromFilesForm({
 
         {importStatus ? <ImportStatusPanel status={importStatus} className="shrink-0" /> : null}
 
-        <Separator className="shrink-0 lg:mt-0" />
-
-        <div className="flex shrink-0 flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <Button asChild variant="secondary" type="button" className="min-w-32 sm:min-w-36">
+        <FormActions>
+          <Button asChild variant="secondary" type="button">
             <Link to={cancelTo}>Cancel</Link>
           </Button>
-          <Button
-            type="submit"
-            disabled={!isFormValid || isSubmitting || isLoadingArtists || isLoadingGenres}
-            className="min-w-32 sm:min-w-36"
-          >
+          <Button type="submit" disabled={isSubmitting || isLoadingArtists || isLoadingGenres}>
             {isSubmitting ? (
               <>
                 <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" />
@@ -570,7 +580,7 @@ export function LibraryAlbumFromFilesForm({
               </>
             )}
           </Button>
-        </div>
+        </FormActions>
       </form>
     </div>
   );

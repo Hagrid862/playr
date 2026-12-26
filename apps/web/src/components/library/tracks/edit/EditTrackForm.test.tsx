@@ -67,7 +67,7 @@ describe('EditTrackForm', () => {
 
       expect(screen.getByLabelText(/track title/i)).toHaveValue('Existing Song');
       expect(screen.getByLabelText(/track no/i)).toHaveValue(1);
-      expect(screen.getByLabelText(/disk no/i)).toHaveValue(1);
+      expect(screen.getByLabelText(/disc no/i)).toHaveValue(1);
       expect(screen.getByLabelText(/explicit content/i)).not.toBeChecked();
       expect(screen.getByRole('button', { name: /save changes/i })).toBeInTheDocument();
     });
@@ -107,8 +107,8 @@ describe('EditTrackForm', () => {
       await user.clear(screen.getByLabelText(/track title/i));
       await user.type(screen.getByLabelText(/track title/i), 'Updated Song');
 
-      await user.clear(screen.getByLabelText(/disk no/i));
-      await user.type(screen.getByLabelText(/disk no/i), '2');
+      await user.clear(screen.getByLabelText(/disc no/i));
+      await user.type(screen.getByLabelText(/disc no/i), '2');
 
       await user.clear(screen.getByLabelText(/track no/i));
       await user.type(screen.getByLabelText(/track no/i), '5');
@@ -253,7 +253,7 @@ describe('EditTrackForm', () => {
 
       expect(screen.getByLabelText(/track title/i)).toHaveValue('');
       expect(screen.getByLabelText(/track no/i)).toHaveValue(null);
-      expect(screen.getByLabelText(/disk no/i)).toHaveValue(null);
+      expect(screen.getByLabelText(/disc no/i)).toHaveValue(null);
     });
   });
 });

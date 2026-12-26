@@ -1,3 +1,4 @@
+import { FormActions } from '@/components/form/FormActions';
 import { Button } from '@/components/ui/button';
 import { GlobalDropzone } from '@/components/ui/GlobalDropzone';
 import { Separator } from '@/components/ui/separator';
@@ -401,19 +402,11 @@ export function EditAlbumForm({
 
           {status}
 
-          <Separator className="shrink-0 lg:mt-0" />
-
-          <div className="flex shrink-0 flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={onCancel}
-              disabled={isLoading}
-              className="min-w-32 sm:min-w-36"
-            >
+          <FormActions>
+            <Button variant="secondary" type="button" onClick={onCancel} disabled={isLoading}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading} className="min-w-32 sm:min-w-36">
+            <Button type="submit" disabled={isLoading}>
               {isLoading ? (
                 <>
                   <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" />
@@ -426,7 +419,7 @@ export function EditAlbumForm({
                 </>
               )}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </div>
     </GlobalDropzone>

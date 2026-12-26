@@ -32,4 +32,6 @@ export interface BulkTrackCardProps {
   onUpdate: (updates: Partial<Omit<BulkTrackItem, 'id' | 'file'>>) => void;
   onRemove: () => void;
   onRequestCreateGenre: (onCreated: (genreId: string) => void) => void;
+  /** Set once a submit was refused: fields that are missing say so. */
+  showErrors?: boolean;
 }

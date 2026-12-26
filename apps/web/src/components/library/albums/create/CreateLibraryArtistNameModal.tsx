@@ -101,10 +101,16 @@ export function CreateLibraryArtistNameModal({
           error={error ?? undefined}
         />
         <DialogFooter className="gap-2 sm:gap-0">
-          <Button type="button" variant="secondary" onClick={() => handleOpenChange(false)}>
+          <Button
+            className="pointer-coarse:h-11"
+            type="button"
+            variant="secondary"
+            onClick={() => handleOpenChange(false)}
+          >
             Cancel
           </Button>
           <Button
+            className="pointer-coarse:h-11"
             type="button"
             onClick={() => void handleConfirm()}
             disabled={!name.trim() || isChecking}

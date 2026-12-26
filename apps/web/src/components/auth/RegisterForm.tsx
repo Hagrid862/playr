@@ -74,6 +74,7 @@ export function RegisterForm({
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <DatePickerField
           label="Birth date"
+          emptyMonth={new Date(2000, 0)}
           value={formData.birthDate}
           error={getFieldError('birthDate')}
           onChange={(date) => onChange('birthDate', date)}

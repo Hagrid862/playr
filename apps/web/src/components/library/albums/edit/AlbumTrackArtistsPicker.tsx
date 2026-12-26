@@ -3,7 +3,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import { UsersThreeIcon } from '@phosphor-icons/react';
+import { ENTITY_ICONS } from '@/lib/entity-icons';
 import { useCallback, useState } from 'react';
 
 export interface AlbumArtistOption {
@@ -76,9 +76,12 @@ export function AlbumTrackArtistsPicker({
             type="button"
             variant="outline"
             disabled={listDisabled}
-            className={cn('w-full justify-start gap-2 font-normal', error && 'border-destructive')}
+            className={cn(
+              'w-full justify-start gap-2 font-normal pointer-coarse:h-11',
+              error && 'border-destructive',
+            )}
           >
-            <UsersThreeIcon className="size-4 shrink-0 opacity-70" />
+            <ENTITY_ICONS.artist className="size-4 shrink-0 opacity-70" />
             <span className="truncate">{summary}</span>
           </Button>
         </PopoverTrigger>
@@ -89,7 +92,7 @@ export function AlbumTrackArtistsPicker({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="justify-start font-normal text-primary"
+                className="justify-start font-normal text-primary pointer-coarse:h-11"
                 disabled={disabled}
                 onClick={() => {
                   setOpen(false);
@@ -102,7 +105,7 @@ export function AlbumTrackArtistsPicker({
             {artists.map((a) => (
               <label
                 key={a.id}
-                className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/60"
+                className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 pointer-coarse:min-h-11 hover:bg-muted/60"
               >
                 <Checkbox
                   checked={value.includes(a.id)}

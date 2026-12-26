@@ -1,8 +1,8 @@
+import { FormActions } from '@/components/form/FormActions';
 import { TextField } from '@/components/form';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 import { CheckIcon, CircleNotchIcon } from '@phosphor-icons/react';
 import {
   UpdateLibraryTrackRequest,
@@ -103,7 +103,7 @@ export function EditTrackForm({
             {(field) => (
               <div className="w-24">
                 <TextField
-                  label="Disk No."
+                  label="Disc No."
                   placeholder="1"
                   type="number"
                   value={String(field.state.value ?? '')}
@@ -144,22 +144,23 @@ export function EditTrackForm({
 
         <form.Field name="explicit">
           {(field) => (
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-2 pointer-coarse:min-h-11">
               <Checkbox
                 id="explicit"
+                className="pointer-coarse:after:-inset-3.5"
                 checked={field.state.value}
                 onCheckedChange={(checked) => field.handleChange(!!checked)}
               />
-              <Label htmlFor="explicit">Explicit Content</Label>
+              <Label htmlFor="explicit" className="pointer-coarse:min-h-11">
+                Explicit Content
+              </Label>
             </div>
           )}
         </form.Field>
       </div>
 
-      <Separator />
-
-      <div className="flex items-center justify-between gap-4">
-        <Button asChild variant="secondary" type="button" className="min-w-32">
+      <FormActions>
+        <Button asChild variant="secondary" type="button">
           <Link to="/app/library/albums/$id" params={{ id: albumId }}>
             Cancel
           </Link>
@@ -169,7 +170,7 @@ export function EditTrackForm({
             <Button
               type="submit"
               disabled={!canSubmit || isLoading || isSubmitting}
-              className="min-w-32 group"
+              className="group"
             >
               {isLoading || isSubmitting ? (
                 <>
@@ -185,7 +186,7 @@ export function EditTrackForm({
             </Button>
           )}
         </form.Subscribe>
-      </div>
+      </FormActions>
     </form>
   );
 }

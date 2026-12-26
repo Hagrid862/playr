@@ -1,6 +1,7 @@
 import { TextAreaField, TextField } from '@/components/form';
 import { Button } from '@/components/ui/button';
-import { CameraIcon, MusicNotesIcon, TrashIcon } from '@phosphor-icons/react';
+import { CameraIcon, TrashIcon } from '@phosphor-icons/react';
+import { ENTITY_ICONS } from '@/lib/entity-icons';
 import { clickableProps } from '@/lib/clickable-props';
 interface EditAlbumHeroProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -44,7 +45,7 @@ export function EditAlbumHero({
                 className="size-full rounded-[10px] object-cover transition-opacity group-hover:opacity-60"
               />
             ) : (
-              <MusicNotesIcon
+              <ENTITY_ICONS.album
                 size={44}
                 className="text-muted-foreground group-hover:text-primary transition-colors"
                 weight="duotone"
@@ -67,7 +68,7 @@ export function EditAlbumHero({
             size="sm"
             type="button"
             onClick={onRemoveCover}
-            className="text-xs text-muted-foreground hover:text-red-700 dark:hover:text-red-400 gap-1"
+            className="text-xs pointer-coarse:h-11 text-muted-foreground hover:text-red-700 dark:hover:text-red-400 gap-1"
           >
             <TrashIcon size={12} />
             Remove

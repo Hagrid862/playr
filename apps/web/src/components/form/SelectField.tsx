@@ -53,7 +53,8 @@ export function SelectField({
           type="button"
           tabIndex={0}
           disabled={disabled}
-          className={`w-full ${error ? 'border-destructive focus-visible:ring-destructive/50' : ''}`}
+          aria-invalid={error ? true : undefined}
+          className={`w-full pointer-coarse:data-[size=default]:h-11 ${error ? 'border-destructive focus-visible:ring-destructive/50' : ''}`}
           onBlur={(e) => blurAfterClick(e.currentTarget, onBlur)}
         >
           <SelectValue placeholder={placeholder} />
@@ -61,7 +62,11 @@ export function SelectField({
         <SelectContent position="popper">
           <SelectGroup>
             {options.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
+              <SelectItem
+                key={option.value}
+                value={option.value}
+                className="pointer-coarse:min-h-11"
+              >
                 {option.label}
               </SelectItem>
             ))}

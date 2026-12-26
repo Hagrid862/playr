@@ -63,7 +63,7 @@ export function CreateTrackFormFields({
           }) => (
             <div className="w-24">
               <TextField
-                label="Disk No."
+                label="Disc No."
                 placeholder="1"
                 type="number"
                 value={String(field.state.value)}

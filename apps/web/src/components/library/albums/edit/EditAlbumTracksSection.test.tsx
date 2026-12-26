@@ -250,7 +250,7 @@ describe('EditAlbumTracksSection', () => {
     expect(updateDraft).toHaveBeenCalledWith('tr-9', expect.objectContaining({ title: 'Renamed' }));
     fireEvent.blur(titleInput);
 
-    const diskInputs = screen.getAllByLabelText(/^disk no/i);
+    const diskInputs = screen.getAllByLabelText(/^disc no/i);
     const trackNoInputs = screen.getAllByLabelText(/^track no/i);
     expect(diskInputs.length).toBeGreaterThanOrEqual(1);
     const diskInput = diskInputs[0]!;
@@ -394,7 +394,7 @@ describe('EditAlbumTracksSection', () => {
     );
     fireEvent.blur(stagedTitle);
 
-    const diskInput = screen.getByLabelText(/^disk no/i);
+    const diskInput = screen.getByLabelText(/^disc no/i);
     const trackNoInput = screen.getByLabelText(/^track no/i);
     fireEvent.change(diskInput, { target: { value: '2' } });
     fireEvent.change(trackNoInput, { target: { value: '5' } });

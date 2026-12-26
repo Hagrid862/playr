@@ -115,7 +115,7 @@ export function EditAlbumMetadata({
                           variant="secondary"
                           size="sm"
                           className={cn(
-                            'h-7 gap-1 pr-1 pl-2 text-xs font-normal',
+                            'h-7 gap-1 pr-1 pl-2 text-xs font-normal pointer-coarse:h-11 pointer-coarse:min-w-11',
                             isNewArtist &&
                               'border border-emerald-600/45 bg-emerald-500/15 text-emerald-950 hover:bg-emerald-500/25 dark:border-emerald-500/40 dark:bg-emerald-950/55 dark:text-emerald-100 dark:hover:bg-emerald-900/45',
                           )}
