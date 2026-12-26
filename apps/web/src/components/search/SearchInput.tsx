@@ -2,7 +2,7 @@ import { useSearchSuggestions } from '@/hooks/api/search/useSearchSuggestions';
 import { useLibrarySearchSuggestions } from '@/hooks/api/search/useLibrarySearchSuggestions';
 import { cn } from '@/lib/utils';
 import { MagnifyingGlassIcon, WarningIcon, XIcon } from '@phosphor-icons/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '../ui/input';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -72,14 +72,10 @@ export function SearchInput({
   }, [searchScope]);
 
   // Auto-focus the input when autoFocus is enabled (used in overlay mode)
-  useEffect(() => {
-    if (autoFocus && inputRef.current) {
-      // Small delay to allow the overlay animation to start before focusing
-      const timer = setTimeout(() => {
-        inputRef.current?.focus();
-      }, 100);
-      return () => clearTimeout(timer);
-    }
+  // A layout effect with no delay: iOS opens the keyboard only for a focus made while the tap
+  // that asked for the field is still being handled.
+  useLayoutEffect(() => {
+    if (autoFocus) inputRef.current?.focus();
   }, [autoFocus]);
 
   useEffect(() => {
@@ -336,6 +332,10 @@ export function SearchInput({
             data-testid="search-input-field"
             value={query}
             enterKeyHint="search"
+            // Titles and artist names are not dictionary words.
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
             aria-invalid={tooShort}
             onChange={(e) => {
               setQuery(e.target.value);

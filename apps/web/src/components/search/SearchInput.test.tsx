@@ -61,6 +61,12 @@ describe('SearchInput', () => {
     expect(await screen.findByTestId('search-input-field')).toHaveValue('Zen');
   });
 
+  // iOS opens the keyboard only for a focus made during the tap, so there is no delay to wait out.
+  it('focuses the field as soon as it appears when asked to', async () => {
+    customRenderWithRouter(<SearchInput autoFocus />);
+    expect(await screen.findByTestId('search-input-field')).toHaveFocus();
+  });
+
   it('updates query value when typing', async () => {
     customRenderWithRouter(<SearchInput />);
     const input = await screen.findByTestId('search-input-field');

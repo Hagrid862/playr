@@ -3,6 +3,7 @@ import { SidebarLayout } from '@/components/layout/sidebar-layout';
 import { MobileSearchOverlay } from '@/components/search/MobileSearchOverlay';
 import { Outlet, createFileRoute, useLocation } from '@tanstack/react-router';
 import { useCallback, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { PageHeader } from '@/components/app/PageHeader.tsx';
 import { useClosePlayerOnNavigation } from '@/hooks/use-close-player-on-navigation';
 
@@ -24,7 +25,8 @@ function AppLayout() {
   });
 
   const handleMobileSearchToggle = useCallback(() => {
-    setMobileSearchExpanded((prev) => !prev);
+    // Mounts the field during the tap, so that it can take focus and open the keyboard.
+    flushSync(() => setMobileSearchExpanded((prev) => !prev));
   }, []);
 
   const handleMobileSearchClose = useCallback(() => {
