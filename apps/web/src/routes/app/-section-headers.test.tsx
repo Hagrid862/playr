@@ -19,6 +19,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   createFileRoute: () => (options: object) => options,
   useLocation: () => location,
+  useMatch: () => undefined,
   Outlet: () => null,
   Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
 }));
