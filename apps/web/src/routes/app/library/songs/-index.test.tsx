@@ -20,6 +20,9 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
     useNavigate: () => navigate,
   }),
   useNavigate: () => vi.fn(),
+  Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
+    <a href={to}>{children}</a>
+  ),
 }));
 vi.mock('@/hooks/api/library-tracks/useLibraryTracksInfinite', () => ({
   useLibraryTracksInfinite: vi.fn(() => ({
@@ -60,6 +63,10 @@ describe('songs page browsing', () => {
     renderPage();
 
     await screen.findByText('No songs in your library.');
+    expect(screen.getByRole('link', { name: 'New album' })).toHaveAttribute(
+      'href',
+      '/app/library/albums/create',
+    );
     expect(useLibraryTracksInfinite).toHaveBeenLastCalledWith({
       limit: 100,
       sortBy: 'album',

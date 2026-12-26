@@ -1,7 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import { shouldClaimActiveDevice } from '@/stores/player-store/player-store.utils';
-import { MusicNotesIcon, PauseIcon, PlayIcon } from '@phosphor-icons/react';
+import { PauseIcon, PlayIcon } from '@phosphor-icons/react';
+import { ENTITY_ICONS } from '@/lib/entity-icons';
 import { useState } from 'react';
 
 /**
@@ -46,7 +47,7 @@ export function HomeContinueListening({ onLeave }: { onLeave: () => void }) {
           {currentTrack.albumArt ? (
             <img src={currentTrack.albumArt} alt="" className="size-full object-cover" />
           ) : (
-            <MusicNotesIcon className="size-1/2 text-muted-foreground" weight="duotone" />
+            <ENTITY_ICONS.track className="size-1/2 text-muted-foreground" weight="duotone" />
           )}
         </div>
         <div className="min-w-0 flex-1">

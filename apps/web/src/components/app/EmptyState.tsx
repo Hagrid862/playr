@@ -25,7 +25,8 @@ export function EmptyState({
     <div
       data-testid={testId}
       className={cn(
-        'flex min-h-[400px] flex-col items-center justify-center rounded-xl p-12 text-center',
+        // Shorter on phones, so the button under the text stays above the player.
+        'flex min-h-80 flex-col items-center justify-center rounded-xl p-6 text-center sm:min-h-[400px] sm:p-12',
         className,
       )}
     >
@@ -37,7 +38,9 @@ export function EmptyState({
         <p className="max-w-sm text-muted-foreground leading-relaxed">{description}</p>
       ) : null}
       {children ? (
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">{children}</div>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2 pointer-coarse:*:min-h-11">
+          {children}
+        </div>
       ) : null}
     </div>
   );

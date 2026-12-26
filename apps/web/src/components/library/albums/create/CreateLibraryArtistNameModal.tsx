@@ -109,7 +109,7 @@ export function CreateLibraryArtistNameModal({
             onClick={() => void handleConfirm()}
             disabled={!name.trim() || isChecking}
           >
-            {isChecking ? 'Checking…' : 'Add artist'}
+            {isChecking ? 'Checking…' : 'Create artist'}
           </Button>
         </DialogFooter>
       </DialogContent>

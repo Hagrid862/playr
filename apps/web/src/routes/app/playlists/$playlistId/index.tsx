@@ -2,6 +2,7 @@ import { FavoritesPlaylistCover } from '@/components/playlists/FavoritesPlaylist
 import { DetailActions, DetailIconButton } from '@/components/library/DetailActions';
 import { DetailHeader } from '@/components/library/DetailHeader';
 import { SongCard } from '@/components/library/SongCard';
+import { SongListHeader } from '@/components/library/SongListHeader';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -265,11 +266,7 @@ function RouteComponent() {
             </div>
           ) : (
             <div className="flex flex-col gap-8">
-              <div className="grid grid-cols-[3rem_1fr_auto] gap-4 px-4 py-2 text-xs font-medium text-muted-foreground border-b border-foreground/5 mb-2">
-                <div className="text-center">#</div>
-                <div>Title</div>
-                <div className="pr-2">Time</div>
-              </div>
+              <SongListHeader />
               <div className="flex flex-col">
                 {rows.map((row, i) => {
                   const track = row.track;
@@ -290,6 +287,7 @@ function RouteComponent() {
                       isProcessing={isProcessing}
                       isFailed={isFailed}
                       artworkUrl={trackArtworkUrl}
+                      artworkPlaceholder
                       onClick={() =>
                         playTrack(
                           zodTrackToPlaybackTrack(track),

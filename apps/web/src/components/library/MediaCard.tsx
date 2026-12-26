@@ -1,6 +1,6 @@
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu';
+import { ENTITY_ICONS } from '@/lib/entity-icons';
 import { cn } from '@/lib/utils';
-import { DiscIcon } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
@@ -57,16 +57,19 @@ export function MediaCard({
         ) : (
           <div className="flex size-full items-center justify-center">
             {placeholderIcon ?? (
-              <DiscIcon className="size-1/2 text-muted-foreground" weight="duotone" />
+              <ENTITY_ICONS.album className="size-1/2 text-muted-foreground" weight="duotone" />
             )}
           </div>
         )}
       </div>
       <div className="pt-4">
-        <h3 className="line-clamp-1 text-sm font-semibold">{title}</h3>
+        {/* Cards are narrow on phones: one line would often leave only the first word. */}
+        <h3 className="line-clamp-2 break-words text-sm font-semibold sm:block sm:truncate">
+          {title}
+        </h3>
         <div
           className={cn(
-            'line-clamp-1 text-xs text-muted-foreground',
+            'truncate text-xs text-muted-foreground',
             subtitleAlign === 'right' ? 'text-right' : 'text-left',
           )}
         >

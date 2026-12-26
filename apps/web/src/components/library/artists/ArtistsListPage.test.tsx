@@ -19,6 +19,12 @@ class MockIntersectionObserver {
   unobserve = vi.fn();
 }
 
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
+    <a href={to}>{children}</a>
+  ),
+}));
+
 vi.mock('@/hooks/api/library-artists/useLibraryArtistsInfinite', () => ({
   useLibraryArtistsInfinite: vi.fn(),
 }));
@@ -224,6 +230,10 @@ describe('ArtistsListPage', () => {
     customRender(<ArtistsListPage />);
 
     expect(screen.getByText('No artists found')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'New artist' })).toHaveAttribute(
+      'href',
+      '/app/library/artists/create',
+    );
     expect(screen.getByText(/Your library is empty/i)).toBeInTheDocument();
   });
 

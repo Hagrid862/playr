@@ -33,13 +33,13 @@ vi.mock('@/stores/library.store', () => ({
   },
 }));
 
-/** Modal Add artist stays clickable with empty name; other buttons keep real `disabled`. */
+/** Modal Create artist stays clickable with empty name; other buttons keep real `disabled`. */
 vi.mock('@/components/ui/button', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/components/ui/button')>();
   return {
     ...actual,
     Button: ({ disabled, onClick, children, ...rest }: ComponentProps<'button'>) => {
-      const isAddOrChecking = children === 'Add artist' || children === 'Checking…';
+      const isAddOrChecking = children === 'Create artist' || children === 'Checking…';
       const isChecking = children === 'Checking…';
       const resolvedDisabled = isAddOrChecking ? isChecking : disabled;
       return (
@@ -314,7 +314,7 @@ describe('EditAlbumTracksSection', () => {
     await user.click(screen.getByRole('button', { name: /\+ create new artist/i }));
 
     await user.type(screen.getByLabelText(/artist name/i), 'Modal Artist');
-    await user.click(screen.getByRole('button', { name: /^add artist$/i }));
+    await user.click(screen.getByRole('button', { name: /^create artist$/i }));
 
     await waitFor(() => {
       expect(registerPendingArtist).toHaveBeenCalledWith('Modal Artist');
@@ -518,7 +518,7 @@ describe('EditAlbumTracksSection', () => {
     await user.click(screen.getByRole('button', { name: /\+ create new artist/i }));
 
     await user.type(screen.getByLabelText(/artist name/i), 'Staged Modal');
-    await user.click(screen.getByRole('button', { name: /^add artist$/i }));
+    await user.click(screen.getByRole('button', { name: /^create artist$/i }));
 
     await waitFor(() => {
       expect(registerPendingArtist).toHaveBeenCalledWith('Staged Modal');
@@ -557,7 +557,7 @@ describe('EditAlbumTracksSection', () => {
     await user.click(screen.getByRole('button', { name: /\+ create new artist/i }));
 
     await user.type(screen.getByLabelText(/artist name/i), 'Only Pending');
-    await user.click(screen.getByRole('button', { name: /^add artist$/i }));
+    await user.click(screen.getByRole('button', { name: /^create artist$/i }));
 
     await waitFor(() => {
       expect(updateStagedTrack).toHaveBeenCalledWith('st-1', {

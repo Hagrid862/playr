@@ -339,7 +339,7 @@ export function LibraryAlbumMetadataSection({
               Choose <span className="font-medium text-foreground">Create new artist…</span> above,
               or{' '}
               <Link to="/app/library/artists/create" className="text-primary hover:underline">
-                add an artist separately
+                create an artist separately
               </Link>
               .
             </p>

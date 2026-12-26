@@ -12,6 +12,8 @@ import { useLibraryArtistsInfinite } from '@/hooks/api/library-artists/useLibrar
 import { useInfiniteScrollFetch } from '@/hooks/useInfiniteScrollFetch';
 import { useLibraryListSearch } from '@/hooks/useLibraryListSearch';
 import { LIBRARY_SCROLL_CLEAR_PLAYER_CLASS } from '@/lib/app-player-layout';
+import { artistKindLabel } from '@/lib/display-format';
+import { ENTITY_ICONS } from '@/lib/entity-icons';
 import {
   defaultSortOrder,
   validateArtistsSearch,
@@ -22,7 +24,7 @@ import { MEDIA_GRID_CLASS } from '@/lib/media-grid';
 import { cn } from '@/lib/utils';
 import { useLibraryViewStore } from '@/stores/library-view.store';
 import type { LibraryArtistListSortBy, ZodArtist } from '@repo/contracts';
-import { UserIcon } from '@phosphor-icons/react';
+import { Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
 
 const LIST_PAGE_SIZE = 50;
@@ -116,7 +118,12 @@ export function ArtistsListPage({
         <div className="flex min-h-[400px] flex-col items-center justify-center gap-4 rounded-xl p-12 text-center">
           <h3 className="heading-section text-foreground">Could not load artists</h3>
           <p className="max-w-md text-sm text-destructive">{errorMessage}</p>
-          <Button type="button" variant="outline" onClick={() => void artistsQuery.refetch()}>
+          <Button
+            type="button"
+            variant="outline"
+            className="pointer-coarse:min-h-11"
+            onClick={() => void artistsQuery.refetch()}
+          >
             Try again
           </Button>
         </div>
@@ -125,7 +132,7 @@ export function ArtistsListPage({
 
     if (artists.length === 0) {
       return isFiltered ? (
-        <EmptyState icon={UserIcon} title="No artists match these filters">
+        <EmptyState icon={ENTITY_ICONS.artist} title="No artists match these filters">
           <Button
             type="button"
             variant="outline"
@@ -136,21 +143,27 @@ export function ArtistsListPage({
         </EmptyState>
       ) : (
         <EmptyState
-          icon={UserIcon}
+          icon={ENTITY_ICONS.artist}
           title="No artists found"
-          description="Your library is empty. Add your first artist to get started."
-        />
+          description="Your library is empty. Create your first artist to get started."
+        >
+          <Button asChild>
+            <Link to="/app/library/artists/create">New artist</Link>
+          </Button>
+        </EmptyState>
       );
     }
 
     const items = artists.map((artist) => {
       const shared = {
         title: artist.name,
-        subtitle: artist.isCommunity ? 'Community Artist' : 'Private Artist',
+        subtitle: artistKindLabel(artist),
         coverUrl: artist.avatar?.url ?? undefined,
         coverStyle: 'circle' as const,
         link: `/app/library/artists/${artist.id}`,
-        placeholderIcon: <UserIcon className="size-1/2 text-muted-foreground" weight="duotone" />,
+        placeholderIcon: (
+          <ENTITY_ICONS.artist className="size-1/2 text-muted-foreground" weight="duotone" />
+        ),
       };
 
       return view === 'grid' ? (

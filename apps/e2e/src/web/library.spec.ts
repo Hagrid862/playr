@@ -22,7 +22,7 @@ test.describe("Library Management Workflow", () => {
     await expect(page.getByText("Your Library")).toBeVisible({
       timeout: 15000,
     });
-    await expect(page.getByText("Library ID:")).toBeVisible();
+    await expect(page.getByTestId("library-overview-stats")).toBeVisible();
 
     await page.goto("/app");
     await dashboardPage.gotoLibraryOverview();

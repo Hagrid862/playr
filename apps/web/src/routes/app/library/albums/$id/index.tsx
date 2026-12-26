@@ -2,6 +2,7 @@ import { DetailActions, DetailIconButton } from '@/components/library/DetailActi
 import { DetailHeader } from '@/components/library/DetailHeader';
 import { AudioProcessingStatus } from '@/components/library/import-status/AudioProcessingStatus';
 import { SongCard } from '@/components/library/SongCard';
+import { SongListHeader } from '@/components/library/SongListHeader';
 import { AlbumFavoriteStarGlyph } from '@/components/library/albums/AlbumFavoriteStarGlyph';
 import { AddAlbumToPlaylistDropdownSubmenu } from '@/components/playlists/AddAlbumToPlaylistDropdownSubmenu';
 import { AddToPlaylistSubmenu } from '@/components/playlists/AddToPlaylistSubmenu';
@@ -273,11 +274,7 @@ function RouteComponent() {
           ) : (
             <div className="flex flex-col gap-8">
               {/* Header Row */}
-              <div className="grid grid-cols-[3rem_1fr_auto] gap-4 px-4 py-2 text-xs font-medium text-muted-foreground border-b border-foreground/5 mb-2">
-                <div className="text-center">#</div>
-                <div>Title</div>
-                <div className="pr-2">Time</div>
-              </div>
+              <SongListHeader />
 
               {(() => {
                 const tracks = album.tracks || [];

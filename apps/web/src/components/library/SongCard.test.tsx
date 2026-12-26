@@ -155,6 +155,35 @@ describe('SongCard', () => {
     });
   });
 
+  describe('actions button', () => {
+    it('opens the same menu as a right click, without playing the track', async () => {
+      const onClick = vi.fn();
+      const onAddToQueue = vi.fn();
+      customRender(
+        <SongCard {...getDefaultProps()} onClick={onClick} onAddToQueue={onAddToQueue} />,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'More actions for Test Song' }));
+      fireEvent.click(await screen.findByText('Add to Queue'));
+
+      expect(onAddToQueue).toHaveBeenCalledOnce();
+      expect(onClick).not.toHaveBeenCalled();
+    });
+
+    it('is left out of a row without actions', () => {
+      customRender(<SongCard {...getDefaultProps()} onClick={vi.fn()} />);
+
+      expect(screen.queryByRole('button', { name: /More actions/ })).not.toBeInTheDocument();
+    });
+
+    it('is not nested inside the clickable row', () => {
+      customRender(<SongCard {...getDefaultProps()} onClick={vi.fn()} onEdit={vi.fn()} />);
+
+      const button = screen.getByRole('button', { name: 'More actions for Test Song' });
+      expect(button.parentElement?.closest('[role="button"]')).toBeNull();
+    });
+  });
+
   describe('active and playing', () => {
     afterEach(() => {
       usePlayerStore.setState({ currentTrack: null, isPlaying: false });

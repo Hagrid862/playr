@@ -16,7 +16,9 @@ import { HomeLoadError } from '@/components/app/home/HomeLoadError';
 import { HomeSection } from '@/components/app/home/HomeSection';
 import { useHomeList } from '@/components/app/home/useHomeList';
 import { MediaCard } from '@/components/library/MediaCard';
-import { DiscIcon, UsersThreeIcon, PlaylistIcon, MusicNotesIcon } from '@phosphor-icons/react';
+import { UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';
+import { artistKindLabel } from '@/lib/display-format';
+import { ENTITY_ICONS } from '@/lib/entity-icons';
 import { useAuthStore } from '@/stores/auth.store';
 import { PlaylistSystemRole, type ZodTrackListItem } from '@repo/contracts';
 import { FavoritesPlaylistCover } from '@/components/playlists/FavoritesPlaylistCover';
@@ -25,7 +27,7 @@ import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { cn } from '@/lib/utils';
 import { ApiError } from '@/lib/api-error';
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 
 /** The server sorts before it cuts to 12, so a new addition is always on Home. */
 const NEWEST_FIRST = { sortBy: 'addedAt', sortOrder: 'desc' } as const;
@@ -212,7 +214,10 @@ function HomeLibrary({
                   routeParams={{ playlistId: playlist.id }}
                   coverSlot={isFavorites ? <FavoritesPlaylistCover /> : undefined}
                   placeholderIcon={
-                    <PlaylistIcon className="size-1/2 text-muted-foreground" weight="duotone" />
+                    <ENTITY_ICONS.playlist
+                      className="size-1/2 text-muted-foreground"
+                      weight="duotone"
+                    />
                   }
                 />
               </div>
@@ -258,24 +263,13 @@ function HomeLibrary({
                     navigate({ to: '/app/library/albums/$id', params: { id: item.albumId } })
                   }
                   placeholderIcon={
-                    <DiscIcon className="size-1/2 text-muted-foreground" weight="duotone" />
+                    <ENTITY_ICONS.album
+                      className="size-1/2 text-muted-foreground"
+                      weight="duotone"
+                    />
                   }
                   subtitle={
-                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                      {artists.map((a, idx) => (
-                        <span key={a.id} className="flex items-center">
-                          <Link
-                            to="/app/library/artists/$id"
-                            params={{ id: a.id }}
-                            className="hover:text-foreground/90 relative z-10"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {a.name}
-                          </Link>
-                          {idx < artists.length - 1 && <span className="mr-1">,</span>}
-                        </span>
-                      ))}
-                    </div>
+                    artists.length ? <ArtistLinks artists={artists} /> : UNKNOWN_ARTIST_LABEL
                   }
                 />
               </div>
@@ -314,12 +308,15 @@ function HomeLibrary({
               <MediaCard
                 id={item.artistId}
                 title={item.artist?.name ?? 'Unknown Artist'}
-                subtitle="Artist"
+                subtitle={artistKindLabel(item.artist)}
                 coverUrl={item.artist?.avatar?.url ?? undefined}
                 link="/app/library/artists/$id"
                 coverStyle="circle"
                 placeholderIcon={
-                  <UsersThreeIcon className="size-1/2 text-muted-foreground" weight="duotone" />
+                  <ENTITY_ICONS.artist
+                    className="size-1/2 text-muted-foreground"
+                    weight="duotone"
+                  />
                 }
               />
             </div>
@@ -365,37 +362,25 @@ function TrackGrid({
               routeParams={{ id: track.albumId ?? '' }}
               onClick={() => onPlay(track)}
               placeholderIcon={
-                <MusicNotesIcon className="size-1/2 text-muted-foreground" weight="duotone" />
+                <ENTITY_ICONS.track className="size-1/2 text-muted-foreground" weight="duotone" />
               }
               subtitle={
-                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                  {artists.map((a, idx) => (
-                    <span key={a.id} className="flex items-center">
-                      <Link
-                        to="/app/library/artists/$id"
-                        params={{ id: a.id }}
-                        className="hover:text-foreground/90 relative z-10"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {a.name}
-                      </Link>
-                      {idx < artists.length - 1 && <span className="mr-1">,</span>}
-                    </span>
-                  ))}
+                <>
+                  {artists.length ? <ArtistLinks artists={artists} /> : UNKNOWN_ARTIST_LABEL}
                   {album && (
                     <>
-                      <span className="h-1 w-1 rounded-full bg-foreground/20 shrink-0" />
+                      {' • '}
                       <Link
                         to="/app/library/albums/$id"
                         params={{ id: album.id }}
-                        className="hover:text-foreground/90 relative z-10 truncate"
+                        className={SUBTITLE_LINK_CLASS}
                         onClick={(e) => e.stopPropagation()}
                       >
                         {album.name}
                       </Link>
                     </>
                   )}
-                </div>
+                </>
               }
             />
           </div>
@@ -403,4 +388,27 @@ function TrackGrid({
       })}
     </div>
   );
+}
+
+/**
+ * A link inside a card. Too small to tap, so on touch screens the tap goes to the card itself.
+ */
+const SUBTITLE_LINK_CLASS =
+  'relative z-10 hover:text-foreground/90 pointer-coarse:pointer-events-none';
+
+/** Plain inline text, so a card subtitle cuts off with an ellipsis instead of wrapping. */
+function ArtistLinks({ artists }: { artists: { id: string; name: string }[] }) {
+  return artists.map((artist, i) => (
+    <Fragment key={artist.id}>
+      {i > 0 && ', '}
+      <Link
+        to="/app/library/artists/$id"
+        params={{ id: artist.id }}
+        className={SUBTITLE_LINK_CLASS}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {artist.name}
+      </Link>
+    </Fragment>
+  ));
 }

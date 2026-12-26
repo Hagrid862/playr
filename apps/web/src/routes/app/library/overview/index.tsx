@@ -1,9 +1,9 @@
+import { LibraryOverviewStats } from '@/components/library/LibraryOverviewStats';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCreateLibrary, useLibrary } from '@/hooks/api/library';
 import { ApiError } from '@/lib/api-error';
-import { useLibraryStore } from '@/stores/library.store';
 import { createFileRoute } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/app/library/overview/')({
@@ -13,7 +13,6 @@ export const Route = createFileRoute('/app/library/overview/')({
 function RouteComponent() {
   const { data: libraryResponse, isLoading, error } = useLibrary();
   const { mutate: createLibrary, isPending } = useCreateLibrary();
-  const libraryId = useLibraryStore((state) => state.libraryId);
 
   const handleCreateLibrary = () => {
     createLibrary({});
@@ -32,7 +31,7 @@ function RouteComponent() {
     if (error) {
       if (error instanceof ApiError && error.status === 404) {
         return (
-          <div className="flex flex-col items-center justify-center text-center gap-6">
+          <div className="flex flex-col items-center justify-center text-center gap-6 py-16">
             <div className="space-y-2">
               <h2 className="heading-page">You don&apos;t have a library yet.</h2>
               <p className="text-muted-foreground text-lg">
@@ -44,7 +43,7 @@ function RouteComponent() {
               size="lg"
               onClick={handleCreateLibrary}
               disabled={isPending}
-              className="min-w-40 relative overflow-hidden"
+              className="min-h-11 min-w-40 relative overflow-hidden"
             >
               {isPending ? (
                 <div className="flex items-center gap-2">
@@ -69,16 +68,9 @@ function RouteComponent() {
 
     if (libraryResponse?.data) {
       return (
-        <div className="p-8 text-center max-w-md mx-auto space-y-6">
-          <div className="space-y-2">
-            <h2 className="heading-page text-primary">Your Library</h2>
-            <p className="text-muted-foreground text-lg">Welcome back.</p>
-          </div>
-          <div className="p-4 bg-muted/50 rounded-xl border border-border/50">
-            <p className="text-xs font-mono text-muted-foreground break-all">
-              Library ID: {libraryId}
-            </p>
-          </div>
+        <div className="flex w-full max-w-3xl flex-col gap-6 self-start">
+          <h2 className="heading-page text-primary">Your Library</h2>
+          <LibraryOverviewStats />
         </div>
       );
     }
@@ -86,9 +78,5 @@ function RouteComponent() {
     return null;
   };
 
-  return (
-    <div className="min-h-[70vh] flex flex-col items-center justify-center p-4">
-      {renderContent()}
-    </div>
-  );
+  return <div className="flex flex-col items-center">{renderContent()}</div>;
 }

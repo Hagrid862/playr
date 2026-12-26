@@ -74,6 +74,7 @@ function SortablePlaylistTrackRow({
           isProcessing={isProcessing}
           isFailed={isFailed}
           artworkUrl={trackArtworkUrl}
+          artworkPlaceholder
           compact
         />
       </div>

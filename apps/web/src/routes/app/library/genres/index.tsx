@@ -68,6 +68,7 @@ function RouteComponent() {
             type="button"
             variant="ghost"
             size="sm"
+            className="pointer-coarse:min-h-11"
             disabled={isFetchingNextPage}
             onClick={() => void fetchNextPage()}
           >
