@@ -21,8 +21,10 @@ export const useLoginForm = () => {
 
     const errs: Partial<Record<keyof FormData, string>> = {};
     result.error.issues.forEach((issue) => {
-      errs[issue.path[0] as keyof FormData] = issue.message;
+      errs[issue.path[0] as keyof FormData] ??= issue.message;
     });
+    if (!formData.email) errs.email = 'Email is required';
+    if (!formData.password) errs.password = 'Password is required';
     return errs;
   }, [formData]);
 

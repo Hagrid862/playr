@@ -20,7 +20,6 @@ describe('ForgotPasswordForm', () => {
 
   const defaultProps = {
     formData: mockFormData,
-    isValid: false,
     isLoading: false,
     onSubmit: mockOnSubmit,
     onChange: mockOnChange,
@@ -72,20 +71,10 @@ describe('ForgotPasswordForm', () => {
     expect(container.querySelector('[data-slot="field"]')).toHaveAttribute('data-invalid', 'true');
   });
 
-  it('should disable the submit button when isValid is false', () => {
-    render(<ForgotPasswordForm {...defaultProps} isValid={false} />);
-    const submitButton = screen.getByRole('button', { name: /send reset code/i });
+  it('keeps the submit button enabled for an empty form, so submitting can explain it', () => {
+    render(<ForgotPasswordForm {...defaultProps} />);
 
-    expect(submitButton).toBeDisabled();
-  });
-
-  it('should enable the submit button when isValid is true and not loading or timed out', () => {
-    render(
-      <ForgotPasswordForm {...defaultProps} isValid={true} isLoading={false} resendTimer={0} />,
-    );
-    const submitButton = screen.getByRole('button', { name: /send reset code/i });
-
-    expect(submitButton).toBeEnabled();
+    expect(screen.getByRole('button', { name: /send reset code/i })).toBeEnabled();
   });
 
   it('should disable the submit button and show "Sending..." when isLoading is true', () => {
@@ -103,11 +92,10 @@ describe('ForgotPasswordForm', () => {
 
     expect(submitButton).toBeDisabled();
     expect(submitButton).toHaveTextContent('Resend in 10s');
-    expect(screen.getByTestId('arrows-clockwise-icon')).toBeInTheDocument();
   });
 
   it('should call onSubmit when the form is submitted', () => {
-    render(<ForgotPasswordForm {...defaultProps} isValid={true} />);
+    render(<ForgotPasswordForm {...defaultProps} />);
     const form = screen.getByRole('button', { name: /send reset code/i }).closest('form');
 
     if (form) {
@@ -124,10 +112,11 @@ describe('ForgotPasswordForm', () => {
     expect(emailInput).toBeDisabled();
   });
 
-  it('should render the correct icon for "Send reset code" state', () => {
-    render(
-      <ForgotPasswordForm {...defaultProps} isValid={true} isLoading={false} resendTimer={0} />,
-    );
-    expect(screen.getByTestId('arrows-clockwise-icon')).toBeInTheDocument();
+  it('has no spinner-like icon next to "Send reset code"', () => {
+    render(<ForgotPasswordForm {...defaultProps} />);
+
+    const submitButton = screen.getByRole('button', { name: /send reset code/i });
+    expect(submitButton).toHaveTextContent('Send reset code');
+    expect(submitButton.children).toHaveLength(0);
   });
 });

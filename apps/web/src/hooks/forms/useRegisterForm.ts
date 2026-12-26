@@ -139,7 +139,10 @@ export function useRegisterForm() {
     [touched, errors],
   );
 
-  const showPasswordError = Boolean(touched.password && !isPasswordFocused && errors.password);
+  // While typing, the strength popover replaces the message; an empty field has no popover.
+  const showPasswordError = Boolean(
+    touched.password && (!isPasswordFocused || !formData.password) && errors.password,
+  );
 
   return {
     formData,

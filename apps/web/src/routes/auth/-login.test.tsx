@@ -87,6 +87,18 @@ describe('Login Page Integration', () => {
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
   });
 
+  it('says what is missing and moves to the first field when an empty form is submitted', async () => {
+    const user = userEvent.setup();
+    render(<Component />);
+
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }));
+
+    expect(screen.getByText('Email is required')).toBeInTheDocument();
+    expect(screen.getByText('Password is required')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText(/email/i)).toHaveFocus());
+    expect(mockValues.mutateAsync).not.toHaveBeenCalled();
+  });
+
   it('validates and submits the form successfully', async () => {
     const user = userEvent.setup();
     render(<Component />);

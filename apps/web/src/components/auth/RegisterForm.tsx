@@ -38,7 +38,7 @@ export function RegisterForm({
   const passwordId = useId();
 
   return (
-    <form id={id} className="flex flex-col gap-2" onSubmit={onSubmit}>
+    <form id={id} className="flex flex-col gap-2" onSubmit={onSubmit} noValidate>
       <TextField
         label="Username"
         autoComplete="username"

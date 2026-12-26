@@ -88,7 +88,6 @@ describe('RecoverPasswordForm', () => {
 
   const defaultProps = {
     formData: mockFormData,
-    isValid: false,
     isLoading: false,
     isPasswordFocused: false,
     onSubmit: mockOnSubmit,
@@ -229,32 +228,27 @@ describe('RecoverPasswordForm', () => {
     );
   });
 
-  it('disables submit button when isValid is false', () => {
-    render(<RecoverPasswordForm {...defaultProps} isValid={false} />);
-    expect(screen.getByRole('button', { name: /reset password/i })).toBeDisabled();
-  });
-
-  it('enables submit button when isValid is true and not loading', () => {
-    render(<RecoverPasswordForm {...defaultProps} isValid={true} isLoading={false} />);
+  it('keeps the submit button enabled for an empty form, so submitting can explain it', () => {
+    render(<RecoverPasswordForm {...defaultProps} />);
     expect(screen.getByRole('button', { name: /reset password/i })).toBeEnabled();
   });
 
   it('disables submit button and shows spinner when isLoading is true', () => {
-    render(<RecoverPasswordForm {...defaultProps} isValid={true} isLoading={true} />);
+    render(<RecoverPasswordForm {...defaultProps} isLoading={true} />);
     const submitButton = screen.getByRole('button', { name: /resetting password/i });
     expect(submitButton).toBeDisabled();
     expect(screen.getByTestId('circle-notch-icon')).toBeInTheDocument();
   });
 
   it('shows "Reset password" text on submit button when not loading', () => {
-    render(<RecoverPasswordForm {...defaultProps} isValid={true} isLoading={false} />);
+    render(<RecoverPasswordForm {...defaultProps} isLoading={false} />);
     expect(screen.getByRole('button', { name: /reset password/i })).toHaveTextContent(
       'Reset password',
     );
   });
 
   it('calls onSubmit when form is submitted', () => {
-    render(<RecoverPasswordForm {...defaultProps} isValid={true} />);
+    render(<RecoverPasswordForm {...defaultProps} />);
     const form = screen.getByRole('button', { name: /reset password/i }).closest('form');
     if (form) {
       fireEvent.submit(form);

@@ -9,7 +9,6 @@ interface LoginFormProps {
   id?: string;
   formData: FormData;
   isLoading: boolean;
-  isValid: boolean;
   onSubmit: (e: SyntheticEvent<HTMLFormElement>) => void | Promise<void>;
   onChange: <K extends keyof FormData>(field: K, value: FormData[K]) => void;
   onBlur: (field: keyof FormData) => void;
@@ -20,14 +19,13 @@ export function LoginForm({
   id,
   formData,
   isLoading,
-  isValid,
   onSubmit,
   onChange,
   onBlur,
   getFieldError,
 }: LoginFormProps) {
   return (
-    <form id={id} className="flex flex-col gap-4" onSubmit={onSubmit}>
+    <form id={id} className="flex flex-col gap-4 short:gap-2" onSubmit={onSubmit} noValidate>
       <TextField
         label="Email"
         type="email"
@@ -40,7 +38,7 @@ export function LoginForm({
         onBlur={() => onBlur('email')}
       />
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 short:gap-0">
         <TextField
           label="Password"
           type="password"
@@ -61,12 +59,7 @@ export function LoginForm({
         </Button>
       </div>
 
-      <Button
-        type="submit"
-        color="primary"
-        className="w-full mt-2"
-        disabled={!isValid || isLoading}
-      >
+      <Button type="submit" color="primary" className="w-full mt-2 short:mt-0" disabled={isLoading}>
         {isLoading ? (
           <>
             <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" />

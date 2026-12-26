@@ -1,4 +1,5 @@
 import { LoginForm } from '@/components/auth/LoginForm';
+import { focusFirstInvalidField } from '@/components/auth/focus-first-invalid-field';
 import { Button } from '@/components/ui/button';
 import { AuthCard, AuthPage } from '@/components/auth/AuthCard';
 import { useLogin } from '@/hooks/api/auth';
@@ -14,12 +15,12 @@ export const Route = createFileRoute('/auth/login')({
 export function RouteComponent() {
   const navigate = useNavigate();
   const { mutateAsync: loginUser, isPending: isLoading } = useLogin();
-  const { formData, isFormValid, handleChange, handleBlur, handleSubmit, getFieldError } =
-    useLoginForm();
+  const { formData, handleChange, handleBlur, handleSubmit, getFieldError } = useLoginForm();
 
   const onSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = handleSubmit();
+    if (!data) focusFirstInvalidField(e.currentTarget);
     if (data) {
       try {
         const response = await loginUser(data);
@@ -60,7 +61,6 @@ export function RouteComponent() {
         <LoginForm
           formData={formData}
           isLoading={isLoading}
-          isValid={isFormValid}
           onSubmit={onSubmit}
           onChange={handleChange}
           onBlur={handleBlur}

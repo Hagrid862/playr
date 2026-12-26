@@ -26,6 +26,7 @@ export const useVerifyEmailForm = (initialEmail: string = '') => {
     result.error.issues.forEach((issue) => {
       errs[issue.path[0] as keyof FormData] = issue.message;
     });
+    if (!formData.otpCode) errs.otpCode = 'Verification code is required';
     return errs;
   }, [formData]);
 

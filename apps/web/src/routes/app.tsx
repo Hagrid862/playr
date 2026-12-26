@@ -49,7 +49,9 @@ function AppLayout() {
                 Desktop: Player (4.5rem) + extra = 10rem (pb-40) */}
             <div className="min-h-full pb-48 md:pb-40">
               <PlaybackSync />
-              <Outlet />
+              {/* Guests get only the shell behind GuestOverlay: a page would request data that
+                  answers 401 and show the error through the overlay. */}
+              {isAuthenticated && <Outlet />}
             </div>
           </div>
         </div>

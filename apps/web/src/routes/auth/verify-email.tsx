@@ -7,6 +7,7 @@ import { VerifyEmailForm } from '@/components/auth/VerifyEmailForm';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { AuthCard, AuthPage } from '@/components/auth/AuthCard';
+import { focusFirstInvalidField } from '@/components/auth/focus-first-invalid-field';
 import { useResendTimer } from '@/hooks/use-resend-timer';
 import { ApiError } from '@/lib/api-error';
 import { SignOutIcon } from '@phosphor-icons/react';
@@ -69,13 +70,16 @@ export function RouteComponent() {
 
   const { mutateAsync: verifyEmail, isPending: verifyEmailIsLoading } = useVerifyEmail();
 
-  const { formData, isFormValid, handleChange, handleBlur, handleSubmit, getFieldError } =
+  const { formData, handleChange, handleBlur, handleSubmit, getFieldError } =
     useVerifyEmailForm(email);
 
   const onSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = handleSubmit();
-    if (!data) return;
+    if (!data) {
+      focusFirstInvalidField(e.currentTarget);
+      return;
+    }
 
     try {
       const result = await verifyEmail(data);
@@ -126,7 +130,6 @@ export function RouteComponent() {
       >
         <VerifyEmailForm
           formData={formData}
-          isValid={isFormValid}
           isVerifyEmailLoading={verifyEmailIsLoading}
           onSubmit={onSubmit}
           onChange={handleChange}
@@ -158,11 +161,16 @@ export function RouteComponent() {
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogAction onClick={handleLogout} variant="outline" size="sm">
+              <AlertDialogAction
+                onClick={handleLogout}
+                variant="outline"
+                size="sm"
+                className="pointer-coarse:min-h-11"
+              >
                 <SignOutIcon />
                 <span>Log out</span>
               </AlertDialogAction>
-              <AlertDialogCancel variant="default" size="sm">
+              <AlertDialogCancel variant="default" size="sm" className="pointer-coarse:min-h-11">
                 Cancel
               </AlertDialogCancel>
             </AlertDialogFooter>

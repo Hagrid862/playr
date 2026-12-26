@@ -9,7 +9,6 @@ import { blurAfterClick } from '@/lib/blur-after-click';
 
 interface VerifyEmailFormProps {
   formData: FormData;
-  isValid: boolean;
   isVerifyEmailLoading: boolean;
   onSubmit: (e: SyntheticEvent<HTMLFormElement>) => void | Promise<void>;
   onChange: <K extends keyof FormData>(field: K, value: FormData[K]) => void;
@@ -22,7 +21,6 @@ interface VerifyEmailFormProps {
 
 export function VerifyEmailForm({
   formData,
-  isValid,
   isVerifyEmailLoading,
   onSubmit,
   onChange,
@@ -35,7 +33,7 @@ export function VerifyEmailForm({
   const otpError = getFieldError('otpCode');
 
   return (
-    <form onSubmit={onSubmit}>
+    <form onSubmit={onSubmit} noValidate>
       <Field data-invalid={!!otpError} className="grid gap-2">
         <FieldLabel htmlFor="otp-verification" className="text-center">
           Verification code
@@ -51,9 +49,10 @@ export function VerifyEmailForm({
             value={formData.otpCode}
             onChange={(value) => onChange('otpCode', value)}
             onBlur={(e) => blurAfterClick(e.currentTarget, () => onBlur('otpCode'))}
+            containerClassName="w-full min-w-0"
             disabled={isVerifyEmailLoading}
           >
-            <InputOTPGroup className="gap-1 *:data-[slot=input-otp-slot]:h-10 *:data-[slot=input-otp-slot]:w-8 sm:*:data-[slot=input-otp-slot]:h-12 sm:*:data-[slot=input-otp-slot]:w-10 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border *:data-[slot=input-otp-slot]:text-xl">
+            <InputOTPGroup className="w-full justify-center gap-1 *:data-[slot=input-otp-slot]:h-10 *:data-[slot=input-otp-slot]:w-full *:data-[slot=input-otp-slot]:max-w-8 *:data-[slot=input-otp-slot]:min-w-0 *:data-[slot=input-otp-slot]:flex-1 sm:*:data-[slot=input-otp-slot]:h-12 sm:*:data-[slot=input-otp-slot]:max-w-10 *:data-[slot=input-otp-slot]:rounded-md *:data-[slot=input-otp-slot]:border *:data-[slot=input-otp-slot]:text-xl">
               <InputOTPSlot index={0} />
               <InputOTPSlot index={1} />
               <InputOTPSlot index={2} />
@@ -84,7 +83,7 @@ export function VerifyEmailForm({
           {resendTimer > 0 ? `Resend in ${resendTimer}s` : 'Resend code'}
         </Button>
       </div>
-      <Button type="submit" className="w-full" disabled={!isValid || isVerifyEmailLoading}>
+      <Button type="submit" className="w-full" disabled={isVerifyEmailLoading}>
         {isVerifyEmailLoading ? (
           <>
             <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" />

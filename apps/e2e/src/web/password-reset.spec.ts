@@ -67,12 +67,15 @@ test.describe("Password Reset Workflow", () => {
   test("should validate forgot password email field", async () => {
     await forgotPasswordPage.goto();
 
-    // Empty email → button disabled
-    await forgotPasswordPage.expectSendResetCodeButtonDisabled();
+    // Empty email → submitting says what is missing
+    await forgotPasswordPage.submitForgotPassword();
+    await forgotPasswordPage.expectFieldError("Email", "Email is required");
 
-    // Invalid email format → button disabled
+    // Invalid email format → rejected with the reason
     await forgotPasswordPage.fillEmail("not-an-email");
-    await forgotPasswordPage.expectSendResetCodeButtonDisabled();
+    await forgotPasswordPage.submitForgotPassword();
+    await forgotPasswordPage.expectFieldError("Email", "Invalid email address");
+    await forgotPasswordPage.expectForgotCardVisible();
   });
 
   test("should validate recover password form fields", async ({ page }) => {
@@ -92,12 +95,21 @@ test.describe("Password Reset Workflow", () => {
     // Weak password
     await forgotPasswordPage.fillNewPassword("weak");
     await forgotPasswordPage.fillConfirmPassword("weak");
-    await forgotPasswordPage.expectResetPasswordButtonDisabled();
+    await forgotPasswordPage.submitRecoverPassword();
+    await forgotPasswordPage.expectFieldError(
+      "New password",
+      "Password must be at least 8 characters",
+    );
 
     // Mismatched confirm password
     await forgotPasswordPage.fillNewPassword("ValidPass1!");
     await forgotPasswordPage.fillConfirmPassword("Different1!");
-    await forgotPasswordPage.expectResetPasswordButtonDisabled();
+    await forgotPasswordPage.submitRecoverPassword();
+    await forgotPasswordPage.expectFieldError(
+      "Confirm password",
+      "Passwords do not match",
+    );
+    await forgotPasswordPage.expectRecoverCardVisible();
   });
 
   test("should allow going back from recover to forgot card", async ({

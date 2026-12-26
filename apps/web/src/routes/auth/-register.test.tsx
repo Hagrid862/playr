@@ -139,7 +139,7 @@ describe('Register Page Integration', () => {
     expect(screen.getByText('Create an account')).toBeInTheDocument();
     expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
-    expect(screen.getByText('Create account')).toBeDisabled(); // Initially disabled
+    expect(screen.getByText('Create account')).toBeEnabled();
   });
 
   it('validates and submits the form', async () => {
@@ -200,6 +200,19 @@ describe('Register Page Integration', () => {
       await user.click(field);
       await user.tab();
     }
+  });
+
+  it('says what is missing and moves to the first field when an empty form is submitted', async () => {
+    const user = userEvent.setup();
+    render(<Component />);
+
+    await user.click(screen.getByText('Create account'));
+
+    expect(screen.getByText('Username is required')).toBeInTheDocument();
+    expect(screen.getByText('Email is required')).toBeInTheDocument();
+    expect(screen.getByText('Password is required')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText(/username/i)).toHaveFocus());
+    expect(mockValues.mutateAsync).not.toHaveBeenCalled();
   });
 
   it('logs error when registration fails', async () => {

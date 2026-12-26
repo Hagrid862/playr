@@ -3,12 +3,11 @@ import type { FormData } from '@/hooks/forms/useForgotPasswordForm';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { ArrowsClockwiseIcon, CircleNotchIcon } from '@phosphor-icons/react';
+import { CircleNotchIcon } from '@phosphor-icons/react';
 import { blurAfterClick } from '@/lib/blur-after-click';
 
 interface ForgotPasswordFormProps {
   formData: FormData;
-  isValid: boolean;
   isLoading: boolean;
   resendTimer?: number;
   onSubmit: (e: SyntheticEvent<HTMLFormElement>) => void | Promise<void>;
@@ -19,7 +18,6 @@ interface ForgotPasswordFormProps {
 
 export function ForgotPasswordForm({
   formData,
-  isValid,
   isLoading,
   resendTimer = 0,
   onSubmit,
@@ -31,7 +29,7 @@ export function ForgotPasswordForm({
   const isTimerActive = resendTimer > 0;
 
   return (
-    <form onSubmit={onSubmit}>
+    <form onSubmit={onSubmit} noValidate>
       <Field data-invalid={!!emailError} className="grid gap-2">
         <FieldLabel htmlFor="email">Email</FieldLabel>
         <Input
@@ -50,26 +48,16 @@ export function ForgotPasswordForm({
         />
         {emailError && <FieldError id="email-error">{emailError}</FieldError>}
       </Field>
-      <Button
-        type="submit"
-        className="w-full mt-4"
-        disabled={!isValid || isLoading || isTimerActive}
-      >
+      <Button type="submit" className="w-full mt-4" disabled={isLoading || isTimerActive}>
         {isLoading ? (
           <>
             <CircleNotchIcon className="mr-2 h-4 w-4 animate-spin" />
             Sending...
           </>
         ) : isTimerActive ? (
-          <>
-            <ArrowsClockwiseIcon className="mr-2 h-4 w-4" />
-            Resend in {resendTimer}s
-          </>
+          `Resend in ${resendTimer}s`
         ) : (
-          <>
-            <ArrowsClockwiseIcon className="mr-2 h-4 w-4" />
-            Send reset code
-          </>
+          'Send reset code'
         )}
       </Button>
     </form>
