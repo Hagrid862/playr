@@ -1,7 +1,6 @@
-import { useBackNavigation } from '@/hooks/use-back-navigation';
+import { ResourceLoadError } from '@/components/app/ResourceLoadError';
 import { EditTrackForm } from '@/components/library/tracks/edit/EditTrackForm';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import { useLibraryTrack } from '@/hooks/api/library-tracks/useLibraryTrack';
 import { useUpdateLibraryTrack } from '@/hooks/api/library-tracks/useUpdateLibraryTrack';
 import { CircleNotchIcon, InfoIcon } from '@phosphor-icons/react';
@@ -16,13 +15,13 @@ export const Route = createFileRoute('/app/library/albums/$id/songs/$songId/edit
 
 function EditTrackPage() {
   const { id: albumId, songId } = Route.useParams();
-  const goBack = useBackNavigation();
   const queryClient = useQueryClient();
 
   const {
     data: trackResponse,
     isLoading: isTrackLoading,
     error: trackError,
+    refetch: refetchTrack,
   } = useLibraryTrack(songId);
 
   const { mutateAsync: updateTrack, isPending: isUpdating } = useUpdateLibraryTrack();
@@ -30,10 +29,10 @@ function EditTrackPage() {
   const handleSubmit = async (values: UpdateLibraryTrackRequest) => {
     try {
       await updateTrack({ id: songId, data: values });
-      toast.success('Track updated successfully');
+      toast.success('Song updated');
       queryClient.invalidateQueries({ queryKey: ['library', 'albums', albumId] });
     } catch (error) {
-      toast.error('Failed to update track');
+      toast.error('Failed to update song');
       console.error(error);
     }
   };
@@ -48,12 +47,11 @@ function EditTrackPage() {
 
   if (trackError || !trackResponse || !trackResponse.success || !trackResponse.data) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 p-8">
-        <p className="text-destructive">Failed to load track</p>
-        <Button variant="outline" onClick={goBack}>
-          Go Back
-        </Button>
-      </div>
+      <ResourceLoadError
+        resource="song"
+        error={trackError ?? new Error('The song could not be read.')}
+        onRetry={() => void refetchTrack()}
+      />
     );
   }
 
@@ -65,7 +63,7 @@ function EditTrackPage() {
         <InfoIcon size={20} className="text-primary" />
         <AlertTitle className="text-primary">Edit Track</AlertTitle>
         <AlertDescription className="text-muted-foreground">
-          Editing track <span className="font-medium text-foreground">{track.title}</span>. Update
+          Editing song <span className="font-medium text-foreground">{track.title}</span>. Update
           the details below.
         </AlertDescription>
       </Alert>

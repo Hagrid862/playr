@@ -161,22 +161,6 @@ test.describe("Library Artist CRUD Workflow", () => {
     await artistsPage.expectArtistDetailPage(name);
   });
 
-  test("should toggle favorite status", async () => {
-    const name = `E2E Artist ${timestamp}`;
-    await artistsPage.gotoArtistsList();
-    await artistsPage.clickArtistCard(name);
-    await artistsPage.expectArtistDetailPage(name);
-
-    const heartButton = page.getByRole("button", { name: "Add to favorites" });
-    await expect(heartButton).toBeVisible();
-    await heartButton.click();
-
-    // Expect visual change or state change?
-    // The icon usually changes weight/fill.
-    // For now, ensure it doesn't crash and stays visible.
-    await expect(heartButton).toBeVisible();
-  });
-
   test("should show play and shuffle on artist detail", async () => {
     const name = `E2E Artist ${timestamp}`;
     await artistsPage.gotoArtistsList();

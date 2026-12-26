@@ -44,6 +44,9 @@ const ROUTE_TITLES: Record<FileRouteTypes['id'], string> = {
 
 /** Browser-tab title of the deepest matched route; `undefined` when nothing matched the address. */
 export function pageTitle(routeId: string | undefined): string {
-  const title = ROUTE_TITLES[routeId as FileRouteTypes['id']] ?? NOT_FOUND_TITLE;
+  return documentTitle(ROUTE_TITLES[routeId as FileRouteTypes['id']] ?? NOT_FOUND_TITLE);
+}
+
+export function documentTitle(title: string): string {
   return `${title} · ${APP_NAME}`;
 }

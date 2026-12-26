@@ -9,10 +9,10 @@ import { DotsThreeIcon, PlayIcon, ShuffleIcon } from '@phosphor-icons/react';
 import type { ComponentProps, ReactNode } from 'react';
 
 const mainButtonClass =
-  'h-10 sm:h-12 rounded-lg gap-1.5 sm:gap-2 px-5 sm:px-8 text-sm sm:text-base font-bold active:scale-98 transition-all';
+  'h-10 sm:h-12 pointer-coarse:min-h-11 rounded-lg gap-1.5 sm:gap-2 px-5 max-[359px]:px-3 sm:px-8 text-sm sm:text-base font-bold active:scale-98 transition-all';
 
 const iconButtonClass =
-  'size-9 sm:size-10 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 active:scale-98 transition-all';
+  'size-9 sm:size-10 pointer-coarse:min-h-11 pointer-coarse:min-w-11 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 active:scale-98 transition-all';
 
 /** Square icon button placed next to the overflow menu (favorite, pin, share). */
 export function DetailIconButton({ className, ...props }: ComponentProps<typeof Button>) {
@@ -88,7 +88,9 @@ export function DetailActions({
                 <DotsThreeIcon size={20} className="sm:size-6" weight="bold" />
               </DetailIconButton>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56">{menu}</DropdownMenuContent>
+            <DropdownMenuContent className="w-56 pointer-coarse:[&_[role^=menuitem]]:min-h-11">
+              {menu}
+            </DropdownMenuContent>
           </DropdownMenu>
         ) : null}
       </div>

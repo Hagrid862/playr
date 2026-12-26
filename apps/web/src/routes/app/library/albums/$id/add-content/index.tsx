@@ -1,4 +1,4 @@
-import { useBackNavigation } from '@/hooks/use-back-navigation';
+import { ResourceLoadError } from '@/components/app/ResourceLoadError';
 import { ImportStatusPanel } from '@/components/library/import-status/ImportStatusPanel';
 import { AlbumAudioDropCard } from '@/components/library/albums/create/AlbumAudioDropCard';
 import { CreateLibraryGenreNameModal } from '@/components/library/albums/create/CreateLibraryGenreNameModal';
@@ -31,8 +31,12 @@ export const Route = createFileRoute('/app/library/albums/$id/add-content/')({
 
 function AddContentPage() {
   const { id } = Route.useParams();
-  const goBack = useBackNavigation();
-  const { data: albumResponse, isLoading: isAlbumLoading, error: albumError } = useLibraryAlbum(id);
+  const {
+    data: albumResponse,
+    isLoading: isAlbumLoading,
+    error: albumError,
+    refetch: refetchAlbum,
+  } = useLibraryAlbum(id);
 
   if (isAlbumLoading) {
     return (
@@ -42,14 +46,14 @@ function AddContentPage() {
     );
   }
 
-  if (albumError || !albumResponse || !albumResponse.success || !albumResponse.data) {
+  // A failed refetch keeps the album and the files already picked on screen
+  if (!albumResponse?.data) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 p-8">
-        <p className="text-destructive">Failed to load album</p>
-        <Button variant="outline" onClick={goBack}>
-          Go Back
-        </Button>
-      </div>
+      <ResourceLoadError
+        resource="album"
+        error={albumError ?? new Error('The album could not be read.')}
+        onRetry={() => void refetchAlbum()}
+      />
     );
   }
 

@@ -1,3 +1,4 @@
+import { ResourceLoadError } from '@/components/app/ResourceLoadError';
 import { EditArtistForm } from '@/components/artists/EditArtistForm';
 import { useUpdateLibraryArtist } from '@/hooks/api/library-artists/useUpdateLibraryArtist';
 import { useUploadLibraryArtistAvatar } from '@/hooks/api/library-artists/useUploadLibraryArtistAvatar';
@@ -13,7 +14,7 @@ export const Route = createFileRoute('/app/library/artists/$id/edit')({
 function EditArtistComponent() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
-  const { data: artistResponse, isLoading: isLoadingArtist } = useLibraryArtist(id);
+  const { data: artistResponse, error: artistError, refetch } = useLibraryArtist(id);
   const artist = artistResponse?.data?.artist;
   const {
     mutateAsync: updateArtist,
@@ -27,11 +28,14 @@ function EditArtistComponent() {
     useUploadLibraryArtistBanner();
 
   if (!artist) {
+    if (artistError) {
+      return (
+        <ResourceLoadError resource="artist" error={artistError} onRetry={() => void refetch()} />
+      );
+    }
     return (
       <div className="flex flex-col items-center justify-center h-full">
-        <p className="text-muted-foreground">
-          {isLoadingArtist ? 'Loading artist…' : 'Artist not found'}
-        </p>
+        <p className="text-muted-foreground">Loading artist…</p>
       </div>
     );
   }

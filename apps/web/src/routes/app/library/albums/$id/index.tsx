@@ -45,6 +45,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/app/ConfirmDialog';
 import { DetailPageSkeleton } from '@/components/app/LoadingSkeletons';
+import { ResourceLoadError } from '@/components/app/ResourceLoadError';
 
 export const Route = createFileRoute('/app/library/albums/$id/')({
   component: RouteComponent,
@@ -57,7 +58,7 @@ function RouteComponent() {
   const [keepTracksOnDelete, setKeepTracksOnDelete] = useState(false);
   const [trackToDelete, setTrackToDelete] = useState<{ id: string; title: string } | null>(null);
 
-  const { data: albumResponse, isLoading } = useLibraryAlbum(id);
+  const { data: albumResponse, error, refetch } = useLibraryAlbum(id);
   const { mutateAsync: deleteAlbum, isPending: isDeleting } = useDeleteLibraryAlbum();
   const { mutateAsync: deleteTrack, isPending: isDeletingTrack } = useDeleteLibraryTrack();
 
@@ -112,16 +113,12 @@ function RouteComponent() {
     }
   };
 
-  if (isLoading) {
-    return <DetailPageSkeleton label="Loading album details..." />;
-  }
-
+  // A failed refetch keeps the album already on screen
   if (!album) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-4">
-        <p className="text-muted-foreground">Album not found</p>
-      </div>
-    );
+    if (error) {
+      return <ResourceLoadError resource="album" error={error} onRetry={() => void refetch()} />;
+    }
+    return <DetailPageSkeleton label="Loading album details..." />;
   }
 
   const genreNames = genreNamesFromAlbumGenres(album.genres);
@@ -190,15 +187,18 @@ function RouteComponent() {
           <>
             {album.artists && album.artists.length > 0 ? (
               album.artists.map((artist, i) => (
-                <span key={artist.id} className="flex items-center">
-                  {i > 0 && <span className="mr-1.5">•</span>}
+                <span key={artist.id} className="flex min-w-0 max-w-full items-center">
                   <Link
                     to="/app/library/artists/$id"
                     params={{ id: artist.id }}
-                    className="hover:text-primary transition-colors hover:underline"
+                    className="min-w-0 wrap-anywhere hover:text-primary transition-colors hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:items-center pointer-coarse:justify-center pointer-coarse:underline pointer-coarse:underline-offset-4"
                   >
                     {artist.name}
                   </Link>
+                  {/* Touch: underlines set the names apart, so no bullet is left at a line's end. */}
+                  {i < album.artists!.length - 1 && (
+                    <span className="ml-1.5 pointer-coarse:hidden">•</span>
+                  )}
                 </span>
               ))
             ) : (
@@ -272,73 +272,75 @@ function RouteComponent() {
               <p className="text-muted-foreground text-sm font-medium">No tracks available</p>
             </div>
           ) : (
-            <div className="flex flex-col gap-8">
+            <div className="flex flex-col">
               {/* Header Row */}
               <SongListHeader />
 
-              {(() => {
-                const tracks = album.tracks || [];
-                const discs = [...new Set(tracks.map((t) => t.diskNumber || 1))].sort(
-                  (a, b) => a - b,
-                );
-                const hasMultipleDiscs = discs.length > 1;
-
-                return discs.map((discNumber) => {
-                  const discTracks = tracks
-                    .filter((t) => (t.diskNumber || 1) === discNumber)
-                    .sort((a, b) => (a.trackNumber || 0) - (b.trackNumber || 0));
-
-                  if (discTracks.length === 0) return null;
-
-                  return (
-                    <div key={discNumber} className="flex flex-col gap-2">
-                      {hasMultipleDiscs && (
-                        <div className="flex items-center gap-4 px-4 py-2 mt-4 first:mt-0">
-                          <DiscIcon size={20} className="text-primary" weight="duotone" />
-                          <h4 className="heading-group text-foreground">Disc {discNumber}</h4>
-                        </div>
-                      )}
-                      <div className="flex flex-col">
-                        {discTracks.map((track, i) => {
-                          const { isProcessing, isFailed } = getTrackAudioState(track);
-
-                          return (
-                            <SongCard
-                              key={track.id}
-                              id={track.id}
-                              trackNumber={track.trackNumber || i + 1}
-                              title={track.title}
-                              artists={track.artists}
-                              duration={track.duration}
-                              explicit={track.explicit}
-                              isProcessing={isProcessing}
-                              isFailed={isFailed}
-                              onClick={() =>
-                                playTrack(
-                                  zodTrackToPlaybackTrack(track),
-                                  discTracks
-                                    .filter(hasCompleteAudio)
-                                    .map((t) => zodTrackToPlaybackTrack(t)),
-                                )
-                              }
-                              onEdit={(songId) =>
-                                navigate({
-                                  to: '/app/library/albums/$id/songs/$songId/edit',
-                                  params: { id, songId },
-                                })
-                              }
-                              onDelete={(trackInfo) => setTrackToDelete(trackInfo)}
-                              onAddToQueue={() => addToQueue(zodTrackToPlaybackTrack(track))}
-                              onPlayNext={() => playNext(zodTrackToPlaybackTrack(track))}
-                              extraMenu={<AddToPlaylistSubmenu trackId={track.id} />}
-                            />
-                          );
-                        })}
-                      </div>
-                    </div>
+              <div className="flex flex-col gap-6">
+                {(() => {
+                  const tracks = album.tracks || [];
+                  const discs = [...new Set(tracks.map((t) => t.diskNumber || 1))].sort(
+                    (a, b) => a - b,
                   );
-                });
-              })()}
+                  const hasMultipleDiscs = discs.length > 1;
+
+                  return discs.map((discNumber) => {
+                    const discTracks = tracks
+                      .filter((t) => (t.diskNumber || 1) === discNumber)
+                      .sort((a, b) => (a.trackNumber || 0) - (b.trackNumber || 0));
+
+                    if (discTracks.length === 0) return null;
+
+                    return (
+                      <div key={discNumber} className="flex flex-col gap-2">
+                        {hasMultipleDiscs && (
+                          <div className="flex items-center gap-4 px-4 py-2 mt-4 first:mt-0">
+                            <DiscIcon size={20} className="text-primary" weight="duotone" />
+                            <h4 className="heading-group text-foreground">Disc {discNumber}</h4>
+                          </div>
+                        )}
+                        <div className="flex flex-col">
+                          {discTracks.map((track, i) => {
+                            const { isProcessing, isFailed } = getTrackAudioState(track);
+
+                            return (
+                              <SongCard
+                                key={track.id}
+                                id={track.id}
+                                trackNumber={track.trackNumber || i + 1}
+                                title={track.title}
+                                artists={track.artists}
+                                duration={track.duration}
+                                explicit={track.explicit}
+                                isProcessing={isProcessing}
+                                isFailed={isFailed}
+                                onClick={() =>
+                                  playTrack(
+                                    zodTrackToPlaybackTrack(track),
+                                    discTracks
+                                      .filter(hasCompleteAudio)
+                                      .map((t) => zodTrackToPlaybackTrack(t)),
+                                  )
+                                }
+                                onEdit={(songId) =>
+                                  navigate({
+                                    to: '/app/library/albums/$id/songs/$songId/edit',
+                                    params: { id, songId },
+                                  })
+                                }
+                                onDelete={(trackInfo) => setTrackToDelete(trackInfo)}
+                                onAddToQueue={() => addToQueue(zodTrackToPlaybackTrack(track))}
+                                onPlayNext={() => playNext(zodTrackToPlaybackTrack(track))}
+                                extraMenu={<AddToPlaylistSubmenu trackId={track.id} />}
+                              />
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
+              </div>
             </div>
           )}
         </div>
@@ -364,6 +366,7 @@ function RouteComponent() {
             <div className="flex items-start gap-3">
               <Checkbox
                 id="keep-tracks"
+                className="pointer-coarse:after:-inset-3.5"
                 checked={keepTracksOnDelete}
                 onCheckedChange={(v) => setKeepTracksOnDelete(v === true)}
               />
@@ -390,12 +393,18 @@ function RouteComponent() {
           <DialogFooter>
             <Button
               variant="outline"
+              className="pointer-coarse:min-h-11"
               onClick={() => setIsDeleteDialogOpen(false)}
               disabled={isDeleting}
             >
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleDelete} disabled={isDeleting}>
+            <Button
+              variant="destructive"
+              className="pointer-coarse:min-h-11"
+              onClick={handleDelete}
+              disabled={isDeleting}
+            >
               {isDeleting ? 'Deleting...' : 'Delete Album'}
             </Button>
           </DialogFooter>

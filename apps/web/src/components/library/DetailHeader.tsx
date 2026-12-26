@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 interface DetailHeaderProps {
   /** What the page is about, e.g. "Playlist", "EP" or "Private Artist". */
@@ -30,6 +30,10 @@ export function DetailHeader({
   banner,
 }: DetailHeaderProps) {
   const shownFacts = facts.filter(Boolean);
+  const line = [
+    <span className="text-primary">{kind}</span>,
+    ...shownFacts.map((fact) => <span className="text-muted-foreground">{fact}</span>),
+  ];
 
   return (
     <header
@@ -64,21 +68,25 @@ export function DetailHeader({
 
         <div className="w-full min-w-0 flex-1 pb-2 text-center md:text-left">
           <div className="mb-1 flex flex-wrap items-center justify-center md:justify-start gap-x-2 text-xs font-semibold">
-            <span className="text-primary">{kind}</span>
-            {shownFacts.map((fact, i) => (
-              <Fragment key={i}>
-                <span className="text-muted-foreground/85" aria-hidden="true">
-                  -
-                </span>
-                <span className="text-muted-foreground">{fact}</span>
-              </Fragment>
+            {line.map((item, i) => (
+              // The separator stays with the item before it, so no line starts with one.
+              <span key={i} className="flex min-w-0 items-center gap-x-2">
+                {item}
+                {i < line.length - 1 ? (
+                  <span className="text-muted-foreground/85" aria-hidden="true">
+                    -
+                  </span>
+                ) : null}
+              </span>
             ))}
           </div>
-          <h2 className="heading-page mb-1 line-clamp-2 max-w-2xl break-words text-foreground">
+          {/* WebKit does not centre a line it cuts short, so only the left-aligned layout
+              stops at two lines; a phone held sideways shows all of it. */}
+          <h2 className="heading-page mb-1 line-clamp-6 max-w-2xl break-words text-foreground md:line-clamp-2 short:line-clamp-none">
             {title}
           </h2>
           {subtitle ? (
-            <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 text-sm font-medium text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 pointer-coarse:gap-x-4 text-sm font-medium text-muted-foreground">
               {subtitle}
             </div>
           ) : null}

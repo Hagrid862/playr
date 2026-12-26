@@ -1,4 +1,5 @@
 import type { EditAlbumTracksSubmitPayload } from '@/components/library/albums/edit/useEditAlbumTracks';
+import { ResourceLoadError } from '@/components/app/ResourceLoadError';
 import { EditAlbumForm } from '@/components/library/albums/edit/EditAlbumForm';
 import { ImportStatusPanel } from '@/components/library/import-status/ImportStatusPanel';
 import { useImportStatus } from '@/components/library/import-status/useImportStatus';
@@ -40,7 +41,12 @@ function EditAlbumComponent() {
     redirectIfStillHere,
   } = useImportStatus();
 
-  const { data: albumResponse, isLoading: isLoadingAlbum } = useLibraryAlbum(id);
+  const {
+    data: albumResponse,
+    isLoading: isLoadingAlbum,
+    error: albumError,
+    refetch: refetchAlbum,
+  } = useLibraryAlbum(id);
   const {
     mutateAsync: updateAlbum,
     isPending: isUpdatingAlbum,
@@ -177,11 +183,9 @@ function EditAlbumComponent() {
   }
 
   if (!album) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center">
-        <p className="text-muted-foreground">Album not found</p>
-      </div>
-    );
+    return albumError ? (
+      <ResourceLoadError resource="album" error={albumError} onRetry={() => void refetchAlbum()} />
+    ) : null;
   }
 
   if (album.systemKind !== AlbumSystemKind.none) {
