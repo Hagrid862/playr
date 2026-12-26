@@ -3,6 +3,7 @@ import type { DragEndEvent } from '@dnd-kit/core';
 import { arrayMove } from '@dnd-kit/sortable';
 import {
   useDeleteLibraryPlaylistCover,
+  useRemovePlaylistTrack,
   useReorderPlaylistTracks,
   useUpdateLibraryPlaylist,
   useUploadLibraryPlaylistCover,
@@ -37,6 +38,9 @@ type PlaylistEditDraftContextValue = {
   playlistId: string;
   detail: LibraryPlaylistDetailData | undefined;
   isLoading: boolean;
+  /** Set when the playlist could not be loaded at all. */
+  loadError: Error | null;
+  retryLoad: () => void;
   isSaving: boolean;
   initialSnapshot: InitialSnapshot | null;
   draftName: string;
@@ -51,6 +55,8 @@ type PlaylistEditDraftContextValue = {
   coverInputRef: RefObject<HTMLInputElement | null>;
   draftTrackIds: string[];
   reorderTracksFromDragEnd: (event: DragEndEvent) => void;
+  /** Takes the track off the playlist when the draft is saved. */
+  removeTrack: (trackId: string) => void;
   orderedTrackRows: LibraryPlaylistTrackRow[];
   isDirty: boolean;
   save: () => Promise<void>;
@@ -75,7 +81,10 @@ export function PlaylistEditDraftProvider({
 }) {
   const navigate = useNavigate();
   const coverInputRef = useRef<HTMLInputElement>(null);
-  const { data, isLoading } = useLibraryPlaylistDetail(playlistId, { page: 1, limit: 200 });
+  const { data, isLoading, error, refetch } = useLibraryPlaylistDetail(playlistId, {
+    page: 1,
+    limit: 200,
+  });
   const { data: playlistsResponse } = useLibraryPlaylists();
 
   const [initialSnapshot, setInitialSnapshot] = useState<InitialSnapshot | null>(null);
@@ -90,12 +99,16 @@ export function PlaylistEditDraftProvider({
   const { mutateAsync: uploadCover } = useUploadLibraryPlaylistCover();
   const { mutateAsync: deleteCover } = useDeleteLibraryPlaylistCover();
   const { mutateAsync: reorderTracks } = useReorderPlaylistTracks();
+  const { mutateAsync: removePlaylistTrack } = useRemovePlaylistTrack();
   const setCoverFile = useCallback((f: File | null) => {
     setCoverFileState(f);
     if (f) setRemoveCover(false);
   }, []);
 
   const detail = data?.data;
+  // A failed refetch keeps the playlist already on screen.
+  const loadError = detail ? null : error;
+  const retryLoad = useCallback(() => void refetch(), [refetch]);
 
   useEffect(() => {
     if (!detail || detail.systemRole === PlaylistSystemRole.favorites) return;
@@ -149,6 +162,10 @@ export function PlaylistEditDraftProvider({
     });
   }, []);
 
+  const removeTrack = useCallback((trackId: string) => {
+    setDraftTrackIds((items) => items.filter((id) => id !== trackId));
+  }, []);
+
   const clearNewCoverSelection = useCallback(() => {
     setCoverFileState(null);
     if (coverInputRef.current) coverInputRef.current.value = '';
@@ -192,7 +209,13 @@ export function PlaylistEditDraftProvider({
         await uploadCover({ playlistId, file: coverFile });
       }
 
-      const orderChanged = draftTrackIds.some((id, i) => id !== initialSnapshot.trackIds[i]);
+      const keptIds = new Set(draftTrackIds);
+      for (const trackId of initialSnapshot.trackIds) {
+        if (!keptIds.has(trackId)) await removePlaylistTrack({ playlistId, trackId });
+      }
+
+      const remainingIds = initialSnapshot.trackIds.filter((id) => keptIds.has(id));
+      const orderChanged = draftTrackIds.some((id, i) => id !== remainingIds[i]);
       if (orderChanged) {
         await reorderTracks({
           playlistId,
@@ -225,6 +248,7 @@ export function PlaylistEditDraftProvider({
     deleteCover,
     uploadCover,
     reorderTracks,
+    removePlaylistTrack,
     navigate,
   ]);
 
@@ -243,6 +267,8 @@ export function PlaylistEditDraftProvider({
       playlistId,
       detail,
       isLoading,
+      loadError,
+      retryLoad,
       isSaving,
       initialSnapshot,
       draftName,
@@ -257,6 +283,7 @@ export function PlaylistEditDraftProvider({
       coverInputRef,
       draftTrackIds,
       reorderTracksFromDragEnd,
+      removeTrack,
       orderedTrackRows,
       isDirty,
       save,
@@ -267,6 +294,8 @@ export function PlaylistEditDraftProvider({
       playlistId,
       detail,
       isLoading,
+      loadError,
+      retryLoad,
       isSaving,
       initialSnapshot,
       draftName,
@@ -279,6 +308,7 @@ export function PlaylistEditDraftProvider({
       undoRemoveCover,
       draftTrackIds,
       reorderTracksFromDragEnd,
+      removeTrack,
       orderedTrackRows,
       isDirty,
       save,

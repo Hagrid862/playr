@@ -1,3 +1,4 @@
+import { LibraryGate } from '@/components/library/LibraryGate';
 import { SubHeader } from '@/components/app/SubHeader';
 import { Button } from '@/components/ui/button';
 import { useLibraryStore } from '@/stores/library.store';
@@ -66,7 +67,9 @@ function AlbumLayout() {
         }
       />
       <div className="flex-1 overflow-y-auto">
-        <Outlet />
+        <LibraryGate>
+          <Outlet />
+        </LibraryGate>
       </div>
     </div>
   );

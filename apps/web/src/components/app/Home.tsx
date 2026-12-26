@@ -2,7 +2,7 @@ import { useLibraryAlbums } from '@/hooks/api/library-albums/useLibraryAlbums';
 import { useLibraryArtists } from '@/hooks/api/library-artists/useLibraryArtists';
 import { useLibraryPlaylists } from '@/hooks/api/library-playlists/useLibraryPlaylists';
 import { useLibraryTracks } from '@/hooks/api/library-tracks/useLibraryTracks';
-import { useLibrary } from '@/hooks/api/library/useLibrary';
+import { useLibraryStatus } from '@/hooks/api/library/useLibraryStatus';
 import { useListenHistorySync } from '@/hooks/api/library/useListenHistorySync';
 import {
   RECENTLY_PLAYED_PAGE_LIMIT,
@@ -25,7 +25,7 @@ import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { cn } from '@/lib/utils';
 import { ApiError } from '@/lib/api-error';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 
 /** The server sorts before it cuts to 12, so a new addition is always on Home. */
 const NEWEST_FIRST = { sortBy: 'addedAt', sortOrder: 'desc' } as const;
@@ -63,12 +63,7 @@ export function Home() {
 }
 
 function HomeContent({ focusHeading }: { focusHeading: () => void }) {
-  const library = useLibrary();
-  // Refetching a query that has no data (window focus, reconnect) clears its error and makes it
-  // pending again. The last settled error keeps the same screen, focus and messages meanwhile.
-  const [settledError, setSettledError] = useState<Error | null>(null);
-  if (!library.isPending && library.error !== settledError) setSettledError(library.error);
-  const error = library.isPending ? settledError : library.error;
+  const { library, error } = useLibraryStatus();
 
   // Lists answer 412 without a library, so they are only requested once it is not known missing.
   const renderLibrary = () => {

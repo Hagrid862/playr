@@ -1,3 +1,4 @@
+import { PlaylistLoadError } from '@/components/playlists/PlaylistLoadError';
 import { PlaylistEditHero } from '@/components/playlists/PlaylistEditHero';
 import { PlaylistEditTrackList } from '@/components/playlists/PlaylistEditTrackList';
 import { usePlaylistEditDraft } from '@/components/playlists/playlist-edit-draft.context';
@@ -15,7 +16,7 @@ export const Route = createFileRoute('/app/playlists/$playlistId/edit')({
 function RouteComponent() {
   const { playlistId } = Route.useParams();
   const navigate = useNavigate();
-  const { detail, isLoading, initialSnapshot } = usePlaylistEditDraft();
+  const { detail, isLoading, initialSnapshot, loadError, retryLoad } = usePlaylistEditDraft();
 
   useEffect(() => {
     if (!detail) return;
@@ -24,6 +25,10 @@ function RouteComponent() {
       void navigate({ to: '/app/playlists/$playlistId', params: { playlistId } });
     }
   }, [detail, navigate, playlistId]);
+
+  if (loadError) {
+    return <PlaylistLoadError error={loadError} onRetry={retryLoad} />;
+  }
 
   if (isLoading || !detail) {
     return <DetailPageSkeleton label="Loading playlist…" />;
@@ -40,7 +45,7 @@ function RouteComponent() {
   return (
     <div className="flex flex-col w-full min-h-full pb-8">
       <PlaylistEditHero />
-      <Separator className="mt-10 mx-6 opacity-50" />
+      <Separator className="mt-10 mx-6 data-[orientation=horizontal]:w-auto opacity-50" />
       <div className="mt-12">
         <PlaylistEditTrackList />
       </div>

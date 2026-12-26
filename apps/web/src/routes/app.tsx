@@ -1,7 +1,7 @@
 import { PlaybackSync } from '@/components/app/PlaybackSync';
 import { SidebarLayout } from '@/components/layout/sidebar-layout';
 import { MobileSearchOverlay } from '@/components/search/MobileSearchOverlay';
-import { Outlet, createFileRoute } from '@tanstack/react-router';
+import { Outlet, createFileRoute, useLocation } from '@tanstack/react-router';
 import { useCallback, useState } from 'react';
 import { PageHeader } from '@/components/app/PageHeader.tsx';
 import { useClosePlayerOnNavigation } from '@/hooks/use-close-player-on-navigation';
@@ -19,6 +19,10 @@ function AppLayout() {
   useLibrary(isAuthenticated);
   const [mobileSearchExpanded, setMobileSearchExpanded] = useState(false);
   useClosePlayerOnNavigation();
+  // The search page has its own field on phones, instead of the header button.
+  const isSearchPage = useLocation({
+    select: (location) => location.pathname.replace(/\/$/, '') === '/app/search',
+  });
 
   const handleMobileSearchToggle = useCallback(() => {
     setMobileSearchExpanded((prev) => !prev);
@@ -33,6 +37,7 @@ function AppLayout() {
       <div className="flex flex-col h-full w-full">
         {!isAuthenticated && <GuestOverlay />}
         <PageHeader
+          hideMobileSearch={isSearchPage}
           mobileSearchExpanded={mobileSearchExpanded}
           onMobileSearchToggle={handleMobileSearchToggle}
         />

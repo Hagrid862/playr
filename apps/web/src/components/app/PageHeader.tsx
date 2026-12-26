@@ -7,10 +7,12 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeftIcon } from '@phosphor-icons/react';
 import { useBackNavigation } from '@/hooks/use-back-navigation';
 import { ThemeToggle } from './ThemeToggle';
+import { AccountMenu } from './AccountMenu';
 
 export function PageHeader({
   actions,
   hideSearch = false,
+  hideMobileSearch = false,
   title,
   description,
   showBackButton,
@@ -20,6 +22,8 @@ export function PageHeader({
 }: {
   actions?: ReactNode;
   hideSearch?: boolean;
+  /** For phone pages that show their own search field. */
+  hideMobileSearch?: boolean;
   title?: string;
   description?: string;
   showBackButton?: boolean;
@@ -100,11 +104,12 @@ export function PageHeader({
 
             {/* Right side */}
             <div className="flex items-center gap-1 shrink-0">
-              {showSearch && (
+              {showSearch && !hideMobileSearch && (
                 <SearchInput mobile mobileExpanded={false} onMobileToggle={onMobileSearchToggle} />
               )}
               {actions}
               <ThemeToggle />
+              <AccountMenu />
             </div>
           </div>
         </div>

@@ -36,7 +36,7 @@ export function PlaylistEditHero() {
   const songCount = draftTrackIds.length;
 
   return (
-    <div className="relative mt-8 flex w-full flex-col gap-6 px-6">
+    <div className="relative mt-8 flex w-full flex-col gap-6 px-2 sm:px-6">
       <div className="flex flex-col items-center gap-6 md:flex-row md:items-end md:gap-8">
         <div className="relative flex shrink-0 flex-col items-center md:items-start">
           <input

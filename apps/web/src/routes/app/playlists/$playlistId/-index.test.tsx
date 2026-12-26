@@ -1,5 +1,5 @@
 import { customRender } from '@repo/testing/web';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentType, ReactNode } from 'react';
 import { Suspense } from 'react';
@@ -7,7 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { ApiError } from '@/lib/api-error';
 import { Route } from './index';
 
-const { playTrack, detail, failedQuery, refetch } = vi.hoisted(() => {
+const { playTrack, detail, failedQuery, refetch, removeTrack } = vi.hoisted(() => {
   // As the API sends it: playlist tracks come without `audioFiles`
   const row = (id: string) => ({
     track: { id, title: `Song ${id}`, duration: 100, artists: [] },
@@ -16,6 +16,7 @@ const { playTrack, detail, failedQuery, refetch } = vi.hoisted(() => {
   return {
     playTrack: vi.fn(),
     refetch: vi.fn(),
+    removeTrack: vi.fn(),
     failedQuery: { error: null as Error | null },
     detail: {
       id: 'playlist-1',
@@ -48,6 +49,7 @@ vi.mock('@/hooks/api/library-playlists', () => {
     useLibraryPlaylistPins: () => ({ data: { data: [] } }),
     useDeleteLibraryPlaylist: mutation,
     useSortPlaylistTracks: mutation,
+    useRemovePlaylistTrack: () => ({ mutateAsync: removeTrack, isPending: false }),
     usePinPlaylist: mutation,
     useUnpinPlaylist: mutation,
   };
@@ -112,6 +114,20 @@ describe('playlist page playback', () => {
     await user.click(screen.getByText('Song second'));
 
     expect(playTrack).toHaveBeenCalledWith(queue[1], queue);
+  });
+
+  it('removes a track through the menu of its row', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    fireEvent.contextMenu(screen.getByText('Song second'));
+    await user.click(await screen.findByRole('menuitem', { name: 'Remove from playlist' }));
+
+    expect(removeTrack).toHaveBeenCalledExactlyOnceWith({
+      playlistId: 'playlist-1',
+      trackId: 'second',
+    });
+    expect(playTrack).not.toHaveBeenCalled();
   });
 
   it.each(['failed', 'processing'])('leaves a track with %s audio out of Play', async (status) => {

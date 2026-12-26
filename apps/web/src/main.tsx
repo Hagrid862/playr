@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 
 import { TooltipProvider } from './components/ui/tooltip';
 import { followOtherTabs, useAuthStore } from './stores/auth.store';
+import { NotFound } from './components/app/NotFound';
 import { ThemeProvider } from 'next-themes';
 
 // Create a client
@@ -51,6 +52,7 @@ const router = createRouter({
     auth: undefined!, // This will be set in the Provider if using a custom hook,
     // but for TanStack Router we usually pass it here updated by the store.
   },
+  defaultNotFoundComponent: NotFound,
   defaultPreload: 'intent',
   scrollRestoration: true,
   defaultStructuralSharing: true,

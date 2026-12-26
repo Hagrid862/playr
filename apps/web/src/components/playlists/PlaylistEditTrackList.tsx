@@ -18,10 +18,19 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { DotsSixVerticalIcon } from '@phosphor-icons/react';
+import { Button } from '@/components/ui/button';
+import { DotsSixVerticalIcon, XCircleIcon } from '@phosphor-icons/react';
 import type { LibraryPlaylistTrackRow } from './playlist-edit-draft.context';
 
-function SortablePlaylistTrackRow({ row, index }: { row: LibraryPlaylistTrackRow; index: number }) {
+function SortablePlaylistTrackRow({
+  row,
+  index,
+  onRemove,
+}: {
+  row: LibraryPlaylistTrackRow;
+  index: number;
+  onRemove: (trackId: string) => void;
+}) {
   const track = row.track;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: track.id,
@@ -49,7 +58,7 @@ function SortablePlaylistTrackRow({ row, index }: { row: LibraryPlaylistTrackRow
         type="button"
         {...attributes}
         {...listeners}
-        className="flex w-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground/85 hover:text-foreground/80 active:cursor-grabbing"
+        className="flex w-8 sm:w-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground/85 hover:text-foreground/80 active:cursor-grabbing"
         aria-label="Reorder track"
       >
         <DotsSixVerticalIcon size={22} weight="bold" />
@@ -65,14 +74,26 @@ function SortablePlaylistTrackRow({ row, index }: { row: LibraryPlaylistTrackRow
           isProcessing={isProcessing}
           isFailed={isFailed}
           artworkUrl={trackArtworkUrl}
+          compact
         />
       </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="size-9 shrink-0 self-center text-muted-foreground/85 hover:text-destructive"
+        aria-label={`Remove ${track.title} from playlist`}
+        onClick={() => onRemove(track.id)}
+      >
+        <XCircleIcon size={20} />
+      </Button>
     </div>
   );
 }
 
 export function PlaylistEditTrackList() {
-  const { orderedTrackRows, draftTrackIds, reorderTracksFromDragEnd } = usePlaylistEditDraft();
+  const { orderedTrackRows, draftTrackIds, reorderTracksFromDragEnd, removeTrack } =
+    usePlaylistEditDraft();
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -95,21 +116,30 @@ export function PlaylistEditTrackList() {
 
   return (
     <div className="flex flex-col gap-6 px-0 md:px-2">
-      <div className="flex items-center justify-between px-6 md:px-8">
+      <div className="flex items-center justify-between px-2 sm:px-6 md:px-8">
         <h3 className="heading-section text-foreground">Tracks</h3>
       </div>
-      <div className="px-6 md:px-8">
-        <div className="grid grid-cols-[2.5rem_3rem_1fr_auto] gap-2 md:gap-4 px-2 md:px-4 py-2 text-xs font-medium text-muted-foreground border-b border-foreground/5 mb-2">
-          <div />
-          <div className="text-center">#</div>
-          <div>Title</div>
-          <div className="pr-2">Time</div>
+      <div className="sm:px-6 md:px-8">
+        {/* The same columns as the rows: handle, number, title, time, remove */}
+        <div className="flex items-center gap-1 py-2 text-xs font-medium text-muted-foreground border-b border-foreground/5 mb-2">
+          <div className="w-8 sm:w-10 shrink-0" />
+          <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 px-2 sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:px-4">
+            <div className="text-center max-sm:hidden">#</div>
+            <div>Title</div>
+            <div className="max-sm:hidden">Time</div>
+          </div>
+          <div className="w-9 shrink-0" />
         </div>
         <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragEnd={handleDragEnd}>
           <SortableContext items={draftTrackIds} strategy={verticalListSortingStrategy}>
             <div className="flex flex-col gap-1">
               {orderedTrackRows.map((row, i) => (
-                <SortablePlaylistTrackRow key={row.track.id} row={row} index={i} />
+                <SortablePlaylistTrackRow
+                  key={row.track.id}
+                  row={row}
+                  index={i}
+                  onRemove={removeTrack}
+                />
               ))}
             </div>
           </SortableContext>

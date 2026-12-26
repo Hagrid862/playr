@@ -20,6 +20,7 @@ import {
   useCreateLibraryPlaylist,
   useLibraryPlaylists,
 } from '@/hooks/api/library-playlists';
+import { closeParentMenu } from './closeParentMenu';
 import { PlaylistSystemRole } from '@repo/contracts';
 import { ListPlusIcon, PlaylistIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
@@ -32,6 +33,11 @@ export function AddToPlaylistSubmenu({ trackId }: { trackId: string }) {
   const { mutateAsync: createPlaylist, isPending: isCreating } = useCreateLibraryPlaylist();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [newName, setNewName] = useState('');
+
+  const closeDialog = () => {
+    setDialogOpen(false);
+    closeParentMenu();
+  };
 
   const handleAdd = async (playlistId: string) => {
     try {
@@ -53,7 +59,7 @@ export function AddToPlaylistSubmenu({ trackId }: { trackId: string }) {
       const res = await createPlaylist({ name });
       const playlistId = res.data.id;
       await addTrack({ playlistId, body: { trackId } });
-      setDialogOpen(false);
+      closeDialog();
       setNewName('');
       toast.success('Playlist created and track added');
     } catch (e) {
@@ -92,7 +98,9 @@ export function AddToPlaylistSubmenu({ trackId }: { trackId: string }) {
           <ContextMenuSeparator />
           <ContextMenuItem
             className="gap-2"
-            onClick={() => {
+            // The dialog lives inside this menu, so closing the menu would take it away.
+            onSelect={(event) => {
+              event.preventDefault();
               setDialogOpen(true);
             }}
           >
@@ -102,7 +110,10 @@ export function AddToPlaylistSubmenu({ trackId }: { trackId: string }) {
         </ContextMenuSubContent>
       </ContextMenuSub>
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={(open) => (open ? setDialogOpen(true) : closeDialog())}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>New playlist</DialogTitle>
@@ -114,7 +125,7 @@ export function AddToPlaylistSubmenu({ trackId }: { trackId: string }) {
             autoFocus
           />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+            <Button variant="outline" onClick={closeDialog}>
               Cancel
             </Button>
             <Button disabled={isCreating || isAdding} onClick={() => void handleCreate()}>

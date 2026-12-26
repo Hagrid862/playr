@@ -13,7 +13,6 @@ import {
   SidebarTrigger,
 } from '../ui/sidebar';
 import { Spinner } from '../ui/spinner';
-import { useAuthStore } from '@/stores/auth.store';
 import {
   BooksIcon,
   DiscIcon,
@@ -30,9 +29,8 @@ import {
 } from '@phosphor-icons/react';
 import { PlaylistSystemRole, type LibraryPlaylistPinRowSchema } from '@repo/contracts';
 import { useLibraryPlaylistPins } from '@/hooks/api/library-playlists/useLibraryPlaylistPins';
-import { useLogout } from '@/hooks/api/auth/useLogout';
-import { Link, useLocation, useNavigate } from '@tanstack/react-router';
-import { getSessionSignal } from '@/lib/session-boundary';
+import { useSignOut } from '@/hooks/useSignOut';
+import { Link, useLocation } from '@tanstack/react-router';
 import { useSearchPreferencesStore } from '@/stores/search-preferences.store';
 import { z } from 'zod';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -43,28 +41,12 @@ type LibraryPlaylistPinRow = z.infer<typeof LibraryPlaylistPinRowSchema>;
 const LARGE_BREAKPOINT = '(min-width: 1200px)';
 
 export function AppSidebar() {
-  const navigate = useNavigate();
-  const { logout } = useAuthStore();
   const location = useLocation();
-  const { mutateAsync: logoutHook, isPending: logoutIsLoading } = useLogout();
+  const { signOut, isSigningOut } = useSignOut();
   const { data: pinsResponse } = useLibraryPlaylistPins();
   const pins = pinsResponse?.data ?? [];
   const { lastSearch } = useSearchPreferencesStore();
   const isLargeScreen = useMediaQuery(LARGE_BREAKPOINT);
-
-  const handleLogout = async () => {
-    const session = getSessionSignal();
-    try {
-      await logoutHook({});
-    } catch (err) {
-      console.error('Failed to log out', err);
-    } finally {
-      if (!session.aborted) {
-        logout();
-        await navigate({ to: '/auth/login', replace: true });
-      }
-    }
-  };
 
   const getPersistentLink = (moduleName: string, rootPath: string) => {
     if (typeof window === 'undefined') return rootPath;
@@ -281,8 +263,8 @@ export function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={handleLogout} disabled={logoutIsLoading}>
-              {logoutIsLoading && <Spinner className="mr-2" />}
+            <SidebarMenuButton onClick={() => void signOut()} disabled={isSigningOut}>
+              {isSigningOut && <Spinner className="mr-2" />}
               <SignOutIcon />
               <span>Log out</span>
             </SidebarMenuButton>
