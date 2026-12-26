@@ -112,6 +112,8 @@ export function Slider({
       tabIndex={0}
       className={cn(
         'relative flex items-center w-full h-4 group cursor-pointer touch-none select-none',
+        // A 44px grab area on touch screens without changing the layout.
+        'pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-1/2 pointer-coarse:after:h-11 pointer-coarse:after:-translate-y-1/2',
         className,
       )}
       onKeyDown={handleKeyDown}

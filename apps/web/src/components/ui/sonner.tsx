@@ -1,3 +1,4 @@
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { useTheme } from 'next-themes';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 import {
@@ -8,8 +9,20 @@ import {
   SpinnerIcon,
 } from '@phosphor-icons/react';
 
+// Phones, portrait or landscape: a toast at the top would cover the header and its buttons.
+const PHONE_QUERY = '(max-width: 767px), (max-height: 500px) and (pointer: coarse)';
+// `--toast-bottom` is set where a player bar has to be cleared (styles.css). Account pages have
+// none, and there a raised toast would sit on the form.
+const PHONE_OFFSET = {
+  bottom: 'var(--toast-bottom, calc(1rem + env(safe-area-inset-bottom, 0px)))',
+};
+
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = 'system' } = useTheme();
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const phoneProps: ToasterProps = isPhone
+    ? { position: 'bottom-center', offset: PHONE_OFFSET, mobileOffset: PHONE_OFFSET }
+    : {};
 
   return (
     <Sonner
@@ -44,6 +57,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
         },
       }}
       {...props}
+      {...phoneProps}
     />
   );
 };

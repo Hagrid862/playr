@@ -75,7 +75,7 @@ function RouteComponent() {
             <p className="text-muted-foreground text-lg">Welcome back.</p>
           </div>
           <div className="p-4 bg-muted/50 rounded-xl border border-border/50">
-            <p className="text-xs font-mono text-muted-foreground/70 break-all">
+            <p className="text-xs font-mono text-muted-foreground break-all">
               Library ID: {libraryId}
             </p>
           </div>

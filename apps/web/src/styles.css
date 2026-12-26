@@ -37,21 +37,26 @@ code {
   --card-foreground: oklch(0.147 0.004 49.25);
   --popover: oklch(0.985 0.001 106.423);
   --popover-foreground: oklch(0.147 0.004 49.25);
-  /* emerald-700: keeps text-primary and white-on-primary at WCAG AA (4.5:1) on light surfaces */
-  --primary: oklch(0.508 0.118 165.612);
+  /* Deep emerald: text-primary stays at WCAG AA (4.5:1), also on tinted and highlighted rows. */
+  --primary: oklch(0.47 0.108 166.2);
+  /* Filled green surfaces (bg-primary); white on it must reach 4.5:1. Same as theme-color.ts. */
+  --primary-solid: var(--primary);
   --primary-foreground: oklch(0.982 0.016 155.826);
   --secondary: oklch(0.96 0.004 106.424);
   --secondary-foreground: oklch(0.268 0.007 34.298);
   --muted: oklch(0.96 0.004 106.424);
-  --muted-foreground: oklch(0.5 0.013 58.071);
+  /* Dark enough to stay readable when a component dims it to 85%. */
+  --muted-foreground: oklch(0.42 0.013 58.071);
   --accent: oklch(0.96 0.004 106.424);
   --accent-foreground: oklch(0.268 0.007 34.298);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.577 0.245 27.325);
+  --destructive: oklch(0.505 0.213 27.518);
+  /* Filled and tinted red surfaces (bg-destructive) and the text drawn on them. */
+  --destructive-solid: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0.001 106.423);
   --border: oklch(0.885 0.006 106.424);
   --input: oklch(0.885 0.006 106.424);
-  --ring: oklch(0.508 0.118 165.612);
-  --chart-1: oklch(0.508 0.118 165.612);
+  --ring: oklch(0.47 0.108 166.2);
+  --chart-1: oklch(0.47 0.108 166.2);
   --chart-2: oklch(84.5% 0.143 164.978);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
@@ -59,12 +64,12 @@ code {
   --radius: 0.5rem;
   --sidebar: oklch(0.97 0.001 106.424);
   --sidebar-foreground: oklch(0.147 0.004 49.25);
-  --sidebar-primary: oklch(0.508 0.118 165.612);
+  --sidebar-primary: oklch(0.47 0.108 166.2);
   --sidebar-primary-foreground: oklch(0.982 0.016 155.826);
   --sidebar-accent: oklch(0.96 0.004 106.424);
   --sidebar-accent-foreground: oklch(0.268 0.007 34.298);
   --sidebar-border: oklch(0.885 0.006 106.424);
-  --sidebar-ring: oklch(0.508 0.118 165.612);
+  --sidebar-ring: oklch(0.47 0.108 166.2);
   /* Raised surface for panels, inputs and placeholders on top of the background. */
   --surface: oklch(0.955 0.003 106.424);
   /* Text and icons drawn on top of images or dark scrims; stays light in every theme. */
@@ -78,32 +83,36 @@ code {
   --card-foreground: oklch(0.985 0.001 106.423);
   --popover: oklch(0.147 0.004 49.25);
   --popover-foreground: oklch(0.985 0.001 106.423);
-  --primary: oklch(59.6% 0.145 163.225);
+  /* Light enough for green text and icons on dark surfaces... */
+  --primary: oklch(64% 0.152 163);
+  /* ...but too light behind white text, so filled green surfaces are darker (emerald-700). */
+  --primary-solid: oklch(0.508 0.118 165.612);
   --primary-foreground: oklch(0.982 0.016 155.826);
   --secondary: oklch(0.268 0.007 34.298);
   --secondary-foreground: oklch(0.985 0.001 106.423);
   --muted: oklch(0.268 0.007 34.298);
-  --muted-foreground: oklch(0.709 0.01 56.259);
+  --muted-foreground: oklch(0.74 0.01 56.259);
   --accent: oklch(0.268 0.007 34.298);
   --accent-foreground: oklch(0.985 0.001 106.423);
-  --destructive: oklch(0.637 0.237 25.331);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-solid: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0.001 106.423);
   --border: oklch(0.268 0.007 34.298);
   --input: oklch(0.268 0.007 34.298);
-  --ring: oklch(59.6% 0.145 163.225);
-  --chart-1: oklch(59.6% 0.145 163.225);
+  --ring: oklch(64% 0.152 163);
+  --chart-1: oklch(64% 0.152 163);
   --chart-2: oklch(76.5% 0.177 163.223);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
   --sidebar: oklch(0.216 0.006 56.043);
   --sidebar-foreground: oklch(0.985 0.001 106.423);
-  --sidebar-primary: oklch(59.6% 0.145 163.225);
+  --sidebar-primary: oklch(64% 0.152 163);
   --sidebar-primary-foreground: oklch(0.982 0.016 155.826);
   --sidebar-accent: oklch(0.268 0.007 34.298);
-  --sidebar-accent-foreground: oklch(59.6% 0.145 163.225);
+  --sidebar-accent-foreground: oklch(64% 0.152 163);
   --sidebar-border: oklch(0.268 0.007 34.298);
-  --sidebar-ring: oklch(59.6% 0.145 163.225);
+  --sidebar-ring: oklch(64% 0.152 163);
   --surface: oklch(0.216 0.006 56.043);
   --on-media: oklch(0.985 0.001 106.423);
 }
@@ -147,6 +156,9 @@ code {
   --color-sidebar-ring: var(--sidebar-ring);
   --color-surface: var(--surface);
   --color-on-media: var(--on-media);
+  /* Property-specific colours win over --color-* for bg-* utilities only. */
+  --background-color-primary: var(--primary-solid);
+  --background-color-destructive: var(--destructive-solid);
   --ease-apple: cubic-bezier(0.16, 1, 0.3, 1);
   --animate-playing-bar: playing-bar 0.9s ease-in-out infinite;
 
@@ -167,6 +179,32 @@ code {
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+/*
+ * iOS Safari zooms the page when a field with text under 16px gets focus. Unlayered, so it wins
+ * over the size classes of the fields.
+ */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  textarea,
+  select {
+    font-size: max(16px, 1rem);
+  }
+}
+
+/* Toasts on phones sit above the bottom navigation and the mini player, where there are any. */
+:root:has([data-testid='player-bar']) {
+  --toast-bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* The close button of a toast is 20px and not ours to restyle: widen its hit area on touch screens. */
+@media (pointer: coarse) {
+  [data-sonner-toast] [data-close-button]::after {
+    content: '';
+    position: absolute;
+    inset: -13px;
   }
 }
 

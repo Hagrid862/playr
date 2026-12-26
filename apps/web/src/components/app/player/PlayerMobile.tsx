@@ -232,7 +232,8 @@ export function PlayerMobile({ formatTime, formatTimeLeft, compact = true }: Pla
             if (latestSeekTimeRef.current !== null) commitSeek(latestSeekTimeRef.current);
             latestSeekTimeRef.current = null;
           }}
-          className="w-full"
+          // The buttons sit right above: grab downwards only, so their taps stay theirs.
+          className="w-full pointer-coarse:after:top-0 pointer-coarse:after:translate-y-0"
         />
       )}
     </div>

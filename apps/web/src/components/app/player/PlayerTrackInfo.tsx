@@ -39,7 +39,7 @@ export function PlayerTrackInfo({
   return (
     <div
       className={cn(
-        'flex-1 max-w-[600px] border border-foreground/8 bg-surface flex items-stretch relative shadow-xl h-14',
+        'flex-1 min-w-0 max-w-[600px] border border-foreground/8 bg-surface flex items-stretch relative shadow-xl h-14',
       )}
       style={{ borderRadius: '0.5rem' }}
     >
@@ -89,7 +89,7 @@ export function PlayerTrackInfo({
                     <Button
                       type="button"
                       size="xs"
-                      className="shrink-0 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold leading-none tracking-wide text-emerald-700 dark:text-emerald-400 cursor-default"
+                      className="shrink-0 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold leading-none tracking-wide text-emerald-800 dark:text-emerald-400 cursor-default"
                       aria-label="MP3 stream"
                     >
                       MP3
@@ -108,7 +108,7 @@ export function PlayerTrackInfo({
           <div
             data-testid="track-artist"
             className={cn(
-              'text-foreground/50 text-[12px] truncate font-medium transition-all duration-300',
+              'text-muted-foreground text-[12px] truncate font-medium transition-all duration-300',
               isHoveringSlider || isDraggingSlider
                 ? 'opacity-0 translate-y-1'
                 : 'opacity-100 translate-y-0',
@@ -120,7 +120,7 @@ export function PlayerTrackInfo({
           {/* Hover-reveal times */}
           <div
             className={cn(
-              'absolute left-0 right-3 top-[26px] flex items-center justify-between text-[11px] text-foreground/40 tabular-nums transition-all duration-300 pointer-events-none',
+              'absolute left-0 right-3 top-[26px] flex items-center justify-between text-[11px] text-muted-foreground tabular-nums transition-all duration-300 pointer-events-none',
               isHoveringSlider || isDraggingSlider
                 ? 'opacity-100 translate-y-0'
                 : 'opacity-0 -translate-y-1',
