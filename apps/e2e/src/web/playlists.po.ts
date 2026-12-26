@@ -67,11 +67,11 @@ export class PlaylistsPage {
     const card = this.playlistCard(playlistName);
     await expect(card).toBeVisible({ timeout: 15000 });
     await card.click({ button: "right" });
-    await this.page.getByRole("menuitem", { name: "Pin to sidebar" }).click();
+    await this.page.getByRole("menuitem", { name: "Pin playlist" }).click();
     await expect(
       this.page
         .locator("[data-sonner-toast]")
-        .filter({ hasText: "Pinned to sidebar" }),
+        .filter({ hasText: "Playlist pinned" }),
     ).toBeVisible({ timeout: 15000 });
     // Context menu items call preventDefault() so the menu stays open and blocks the card.
     await this.page.keyboard.press("Escape");

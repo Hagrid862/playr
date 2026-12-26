@@ -8,6 +8,7 @@ import { Input } from '../ui/input';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { type SearchSuggestionsResult } from '@repo/contracts';
 import { useSearchPreferencesStore } from '@/stores/search-preferences.store';
+import { ResultPlaceholderIcon } from './SearchResults';
 import { SearchScopeToggle } from './SearchScopeToggle';
 import { Spinner } from '@/components/ui/spinner';
 
@@ -48,6 +49,8 @@ export function SearchInput({
   const [query, setQuery] = useState(initialValue);
   const searchParams = useSearch({ strict: false });
   const [isOpen, setIsOpen] = useState(false);
+  // Set by a search that was too short to run, so that Enter is never silently ignored.
+  const [tooShort, setTooShort] = useState(false);
   const [debouncedQuery, setDebouncedQuery] = useState(query);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -132,7 +135,12 @@ export function SearchInput({
   const handleSearch = (overrideQuery?: string) => {
     const targetQuery = overrideQuery ?? query;
     const trimmed = targetQuery.trim();
-    if (trimmed.length < 3) return;
+    if (trimmed.length < 3) {
+      setTooShort(true);
+      setIsOpen(true);
+      return;
+    }
+    setTooShort(false);
 
     setIsOpen(false);
     if (onSearch) {
@@ -156,6 +164,7 @@ export function SearchInput({
 
   const handleClear = () => {
     setQuery('');
+    setTooShort(false);
     setIsOpen(false);
     inputRef.current?.focus();
 
@@ -182,8 +191,8 @@ export function SearchInput({
   const effectiveHideScopeToggle = hideScopeToggle || (mobile && mobileExpanded);
 
   const showDropdown =
-    !resultsInline && !hideDropdown && isOpen && debouncedQuery.trim().length > 0;
-  const showInlineResults = resultsInline && debouncedQuery.trim().length > 0;
+    !resultsInline && isOpen && (tooShort || (!hideDropdown && debouncedQuery.trim().length > 0));
+  const showInlineResults = resultsInline && (tooShort || debouncedQuery.trim().length > 0);
   const showClearButton = query.length > 0 && !isFetching;
 
   // Mobile collapsed state: render just the search icon button
@@ -193,7 +202,7 @@ export function SearchInput({
         <Button
           variant="ghost"
           size="default"
-          className="h-10 w-10 border border-foreground/10 bg-surface/50"
+          className="h-10 w-10 border border-foreground/10 bg-surface/50 pointer-coarse:size-11"
           onClick={onMobileToggle}
           aria-label="Open search"
         >
@@ -207,7 +216,11 @@ export function SearchInput({
   // Extract suggestions rendering so it can be shared between dropdown and inline modes
   const renderSuggestions = () => (
     <>
-      {debouncedQuery.trim().length < 3 ? (
+      {tooShort ? (
+        <div role="alert" className="p-4 text-center text-sm font-medium text-foreground">
+          Type at least 3 characters to search.
+        </div>
+      ) : debouncedQuery.trim().length < 3 ? (
         <div className="p-4 text-center text-sm text-muted-foreground">
           Keep typing to see suggestions…
         </div>
@@ -263,7 +276,7 @@ export function SearchInput({
                   />
                 ) : (
                   <div className="h-full w-full flex items-center justify-center">
-                    <MagnifyingGlassIcon className="text-muted-foreground/70" />
+                    <ResultPlaceholderIcon type={result.type} />
                   </div>
                 )}
               </div>
@@ -288,7 +301,7 @@ export function SearchInput({
               setIsOpen(false);
               handleSearch();
             }}
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors w-full text-center py-1"
+            className="text-xs text-muted-foreground hover:text-foreground transition-colors w-full text-center py-1 pointer-coarse:min-h-11"
           >
             See all results for "{query}"
           </button>
@@ -313,7 +326,7 @@ export function SearchInput({
               onClick={() => handleSearch()}
               aria-label="Search"
               className={cn(
-                'absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors z-10 outline-none focus-visible:text-foreground',
+                'absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors z-10 outline-none focus-visible:text-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-3.5',
                 size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4',
               )}
             >
@@ -324,8 +337,11 @@ export function SearchInput({
             ref={inputRef}
             data-testid="search-input-field"
             value={query}
+            enterKeyHint="search"
+            aria-invalid={tooShort}
             onChange={(e) => {
               setQuery(e.target.value);
+              setTooShort(false);
               setIsOpen(true);
             }}
             onFocus={() => setIsOpen(true)}
@@ -346,7 +362,7 @@ export function SearchInput({
             }
             className={cn(
               'pl-9 bg-surface/50 border-foreground/10 focus:bg-surface transition-all',
-              size === 'sm' ? 'h-8 text-xs pl-8' : 'h-10 text-sm',
+              size === 'sm' ? 'h-8 text-xs pl-8' : 'h-10 text-sm pointer-coarse:h-11',
               mobileExpanded && 'bg-surface border-foreground/20',
               showClearButton || isFetching
                 ? size === 'sm'
@@ -366,7 +382,7 @@ export function SearchInput({
               onClick={handleClear}
               aria-label="Clear search"
               className={cn(
-                'absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors z-10 outline-none focus-visible:text-foreground',
+                'absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors z-10 outline-none focus-visible:text-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-3.5',
                 size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4',
               )}
               data-testid="search-input-clear"

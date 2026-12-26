@@ -156,7 +156,7 @@ function HomeLibrary({
 
   const allPlaylists = playlistsData?.data?.items ?? [];
   const hasPins = allPlaylists.some((playlist) => playlist.pinned);
-  // Favorites always comes first, so it counts as pinned even without a sidebar pin.
+  // Favorites is always listed first, pinned or not, so the heading names it beside the pinned ones.
   const playlists = allPlaylists
     .filter(
       (playlist) =>
@@ -189,7 +189,7 @@ function HomeLibrary({
       )}
 
       <HomeSection
-        title={hasPins ? 'Pinned Playlists' : 'Your Playlists'}
+        title={hasPins ? 'Favorites & Pinned' : 'Your Playlists'}
         noun="playlists"
         viewAllTo="/app/playlists"
         isLoading={playlistList.isLoading}

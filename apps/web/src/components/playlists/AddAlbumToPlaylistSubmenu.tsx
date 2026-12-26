@@ -13,7 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
+import { NewPlaylistNameInput } from '@/components/playlists/NewPlaylistNameInput';
+import { ApiError } from '@/lib/api-error';
+import { pluralize } from '@/lib/display-format';
 import { FavoritesPlaylistCover } from '@/components/playlists/FavoritesPlaylistCover';
 import {
   useAddPlaylistAlbum,
@@ -33,6 +35,7 @@ export function AddAlbumToPlaylistSubmenu({ albumId }: { albumId: string }) {
   const { mutateAsync: createPlaylist, isPending: isCreating } = useCreateLibraryPlaylist();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [newName, setNewName] = useState('');
+  const [nameError, setNameError] = useState<string | null>(null);
 
   const toastAdded = (addedCount: number, trackCount: number) => {
     if (addedCount === 0) {
@@ -40,12 +43,13 @@ export function AddAlbumToPlaylistSubmenu({ albumId }: { albumId: string }) {
     } else if (addedCount === trackCount) {
       toast.success('Added album to playlist');
     } else {
-      toast.success(`Added ${trackCount} songs (${addedCount} new)`);
+      toast.success(`Added ${pluralize(trackCount, 'song')} (${addedCount} new)`);
     }
   };
 
   const closeDialog = () => {
     setDialogOpen(false);
+    setNameError(null);
     closeParentMenu();
   };
 
@@ -63,7 +67,7 @@ export function AddAlbumToPlaylistSubmenu({ albumId }: { albumId: string }) {
   const handleCreate = async () => {
     const name = newName.trim();
     if (!name) {
-      toast.error('Enter a name');
+      setNameError('Enter a playlist name');
       return;
     }
     try {
@@ -78,10 +82,14 @@ export function AddAlbumToPlaylistSubmenu({ albumId }: { albumId: string }) {
       } else if (addedCount === trackCount) {
         toast.success('Playlist created and album added');
       } else {
-        toast.success(`Playlist created — added ${addedCount} of ${trackCount} songs`);
+        toast.success(`Playlist created — added ${addedCount} of ${pluralize(trackCount, 'song')}`);
       }
     } catch (e) {
       console.error(e);
+      if (e instanceof ApiError && e.status === 409) {
+        setNameError(e.message);
+        return;
+      }
       toast.error('Could not create playlist');
     }
   };
@@ -136,17 +144,23 @@ export function AddAlbumToPlaylistSubmenu({ albumId }: { albumId: string }) {
           <DialogHeader>
             <DialogTitle>New playlist</DialogTitle>
           </DialogHeader>
-          <Input
+          <NewPlaylistNameInput
             value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            placeholder="Playlist name"
-            autoFocus
+            error={nameError}
+            onChange={(value) => {
+              setNewName(value);
+              setNameError(null);
+            }}
           />
           <DialogFooter>
-            <Button variant="outline" onClick={closeDialog}>
+            <Button variant="outline" className="pointer-coarse:h-11" onClick={closeDialog}>
               Cancel
             </Button>
-            <Button disabled={isCreating || isAdding} onClick={() => void handleCreate()}>
+            <Button
+              className="pointer-coarse:h-11"
+              disabled={isCreating || isAdding}
+              onClick={() => void handleCreate()}
+            >
               Create & add
             </Button>
           </DialogFooter>

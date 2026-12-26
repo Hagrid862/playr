@@ -42,10 +42,11 @@ export function SearchFilters({
         <div className="flex flex-col gap-3" data-testid="filter-section-general">
           <span className="text-xs font-semibold text-muted-foreground">General</span>
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 pointer-coarse:min-h-11">
               <Checkbox
                 id="verified-only"
                 data-testid="filter-checkbox-verified"
+                className="pointer-coarse:after:-inset-3.5"
                 checked={
                   !!(
                     search.filters?.artist?.verified ||
@@ -79,15 +80,16 @@ export function SearchFilters({
               />
               <Label
                 htmlFor="verified-only"
-                className="cursor-pointer hover:text-foreground text-sm"
+                className="cursor-pointer hover:text-foreground text-sm pointer-coarse:min-h-11 pointer-coarse:flex-1"
               >
                 Verified Only
               </Label>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 pointer-coarse:min-h-11">
               <Checkbox
                 id="no-explicit"
                 data-testid="filter-checkbox-explicit"
+                className="pointer-coarse:after:-inset-3.5"
                 checked={search.filters?.track?.explicit === false}
                 onCheckedChange={(checked) =>
                   navigate({
@@ -105,7 +107,10 @@ export function SearchFilters({
                   })
                 }
               />
-              <Label htmlFor="no-explicit" className="cursor-pointer hover:text-foreground text-sm">
+              <Label
+                htmlFor="no-explicit"
+                className="cursor-pointer hover:text-foreground text-sm pointer-coarse:min-h-11 pointer-coarse:flex-1"
+              >
                 No Explicit Content
               </Label>
             </div>
@@ -124,6 +129,7 @@ export function SearchFilters({
                 <span>{search.filters?.track?.durationTo || 1200}s</span>
               </div>
               <Slider
+                className="pointer-coarse:h-11"
                 value={search.filters?.track?.durationTo || 1200}
                 min={0}
                 max={1200}
@@ -179,7 +185,7 @@ export function SearchFilters({
                 })
               }
             >
-              <SelectTrigger className="w-full bg-surface border-foreground/10">
+              <SelectTrigger className="w-full bg-surface border-foreground/10 pointer-coarse:data-[size=default]:h-11">
                 <SelectValue placeholder="All types" />
               </SelectTrigger>
               <SelectContent>

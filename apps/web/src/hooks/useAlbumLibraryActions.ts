@@ -4,6 +4,7 @@ import { libraryPlaylistPinsQueryKey } from '@/hooks/api/library-playlists/useLi
 import { libraryPlaylistsQueryKey } from '@/hooks/api/library-playlists/useLibraryPlaylists';
 import { getLibraryPlaylistDetail } from '@/hooks/api/library-playlists/requests/getLibraryPlaylistDetail';
 import { removePlaylistTrack } from '@/hooks/api/library-playlists/requests/removePlaylistTrack';
+import { pluralize } from '@/lib/display-format';
 import { albumPublicUrl, shareOrCopyAppLink } from '@/lib/share-app-link';
 import { PlaylistSystemRole } from '@repo/contracts';
 import type { QueryClient } from '@tanstack/react-query';
@@ -17,7 +18,7 @@ function toastPlaylistAddResult(addedCount: number, trackCount: number, successL
   } else if (addedCount === trackCount) {
     toast.success(successLabel);
   } else {
-    toast.success(`Added ${trackCount} songs (${addedCount} new)`);
+    toast.success(`Added ${pluralize(trackCount, 'song')} (${addedCount} new)`);
   }
 }
 

@@ -11,6 +11,7 @@ export function PlaylistEditHero() {
     draftName,
     setDraftName,
     titleError,
+    titleFieldRef,
     coverInputRef,
     coverFile,
     setCoverFile,
@@ -116,7 +117,7 @@ export function PlaylistEditHero() {
               type="button"
               variant="ghost"
               size="sm"
-              className="mt-2 h-8 px-2 text-xs text-muted-foreground hover:text-foreground"
+              className="mt-2 h-8 px-2 text-xs text-muted-foreground hover:text-foreground pointer-coarse:h-11"
               onClick={() => {
                 setCoverFile(null);
                 if (coverInputRef.current) coverInputRef.current.value = '';
@@ -130,7 +131,7 @@ export function PlaylistEditHero() {
               type="button"
               variant="ghost"
               size="sm"
-              className="mt-2 h-8 gap-1.5 px-2 text-xs text-muted-foreground hover:text-red-700 dark:hover:text-red-400"
+              className="mt-2 h-8 gap-1.5 px-2 text-xs text-muted-foreground hover:text-red-700 dark:hover:text-red-400 pointer-coarse:h-11"
               onClick={scheduleRemoveCover}
             >
               <TrashIcon size={14} />
@@ -142,7 +143,7 @@ export function PlaylistEditHero() {
               type="button"
               variant="outline"
               size="sm"
-              className="mt-2 h-8 text-xs"
+              className="mt-2 h-8 text-xs pointer-coarse:h-11"
               onClick={undoRemoveCover}
             >
               Undo remove
@@ -163,15 +164,17 @@ export function PlaylistEditHero() {
         </div>
       </div>
 
-      <TextField
-        label="Title"
-        placeholder="My playlist"
-        value={draftName}
-        error={titleError ?? undefined}
-        onChange={setDraftName}
-        onBlur={() => {}}
-        className="w-full max-w-2xl"
-      />
+      <div ref={titleFieldRef} className="w-full max-w-2xl">
+        <TextField
+          label="Title"
+          placeholder="My playlist"
+          value={draftName}
+          error={titleError ?? undefined}
+          onChange={setDraftName}
+          onBlur={() => {}}
+          className="pointer-coarse:[&_input]:h-11"
+        />
+      </div>
     </div>
   );
 }

@@ -4,13 +4,7 @@ import {
   type SearchResultsData,
   type SearchResultsResponse,
 } from '@repo/contracts';
-import {
-  MagnifyingGlassIcon,
-  MusicNoteIcon,
-  MicrophoneStageIcon,
-  DiscIcon,
-  PlaylistIcon,
-} from '@phosphor-icons/react';
+import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { EmptyState } from '@/components/app/EmptyState';
 import { Button } from '@/components/ui/button';
 import { pickBestMatch } from '@/lib/search/best-match';
@@ -22,8 +16,45 @@ import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { Fragment } from 'react';
 import { formatDuration } from '@/lib/format-time';
 import { clickableFocusClass, clickableProps } from '@/lib/clickable-props';
+import { ENTITY_ICONS } from '@/lib/entity-icons';
 
 export type { SearchResultsData, SearchResultsResponse };
+
+/** Stands in for a result without a cover or avatar; genres have no icon of their own. */
+export function ResultPlaceholderIcon({
+  type,
+  size,
+}: {
+  type: SearchResultItem['type'];
+  size?: number;
+}) {
+  const Icon = type === 'genre' ? MagnifyingGlassIcon : ENTITY_ICONS[type];
+  return <Icon size={size} className="text-muted-foreground/70" />;
+}
+
+/**
+ * The artists of a result as one line, cut off at its end: names shrinking one by one turned into
+ * "M…, A…". Touch screens cannot hit a name inside a row, so there a tap opens the row.
+ */
+function ResultArtists({ authors }: { authors: { id: string; name: string }[] }) {
+  return (
+    <span className="min-w-0 truncate">
+      {authors.map((author, idx) => (
+        <Fragment key={author.id}>
+          {idx > 0 && ', '}
+          <Link
+            to="/app/library/artists/$id"
+            params={{ id: author.id }}
+            className="relative z-10 transition-colors hover:text-foreground pointer-coarse:pointer-events-none"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {author.name}
+          </Link>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
 
 export interface SearchResultsProps {
   data:
@@ -63,6 +94,7 @@ export function SearchResults({
     return (
       <EmptyState
         data-testid="search-results-empty"
+        className="max-sm:min-h-0 max-sm:px-0 max-sm:py-10"
         icon={MagnifyingGlassIcon}
         title="No results found"
         description={query ? `Nothing matches “${query}”.` : 'Try adjusting your search or filters'}
@@ -70,12 +102,22 @@ export function SearchResults({
         {hasActions ? (
           <>
             {onClearFilters ? (
-              <Button type="button" variant="outline" onClick={onClearFilters}>
+              <Button
+                type="button"
+                variant="outline"
+                className="pointer-coarse:h-11"
+                onClick={onClearFilters}
+              >
                 Clear filters
               </Button>
             ) : null}
             {onClearSearch ? (
-              <Button type="button" variant="ghost" onClick={onClearSearch}>
+              <Button
+                type="button"
+                variant="ghost"
+                className="pointer-coarse:h-11"
+                onClick={onClearSearch}
+              >
                 Clear search
               </Button>
             ) : null}
@@ -143,12 +185,12 @@ export function SearchResults({
         {...clickableProps(() => handleItemClick(result))}
         className={cn(
           clickableFocusClass,
-          'group flex items-center gap-4 p-4 rounded-xl transition-all active:scale-[1] cursor-pointer hover:bg-surface/40 hover:scale-[1.01]',
+          'group flex items-center gap-4 p-4 max-sm:-mx-2 max-sm:gap-3 max-sm:p-2 rounded-xl transition-all active:scale-[1] cursor-pointer hover:bg-surface/40 hover:scale-[1.01]',
         )}
       >
         <div
           className={cn(
-            'h-16 w-16 bg-muted overflow-hidden flex-shrink-0 aspect-square shadow-sm',
+            'h-16 w-16 max-sm:size-12 bg-muted overflow-hidden flex-shrink-0 aspect-square shadow-sm',
             result.type === 'artist' ? 'rounded-full' : 'rounded-lg',
           )}
         >
@@ -160,20 +202,12 @@ export function SearchResults({
             />
           ) : (
             <div className="h-full w-full flex items-center justify-center">
-              {result.type === 'artist' && (
-                <MicrophoneStageIcon className="text-muted-foreground/70" />
-              )}
-              {result.type === 'album' && <DiscIcon className="text-muted-foreground/70" />}
-              {result.type === 'track' && <MusicNoteIcon className="text-muted-foreground/70" />}
-              {result.type === 'playlist' && <PlaylistIcon className="text-muted-foreground/70" />}
-              {result.type === 'genre' && (
-                <MagnifyingGlassIcon className="text-muted-foreground/70" />
-              )}
+              <ResultPlaceholderIcon type={result.type} />
             </div>
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-lg font-semibold truncate group-hover:text-foreground transition-colors">
+          <div className="text-lg font-semibold truncate max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:break-words max-sm:text-base group-hover:text-foreground transition-colors">
             {result.name}
           </div>
           <div className="text-sm text-muted-foreground flex items-center gap-2 truncate">
@@ -197,21 +231,7 @@ export function SearchResults({
             {(result.type === 'track' || result.type === 'album') && result.authors?.length > 0 && (
               <>
                 <span className="h-1 w-1 rounded-full bg-foreground/20 shrink-0" />
-                <div className="flex items-center gap-1 truncate">
-                  {result.authors.map((author, idx) => (
-                    <Fragment key={author.id}>
-                      {idx > 0 && <span className="text-muted-foreground/60">, </span>}
-                      <Link
-                        to="/app/library/artists/$id"
-                        params={{ id: author.id }}
-                        className="hover:text-foreground transition-colors cursor-pointer relative z-10 truncate"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {author.name}
-                      </Link>
-                    </Fragment>
-                  ))}
-                </div>
+                <ResultArtists authors={result.authors} />
               </>
             )}
           </div>
@@ -245,21 +265,7 @@ export function SearchResults({
             />
           ) : (
             <div className="h-full w-full flex items-center justify-center">
-              {result.type === 'artist' && (
-                <MicrophoneStageIcon size={40} className="text-muted-foreground/70" />
-              )}
-              {result.type === 'album' && (
-                <DiscIcon size={40} className="text-muted-foreground/70" />
-              )}
-              {result.type === 'track' && (
-                <MusicNoteIcon size={40} className="text-muted-foreground/70" />
-              )}
-              {result.type === 'playlist' && (
-                <PlaylistIcon size={40} className="text-muted-foreground/70" />
-              )}
-              {result.type === 'genre' && (
-                <MagnifyingGlassIcon size={40} className="text-muted-foreground/70" />
-              )}
+              <ResultPlaceholderIcon type={result.type} size={40} />
             </div>
           )}
         </div>
@@ -288,21 +294,7 @@ export function SearchResults({
             {(result.type === 'track' || result.type === 'album') && result.authors?.length > 0 && (
               <>
                 <span className="h-1 w-1 rounded-full bg-foreground/20 shrink-0" />
-                <div className="flex items-center gap-1 truncate max-w-full">
-                  {result.authors.map((author, idx) => (
-                    <Fragment key={author.id}>
-                      {idx > 0 && <span className="text-muted-foreground/60">, </span>}
-                      <Link
-                        to="/app/library/artists/$id"
-                        params={{ id: author.id }}
-                        className="hover:text-foreground transition-colors cursor-pointer relative z-10 truncate"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {author.name}
-                      </Link>
-                    </Fragment>
-                  ))}
-                </div>
+                <ResultArtists authors={result.authors} />
               </>
             )}
           </div>
@@ -321,12 +313,12 @@ export function SearchResults({
             {...clickableProps(() => handleItemClick(topResult))}
             className={cn(
               clickableFocusClass,
-              'p-6 bg-foreground/5 border border-foreground/10 rounded-xl flex items-center gap-6 transition-all transform shadow-lg hover:bg-foreground/10 hover:scale-[1.01] active:scale-[1.00] cursor-pointer',
+              'p-6 max-sm:p-3 bg-foreground/5 border border-foreground/10 rounded-xl flex items-center gap-6 max-sm:gap-3 transition-all transform shadow-lg hover:bg-foreground/10 hover:scale-[1.01] active:scale-[1.00] cursor-pointer',
             )}
           >
             <div
               className={cn(
-                'h-24 w-24 bg-muted overflow-hidden flex-shrink-0 aspect-square shadow-md',
+                'h-24 w-24 max-sm:size-16 bg-muted overflow-hidden flex-shrink-0 aspect-square shadow-md',
                 topResult.type === 'artist' ? 'rounded-full' : 'rounded-lg',
               )}
             >
@@ -338,26 +330,14 @@ export function SearchResults({
                 />
               ) : (
                 <div className="h-full w-full flex items-center justify-center">
-                  {topResult.type === 'artist' && (
-                    <MicrophoneStageIcon size={32} className="text-muted-foreground/70" />
-                  )}
-                  {topResult.type === 'album' && (
-                    <DiscIcon size={32} className="text-muted-foreground/70" />
-                  )}
-                  {topResult.type === 'track' && (
-                    <MusicNoteIcon size={32} className="text-muted-foreground/70" />
-                  )}
-                  {topResult.type === 'playlist' && (
-                    <PlaylistIcon size={32} className="text-muted-foreground/70" />
-                  )}
-                  {topResult.type === 'genre' && (
-                    <MagnifyingGlassIcon size={32} className="text-muted-foreground/70" />
-                  )}
+                  <ResultPlaceholderIcon type={topResult.type} size={32} />
                 </div>
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-3xl font-bold truncate">{topResult.name}</div>
+              <div className="text-3xl font-bold truncate max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:break-words max-sm:text-lg">
+                {topResult.name}
+              </div>
               <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground truncate">
                 <span className="inline-block px-2 py-0.5 bg-foreground/10 rounded-md text-xs font-medium text-foreground shrink-0">
                   {topResult.type === 'album'
@@ -376,21 +356,7 @@ export function SearchResults({
                   topResult.authors?.length > 0 && (
                     <>
                       <span className="h-1 w-1 rounded-full bg-foreground/20 shrink-0" />
-                      <div className="flex items-center gap-1 truncate">
-                        {topResult.authors.map((author, idx) => (
-                          <Fragment key={author.id}>
-                            {idx > 0 && <span className="text-muted-foreground/60">, </span>}
-                            <Link
-                              to="/app/library/artists/$id"
-                              params={{ id: author.id }}
-                              className="hover:text-foreground transition-colors relative z-10 truncate"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              {author.name}
-                            </Link>
-                          </Fragment>
-                        ))}
-                      </div>
+                      <ResultArtists authors={topResult.authors} />
                     </>
                   )}
               </div>

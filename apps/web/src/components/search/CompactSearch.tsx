@@ -119,7 +119,9 @@ export function CompactSearch({
     <div
       ref={containerRef}
       // Above the page only while in use, so it stays under the mobile search overlay (z-30).
-      className="relative z-20 focus-within:z-50"
+      // Hidden on phones and touch screens: the header already has the search there, and a
+      // second magnifier beside the title did not say how it differed.
+      className="relative z-20 focus-within:z-50 max-md:hidden pointer-coarse:hidden"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       data-testid="compact-search"

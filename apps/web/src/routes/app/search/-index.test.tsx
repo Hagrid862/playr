@@ -135,6 +135,17 @@ describe('Search page result flow', () => {
     expect(history.location.search).not.toContain('durationTo');
   });
 
+  it('offers one "Clear search" when nothing matches', async () => {
+    vi.mocked(getSearch).mockResolvedValue({
+      success: true,
+      data: { results: [], total: 0, page: 1, pageSize: 20 },
+    } as never);
+    renderSearchPage('/app/search?query=abc');
+
+    expect(await screen.findByTestId('search-results-empty')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Clear search' })).toHaveLength(1);
+  });
+
   it('keeps a way back when the link points past the last page', async () => {
     vi.mocked(getSearch).mockResolvedValue({
       success: true,

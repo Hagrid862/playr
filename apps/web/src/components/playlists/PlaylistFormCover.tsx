@@ -135,7 +135,7 @@ export function PlaylistFormCover({
                 size="sm"
                 disabled={disabled}
                 onClick={onDiscardNewFile}
-                className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground"
+                className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground pointer-coarse:h-11"
               >
                 Discard new image
               </Button>
@@ -147,7 +147,7 @@ export function PlaylistFormCover({
                 size="sm"
                 disabled={disabled}
                 onClick={onScheduleRemoveSavedCover}
-                className="h-8 gap-1.5 px-2 text-xs text-muted-foreground hover:text-red-700 dark:hover:text-red-400"
+                className="h-8 gap-1.5 px-2 text-xs text-muted-foreground hover:text-red-700 dark:hover:text-red-400 pointer-coarse:h-11"
               >
                 <TrashIcon size={14} />
                 Remove cover
@@ -160,7 +160,7 @@ export function PlaylistFormCover({
                 size="sm"
                 disabled={disabled}
                 onClick={onUndoRemoval}
-                className="h-8 text-xs"
+                className="h-8 text-xs pointer-coarse:h-11"
               >
                 Undo remove
               </Button>

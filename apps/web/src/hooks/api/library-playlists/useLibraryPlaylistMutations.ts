@@ -37,6 +37,8 @@ export const useCreateLibraryPlaylist = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: CreateLibraryPlaylistRequest) => createLibraryPlaylist(body),
+    // Every form shows a taken name on its field and toasts the rest itself.
+    meta: { handlesOwnError: true },
     onSuccess: () => invalidatePlaylistQueries(qc),
   });
 };
@@ -46,6 +48,8 @@ export const useUpdateLibraryPlaylist = () => {
   return useMutation({
     mutationFn: (params: { playlistId: string; body: UpdateLibraryPlaylistRequest }) =>
       updateLibraryPlaylist(params),
+    // The edit page shows a taken name on the title field and toasts the rest itself.
+    meta: { handlesOwnError: true },
     onSuccess: (_data, vars) => invalidatePlaylistQueries(qc, vars.playlistId),
   });
 };

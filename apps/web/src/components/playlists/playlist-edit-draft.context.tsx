@@ -47,6 +47,8 @@ type PlaylistEditDraftContextValue = {
   setDraftName: (v: string) => void;
   titleError: string | null;
   setTitleError: (v: string | null) => void;
+  /** Wraps the title input, so a failed save can bring it back into view. */
+  titleFieldRef: RefObject<HTMLDivElement | null>;
   coverFile: File | null;
   setCoverFile: (f: File | null) => void;
   removeCover: boolean;
@@ -81,6 +83,7 @@ export function PlaylistEditDraftProvider({
 }) {
   const navigate = useNavigate();
   const coverInputRef = useRef<HTMLInputElement>(null);
+  const titleFieldRef = useRef<HTMLDivElement>(null);
   const { data, isLoading, error, refetch } = useLibraryPlaylistDetail(playlistId, {
     page: 1,
     limit: 200,
@@ -180,12 +183,18 @@ export function PlaylistEditDraftProvider({
     setRemoveCover(false);
   }, []);
 
+  // Save stays on screen while the title may be scrolled far above it.
+  const showTitleError = useCallback((message: string) => {
+    setTitleError(message);
+    titleFieldRef.current?.querySelector('input')?.focus();
+  }, []);
+
   const save = useCallback(async () => {
     if (!initialSnapshot || !detail || detail.systemRole === PlaylistSystemRole.favorites) return;
     setTitleError(null);
     const trimmed = draftName.trim();
     if (!trimmed) {
-      toast.error('Enter a playlist name');
+      showTitleError('Enter a playlist name');
       return;
     }
 
@@ -194,7 +203,7 @@ export function PlaylistEditDraftProvider({
       (p) => p.id !== playlistId && p.systemRole == null && p.name.trim() === trimmed,
     );
     if (dup) {
-      setTitleError('This playlist name is already taken');
+      showTitleError('This playlist name is already taken');
       return;
     }
 
@@ -228,7 +237,7 @@ export function PlaylistEditDraftProvider({
     } catch (err) {
       console.error(err);
       if (err instanceof ApiError && err.status === 409) {
-        setTitleError(err.message);
+        showTitleError(err.message);
         return;
       }
       toast.error('Could not update playlist');
@@ -250,6 +259,7 @@ export function PlaylistEditDraftProvider({
     reorderTracks,
     removePlaylistTrack,
     navigate,
+    showTitleError,
   ]);
 
   const cancel = useCallback(() => {
@@ -275,6 +285,7 @@ export function PlaylistEditDraftProvider({
       setDraftName,
       titleError,
       setTitleError,
+      titleFieldRef,
       coverFile,
       setCoverFile,
       removeCover,

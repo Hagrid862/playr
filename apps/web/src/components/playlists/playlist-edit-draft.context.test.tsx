@@ -507,7 +507,7 @@ describe('PlaylistEditDraftProvider Context Suite', () => {
   });
 
   describe('Save functionality', () => {
-    it('shows error toast when trying to save with an empty name', async () => {
+    it('puts the error on the title when trying to save with an empty name', async () => {
       customRender(
         <PlaylistEditDraftProvider playlistId="playlist-123">
           <ConsumerComponent />
@@ -518,8 +518,9 @@ describe('PlaylistEditDraftProvider Context Suite', () => {
       fireEvent.click(screen.getByTestId('btn-save'));
 
       await waitFor(() => {
-        expect(toast.error).toHaveBeenCalledWith('Enter a playlist name');
+        expect(screen.getByTestId('titleError').textContent).toBe('Enter a playlist name');
       });
+      expect(toast.error).not.toHaveBeenCalled();
     });
 
     it('validates and blocks save if playlist name is already taken by a different custom playlist', async () => {
