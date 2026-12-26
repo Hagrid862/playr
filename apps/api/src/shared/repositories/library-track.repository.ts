@@ -173,7 +173,8 @@ export class LibraryTrackRepository {
           WHERE ta."B" = t.id AND a."deletedAt" IS NULL
         ) ${direction}, ${albumOrder}`,
       album: Prisma.sql`(al."systemKind" = 'unknown_bucket'), al.name ${NAME_COLLATION} ${direction}, al.id, t."diskNumber", t."trackNumber", t.title ${NAME_COLLATION}, t.id`,
-      year: Prisma.sql`EXTRACT(YEAR FROM al."releaseDate") ${direction}, ${albumOrder}`,
+      // Stored as local midnight, so 1 January can be 31 December in UTC.
+      year: Prisma.sql`EXTRACT(YEAR FROM al."releaseDate" + INTERVAL '12 hours') ${direction}, ${albumOrder}`,
     }[sortBy];
 
     const rows = await this.prisma.client.$queryRaw<{ id: string }[]>`

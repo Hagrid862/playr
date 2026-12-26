@@ -99,7 +99,11 @@ export type DeleteLibraryPlaylistResponse = z.infer<
 >;
 
 export const AddPlaylistTrackResponseSchema = createApiResponseSchema(
-  z.object({ ok: z.literal(true) }),
+  z.object({
+    ok: z.literal(true),
+    /** False when the track was on the playlist already. */
+    added: z.boolean(),
+  }),
 );
 
 export type AddPlaylistTrackResponse = z.infer<

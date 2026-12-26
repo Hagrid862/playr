@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { SyntheticEvent, useState } from 'react';
+import { SyntheticEvent, useEffect, useState } from 'react';
 import { AuthCard, AuthPage } from '@/components/auth/AuthCard';
 import { focusFirstInvalidField } from '@/components/auth/focus-first-invalid-field';
 import { useResendTimer } from '@/hooks/use-resend-timer';
@@ -21,9 +21,30 @@ const RESEND_COOLDOWN_KEY = 'reset-password-code-resend-available-at';
 const RESEND_COOLDOWN_SECONDS = 60;
 const RESET_REQUEST_MESSAGE = 'If an account exists for this email, we will send a reset code.';
 const RESET_REQUEST_ERROR = 'Could not request a reset code. Please try again.';
+/** The address a code was asked for, so that a reload returns to where it is entered. */
+const PENDING_EMAIL_KEY = 'reset-password-pending-email';
+
+// Browsers can disable access to sessionStorage; the step is then lost on reload, as before.
+function readPendingEmail(): string {
+  try {
+    return sessionStorage.getItem(PENDING_EMAIL_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function storePendingEmail(email: string) {
+  try {
+    if (email) sessionStorage.setItem(PENDING_EMAIL_KEY, email);
+    else sessionStorage.removeItem(PENDING_EMAIL_KEY);
+  } catch {
+    // See above.
+  }
+}
 
 export function RouteComponent() {
-  const [showRecoverCard, setShowRecoverCard] = useState(false);
+  const [pendingEmail] = useState(readPendingEmail);
+  const [showRecoverCard, setShowRecoverCard] = useState(Boolean(pendingEmail));
   const navigate = useNavigate();
   const { timeLeft: resendTimer, startTimer: startResendTimer } = useResendTimer(
     RESEND_COOLDOWN_KEY,
@@ -54,6 +75,10 @@ export function RouteComponent() {
     getFieldError: recoverPasswordGetFieldError,
   } = useRecoverPasswordForm();
 
+  useEffect(() => {
+    if (pendingEmail) recoverPasswordHandleChange('email', pendingEmail);
+  }, [pendingEmail, recoverPasswordHandleChange]);
+
   const onForgotPasswordSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = forgotPasswordHandleSubmit();
@@ -65,6 +90,7 @@ export function RouteComponent() {
     try {
       await forgotPassword(data);
       recoverPasswordHandleChange('email', data.email);
+      storePendingEmail(data.email);
       startResendTimer();
       setShowRecoverCard(true);
       toast.success(RESET_REQUEST_MESSAGE);
@@ -83,6 +109,7 @@ export function RouteComponent() {
 
     try {
       await recoverPassword(data);
+      storePendingEmail('');
       toast.success('Password updated. Sign in with your new password.');
       await navigate({ to: '/auth/login' });
     } catch (error) {
@@ -106,6 +133,7 @@ export function RouteComponent() {
   };
 
   const onGoBack = () => {
+    storePendingEmail('');
     startResendTimer();
     setShowRecoverCard(false);
 

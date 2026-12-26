@@ -60,7 +60,7 @@ describe('buildGenreMiddleSegment', () => {
 describe('albumTypeDisplayName', () => {
   it('capitalizes enum key like edit form', () => {
     expect(albumTypeDisplayName(AlbumType.album)).toBe('Album');
-    expect(albumTypeDisplayName(AlbumType.ep)).toBe('Ep');
+    expect(albumTypeDisplayName(AlbumType.ep)).toBe('EP');
     expect(albumTypeDisplayName(AlbumType.compilation)).toBe('Compilation');
   });
 

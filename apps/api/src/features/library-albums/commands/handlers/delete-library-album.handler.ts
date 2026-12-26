@@ -1,8 +1,12 @@
+import { PlaybackGateway } from '@/features/playback/playback.gateway';
+import { PlaybackStatePersistenceService } from '@/features/playback/services/playback-state-persistence.service';
 import { AlbumRepository } from '@/shared/repositories/album.repository';
 import { LibraryRepository } from '@/shared/repositories/library.repository';
+import { TrackRepository } from '@/shared/repositories/track.repository';
 import {
   BadRequestException,
   InternalServerErrorException,
+  Logger,
   NotFoundException,
   PreconditionFailedException,
 } from '@nestjs/common';
@@ -13,9 +17,14 @@ import { DeleteLibraryAlbumCommand } from '../impl/delete-library-album.command'
 
 @CommandHandler(DeleteLibraryAlbumCommand)
 export class DeleteLibraryAlbumHandler implements ICommandHandler<DeleteLibraryAlbumCommand> {
+  private readonly logger = new Logger(DeleteLibraryAlbumHandler.name);
+
   constructor(
     private readonly albumRepository: AlbumRepository,
     private readonly libraryRepository: LibraryRepository,
+    private readonly trackRepository: TrackRepository,
+    private readonly playbackStatePersistence: PlaybackStatePersistenceService,
+    private readonly playbackGateway: PlaybackGateway,
   ) {}
 
   async execute(command: DeleteLibraryAlbumCommand): Promise<ZodAlbum> {
@@ -45,7 +54,10 @@ export class DeleteLibraryAlbumHandler implements ICommandHandler<DeleteLibraryA
         sourceAlbumId: id,
       });
     } else {
+      // Read first: the cascade hides them.
+      const trackIds = (await this.trackRepository.listByAlbumId(id)).map((track) => track.id);
       deletedAlbum = await this.albumRepository.softDeleteCascade(id);
+      await this.purgeFromPlayback(userId, trackIds);
     }
 
     const parsed = AlbumSchema.safeParse(deletedAlbum);
@@ -55,5 +67,23 @@ export class DeleteLibraryAlbumHandler implements ICommandHandler<DeleteLibraryA
     }
 
     return parsed.data;
+  }
+
+  /** The album is gone either way, so a failure here is only logged. */
+  private async purgeFromPlayback(userId: string, trackIds: string[]): Promise<void> {
+    if (trackIds.length === 0) return;
+    try {
+      const purge = await this.playbackStatePersistence.purgeDeletedLibraryTracks(userId, trackIds);
+      if (purge.kind === 'updated') {
+        this.playbackGateway.emitPlaybackStateToUserRoom(userId, purge.state);
+      } else if (purge.kind === 'removed') {
+        this.playbackGateway.emitPlaybackSessionEndedToUserRoom(userId);
+      }
+    } catch (error) {
+      const err = error instanceof Error ? error : new Error(String(error));
+      this.logger.warn(
+        `Playback purge after album delete failed for user ${userId}: ${err.message}`,
+      );
+    }
   }
 }

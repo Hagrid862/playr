@@ -18,6 +18,7 @@ import { followOtherTabs, useAuthStore } from './stores/auth.store';
 import { NotFound } from './components/app/NotFound';
 import { shouldRetryQuery } from './lib/query-retry';
 import { ThemeProvider } from 'next-themes';
+import { coverScreenWhenInstalledUpright } from '@/lib/standalone-viewport';
 
 // Create a client
 const queryClient = new QueryClient({
@@ -75,6 +76,8 @@ declare module '@tanstack/react-router' {
     router: typeof router;
   }
 }
+
+coverScreenWhenInstalledUpright();
 
 // Render the app
 const rootElement = document.getElementById('app');

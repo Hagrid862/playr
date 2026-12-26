@@ -279,7 +279,7 @@ describe('PlaylistRepository', () => {
       prisma.client.playlistTrack.aggregate.mockResolvedValue({ _max: { order: 1 } } as never);
       prisma.client.playlistTrack.create.mockResolvedValue({} as never);
 
-      await repository.addTrackToPlaylist('pl-1', 't-new');
+      await expect(repository.addTrackToPlaylist('pl-1', 't-new')).resolves.toBe(true);
 
       expect(prisma.client.playlistTrack.create).toHaveBeenCalledWith({
         data: {
@@ -315,7 +315,7 @@ describe('PlaylistRepository', () => {
       } as never);
       prisma.client.playlistTrack.aggregate.mockResolvedValue({ _max: { order: 0 } } as never);
 
-      await repository.addTrackToPlaylist('pl-1', 't-1');
+      await expect(repository.addTrackToPlaylist('pl-1', 't-1')).resolves.toBe(false);
 
       expect(prisma.client.playlistTrack.update).not.toHaveBeenCalled();
       expect(prisma.client.playlistTrack.create).not.toHaveBeenCalled();

@@ -15,8 +15,9 @@ export const useDeleteLibraryArtist = () => {
   return useMutation<DeleteLibraryArtistResponse, ApiError, string>({
     mutationFn: deleteLibraryArtist,
     onSuccess: (_, id) => {
+      // Dropped, not refetched: Back must not show the artist as if they were still there.
+      queryClient.removeQueries({ queryKey: ['library', 'artists', id] });
       queryClient.invalidateQueries({ queryKey: ['library', 'artists'] });
-      queryClient.invalidateQueries({ queryKey: ['library', 'artists', id] });
       void invalidateLibraryArtistsInfinite(queryClient);
       void invalidateLibraryArtistAlbumsInfinite(queryClient, id);
 

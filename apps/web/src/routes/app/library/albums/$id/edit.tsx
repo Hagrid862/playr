@@ -118,15 +118,17 @@ function EditAlbumComponent() {
           await deleteTrack(delId);
         }
 
+        let alreadyPresent: string[] = [];
         if (newTracksResolved.length > 0) {
-          const { failures } = await bulkCreateTracks({
+          const progress = await bulkCreateTracks({
             album,
             tracks: newTracksResolved,
             pendingGenres: extras?.pendingGenres,
             createLibraryGenre,
             onProgress: setTracksImport,
           });
-          const failed = Object.values(failures);
+          const failed = Object.values(progress.failures);
+          alreadyPresent = Object.values(progress.alreadyPresent);
           if (failed.length > 0) {
             throw new Error(
               `${failed.length} of ${newTracksResolved.length} new files were not saved: ${failed[0]}`,
@@ -136,7 +138,12 @@ function EditAlbumComponent() {
         }
 
         toast.success('Album saved');
-        redirectIfStillHere(() => navigate({ to: '/app/library/albums/$id', params: { id } }));
+        if (alreadyPresent.length > 0) {
+          toast.info(`Already in this album, so not added again: ${alreadyPresent.join(', ')}`);
+        }
+        redirectIfStillHere(() =>
+          navigate({ to: '/app/library/albums/$id', params: { id }, ignoreBlocker: true }),
+        );
       } catch (error) {
         console.error('Failed to update album:', error);
         failImport();

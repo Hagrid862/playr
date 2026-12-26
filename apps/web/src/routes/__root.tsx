@@ -3,7 +3,6 @@ import {
   Outlet,
   createRootRouteWithContext,
   ScrollRestoration,
-  useLocation,
   useRouter,
 } from '@tanstack/react-router';
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
@@ -18,29 +17,33 @@ interface MyRouterContext {
   auth: AuthState;
 }
 
+/**
+ * Starts every newly opened page at the top; Back and Forward keep the restored position.
+ * It waits for the page to render because scroll restoration runs then too, and copies the
+ * offset of the previous page's scroll container onto the new one.
+ */
 function ScrollToTop() {
-  const { pathname } = useLocation();
   const router = useRouter();
   const actionRef = useRef<string | null>(null);
 
   useEffect(() => {
-    return router.history.subscribe(({ action }) => {
+    const unsubscribeHistory = router.history.subscribe(({ action }) => {
       actionRef.current = action.type;
     });
-  }, [router]);
-
-  useEffect(() => {
-    const action = actionRef.current;
-    if (action === 'BACK' || action === 'FORWARD' || action === 'GO') {
-      return;
-    }
-    window.scrollTo(0, 0);
-    // Target common scrolling containers in this project (like in SidebarLayout and AppLayout)
-    const scrollContainers = document.querySelectorAll('.overflow-y-auto');
-    scrollContainers.forEach((el) => {
-      el.scrollTop = 0;
+    const unsubscribeRendered = router.subscribe('onRendered', ({ pathChanged }) => {
+      const action = actionRef.current;
+      if (!pathChanged || action === 'BACK' || action === 'FORWARD' || action === 'GO') return;
+      window.scrollTo(0, 0);
+      // The page scrolls inside SidebarLayout, not in the window.
+      document.querySelectorAll('.overflow-y-auto').forEach((el) => {
+        el.scrollTop = 0;
+      });
     });
-  }, [pathname]);
+    return () => {
+      unsubscribeHistory();
+      unsubscribeRendered();
+    };
+  }, [router]);
 
   return null;
 }

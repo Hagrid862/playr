@@ -20,6 +20,12 @@ const createLibraryArtistHoisted = vi.hoisted(() => ({
   mutateAsync: vi.fn().mockResolvedValue({ data: { id: 'resolved-artist-id' } }),
 }));
 
+const unsavedChangesGuard = vi.hoisted(() => vi.fn<(hasChanges: () => boolean) => void>());
+
+vi.mock('@/hooks/use-unsaved-changes-guard', () => ({
+  useUnsavedChangesGuard: unsavedChangesGuard,
+}));
+
 const useEditAlbumTracksState = vi.hoisted(() => ({
   pendingArtists: [] as { id: string; name: string }[],
 }));
@@ -117,6 +123,7 @@ const hoistedMocks = vi.hoisted(() => {
       form,
       coverInputRef: { current: null },
       currentCoverUrl: album.cover?.url,
+      hasCoverChange: false,
       handleFiles: vi.fn(),
       handleRemoveCover: vi.fn(),
       isFormatModalOpen: false,
@@ -416,6 +423,24 @@ describe('EditAlbumForm', () => {
     expect(screen.getByRole('button', { name: /Save changes/i })).toBeInTheDocument();
     expect(screen.getByText('Metadata Fields')).toBeInTheDocument();
     expect(screen.getByTestId('edit-album-tracks')).toBeInTheDocument();
+  });
+
+  it('guards a changed cover, but leaves leaving during a save to the upload', () => {
+    vi.mocked(useEditAlbumFormMock).mockImplementation(
+      ({ album }: { album: ZodAlbum }) =>
+        ({
+          ...buildDefaultUseEditAlbumFormReturn(album),
+          hasCoverChange: true,
+        }) as unknown as UseEditAlbumFormReturn,
+    );
+    const hasChanges = () => unsavedChangesGuard.mock.lastCall![0]();
+
+    const { unmount } = customRender(<EditAlbumForm {...defaultProps} />);
+    expect(hasChanges()).toBe(true);
+    unmount();
+
+    customRender(<EditAlbumForm {...defaultProps} isLoading />);
+    expect(hasChanges()).toBe(false);
   });
 
   it('calls onCancel when cancel button is clicked', async () => {

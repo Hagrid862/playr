@@ -631,8 +631,48 @@ describe('useEditAlbumTracks', () => {
       expect(result.current.isScanningMetadata).toBe(false);
     });
 
-    // After removal, async metadata scan runs again and assigns trackNumber as meta?.trackNo ?? i + 1 (single row → 1).
-    expect(result.current.stagedTracks[0]?.trackNumber).toBe(1);
+    // The one that is left follows the album's track 1.
+    expect(result.current.stagedTracks[0]?.trackNumber).toBe(2);
+  });
+
+  it('numbers new files after the tracks on the album, also once their tags are read', async () => {
+    const album = buildAlbumWithTrack();
+    const { result } = customRenderHook(() => useEditAlbumTracks(album));
+
+    const list = new DataTransfer();
+    list.items.add(new File(['x'], 'a.mp3', { type: 'audio/mp3' }));
+    list.items.add(new File(['y'], 'b.mp3', { type: 'audio/mp3' }));
+
+    await act(async () => {
+      result.current.addAudioFiles(list.files);
+    });
+
+    await waitFor(() => expect(result.current.isScanningMetadata).toBe(false));
+
+    expect(result.current.stagedTracks.map((t) => t.trackNumber)).toEqual([2, 3]);
+  });
+
+  it('saves changes to a track whose artist was deleted, without asking for one', () => {
+    const album = buildAlbumWithTrack();
+    const orphan = { ...(album.tracks?.[0] as ZodTrack), artists: [] };
+    const orphanedAlbum = { ...album, artists: [], tracks: [orphan] };
+    const { result } = customRenderHook(() => useEditAlbumTracks(orphanedAlbum));
+
+    // Untouched tracks do not stand in the way of saving the album.
+    expect(result.current.prepareTracksSubmit()).toMatchObject({
+      ok: true,
+      payload: { existingUpdates: [] },
+    });
+
+    act(() => {
+      result.current.updateDraft('track-1', { title: 'Renamed' });
+    });
+
+    const submit = result.current.prepareTracksSubmit();
+    expect(submit.ok && submit.payload.existingUpdates[0]?.data).toMatchObject({
+      title: 'Renamed',
+      artistIds: undefined,
+    });
   });
 
   it('removePendingArtist strips pending id from staged artistIds list', async () => {
@@ -772,11 +812,29 @@ describe('useEditAlbumTracks', () => {
     const { result } = customRenderHook(() => useEditAlbumTracks(album));
 
     expect(result.current.draftById['track-1']?.artistIds).toEqual([]);
-    expect(result.current.prepareTracksSubmit().ok).toBe(false);
+    expect(result.current.prepareTracksSubmit()).toMatchObject({
+      ok: true,
+      payload: { existingUpdates: [] },
+    });
     act(() => {
       result.current.updateDraft('track-1', { artistIds: ['artist-main'] });
     });
-    expect(result.current.prepareTracksSubmit().ok).toBe(true);
+    const submit = result.current.prepareTracksSubmit();
+    expect(submit.ok && submit.payload.existingUpdates[0]?.data.artistIds).toEqual(['artist-main']);
+  });
+
+  it('refuses to take the last artist away from a track', () => {
+    const album = buildAlbumWithTrack();
+    const { result } = customRenderHook(() => useEditAlbumTracks(album));
+
+    act(() => {
+      result.current.updateDraft('track-1', { artistIds: [] });
+    });
+
+    expect(result.current.prepareTracksSubmit()).toEqual({
+      ok: false,
+      error: 'Every track must have at least one artist.',
+    });
   });
 
   it('isDirty tracks diskNumber, trackNumber, and explicit separately', () => {

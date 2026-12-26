@@ -168,6 +168,29 @@ describe('EditTrackForm', () => {
       expect(onSubmit).not.toHaveBeenCalled();
     });
 
+    it('refuses a cleared number in plain words and takes it back once corrected', async () => {
+      const user = userEvent.setup();
+      customRender(
+        <EditTrackForm track={mockTrack} albumId={albumId} isLoading={false} onSubmit={onSubmit} />,
+      );
+      const trackNumber = screen.getByLabelText(/track no/i);
+      const save = screen.getByRole('button', { name: /save changes/i });
+
+      await user.clear(trackNumber);
+      expect(trackNumber).toHaveValue(null);
+      expect(screen.getByText('Enter a track number')).toBeInTheDocument();
+      expect(save).toBeDisabled();
+
+      await user.type(trackNumber, '0');
+      expect(screen.getByText('Track number must be 1 or more')).toBeInTheDocument();
+
+      await user.clear(trackNumber);
+      await user.type(trackNumber, '3');
+      // Still in the field: no blur is needed.
+      expect(screen.queryByText(/track number/i)).not.toBeInTheDocument();
+      expect(save).toBeEnabled();
+    });
+
     it('displays server errors when provided', () => {
       const serverErrors = {
         title: 'Title already exists',
@@ -204,8 +227,7 @@ describe('EditTrackForm', () => {
       );
 
       const titleInput = screen.getByLabelText(/track title/i);
-      await user.click(titleInput);
-      await user.tab();
+      await user.type(titleInput, '!');
 
       expect(await screen.findByText(/root error occurred/i)).toBeInTheDocument();
       safeParseSpy.mockRestore();
@@ -226,8 +248,7 @@ describe('EditTrackForm', () => {
       );
 
       const titleInput = screen.getByLabelText(/track title/i);
-      await user.click(titleInput);
-      await user.tab();
+      await user.type(titleInput, '!');
 
       expect(await screen.findByText(/first error/i)).toBeInTheDocument();
       safeParseSpy.mockRestore();

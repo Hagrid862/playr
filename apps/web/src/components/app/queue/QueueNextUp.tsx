@@ -7,7 +7,6 @@ import {
   DragStartEvent,
   KeyboardSensor,
   PointerSensor,
-  pointerWithin,
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
@@ -20,6 +19,7 @@ import type { QueueItem } from '@repo/contracts';
 import { AnimatePresence, motion } from 'framer-motion';
 import React from 'react';
 import { QueueItem as QueueItemComponent, QueueItemOverlay } from './QueueItem';
+import { sortableCollision } from '@/lib/sortable-collision';
 
 interface QueueNextUpProps {
   nextUp: QueueItem[];
@@ -119,7 +119,7 @@ export function QueueNextUp({
           >
             <DndContext
               sensors={sensors}
-              collisionDetection={pointerWithin}
+              collisionDetection={sortableCollision}
               onDragStart={handleDragStart}
               onDragOver={handleDragOver}
               onDragEnd={handleDragEnd}

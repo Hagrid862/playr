@@ -48,6 +48,25 @@ describe('useBulkTrackUpload', () => {
   });
 
   describe('addFiles', () => {
+    it('numbers files after the tracks the album has', () => {
+      const album = { ...mockAlbum, tracks: [{ trackNumber: 2 }, { trackNumber: 1 }] };
+      const { result } = customRenderHook(() =>
+        useBulkTrackUpload({ album: album as unknown as typeof mockAlbum, onSubmit }),
+      );
+      act(() => {
+        result.current.addFiles([
+          new File([''], 'a.mp3', { type: 'audio/mpeg' }),
+          new File([''], 'b.mp3', { type: 'audio/mpeg' }),
+        ] as unknown as FileList);
+      });
+      expect(result.current.tracks.map((t) => t.trackNumber)).toEqual([3, 4]);
+
+      act(() => {
+        result.current.removeTrack(result.current.tracks[0]!.id);
+      });
+      expect(result.current.tracks.map((t) => t.trackNumber)).toEqual([3]);
+    });
+
     it('does nothing if files are null or empty', () => {
       const { result } = customRenderHook(() => useBulkTrackUpload({ album: mockAlbum, onSubmit }));
       act(() => {

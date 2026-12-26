@@ -205,7 +205,8 @@ export class LibraryAlbumRepository {
           INNER JOIN artists ar ON ar.id = aa."B"
           WHERE aa."A" = a.id AND ar."deletedAt" IS NULL
         ) ${direction}, a."releaseDate" DESC NULLS LAST`,
-      year: Prisma.sql`EXTRACT(YEAR FROM a."releaseDate") ${direction}`,
+      // Stored as local midnight, so 1 January can be 31 December in UTC.
+      year: Prisma.sql`EXTRACT(YEAR FROM a."releaseDate" + INTERVAL '12 hours') ${direction}`,
     }[sortBy];
 
     const rows = await this.prisma.client.$queryRaw<{ id: string }[]>`

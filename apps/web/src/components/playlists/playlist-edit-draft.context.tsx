@@ -10,6 +10,7 @@ import {
 } from '@/hooks/api/library-playlists/useLibraryPlaylistMutations';
 import { useLibraryPlaylistDetail } from '@/hooks/api/library-playlists/useLibraryPlaylistDetail';
 import { useLibraryPlaylists } from '@/hooks/api/library-playlists/useLibraryPlaylists';
+import { DISCARD_CHANGES_MESSAGE, useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { type GetLibraryPlaylistDetailResponse, PlaylistSystemRole } from '@repo/contracts';
 import { useNavigate } from '@tanstack/react-router';
 import {
@@ -71,7 +72,7 @@ const PlaylistEditDraftContext = createContext<PlaylistEditDraftContextValue | n
 
 function confirmDiscard(isDirty: boolean): boolean {
   if (!isDirty) return true;
-  return window.confirm('Discard unsaved changes?');
+  return window.confirm(DISCARD_CHANGES_MESSAGE);
 }
 
 export function PlaylistEditDraftProvider({
@@ -183,6 +184,8 @@ export function PlaylistEditDraftProvider({
     setRemoveCover(false);
   }, []);
 
+  const allowLeave = useUnsavedChangesGuard(() => isDirty);
+
   // Save stays on screen while the title may be scrolled far above it.
   const showTitleError = useCallback((message: string) => {
     setTitleError(message);
@@ -233,7 +236,11 @@ export function PlaylistEditDraftProvider({
       }
 
       toast.success('Playlist updated');
-      await navigate({ to: '/app/playlists/$playlistId', params: { playlistId } });
+      await navigate({
+        to: '/app/playlists/$playlistId',
+        params: { playlistId },
+        ignoreBlocker: true,
+      });
     } catch (err) {
       console.error(err);
       if (err instanceof ApiError && err.status === 409) {
@@ -264,13 +271,18 @@ export function PlaylistEditDraftProvider({
 
   const cancel = useCallback(() => {
     if (!confirmDiscard(isDirty)) return;
-    void navigate({ to: '/app/playlists/$playlistId', params: { playlistId } });
+    void navigate({
+      to: '/app/playlists/$playlistId',
+      params: { playlistId },
+      ignoreBlocker: true,
+    });
   }, [isDirty, navigate, playlistId]);
 
   const handleBackRequest = useCallback(() => {
     if (!confirmDiscard(isDirty)) return;
+    allowLeave();
     window.history.back();
-  }, [isDirty]);
+  }, [isDirty, allowLeave]);
 
   const value = useMemo<PlaylistEditDraftContextValue>(
     () => ({

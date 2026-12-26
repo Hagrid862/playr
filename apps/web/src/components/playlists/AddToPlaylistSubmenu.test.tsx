@@ -71,7 +71,7 @@ vi.mock('@/hooks/api/library-playlists', () => ({
 }));
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
@@ -167,6 +167,18 @@ describe('AddToPlaylistSubmenu', () => {
     mockPlaylists.current = null;
     customRender(<AddToPlaylistSubmenu trackId="track-123" />);
     expect(screen.queryByText('My Favorites')).not.toBeInTheDocument();
+  });
+
+  it('says so when the song is on the playlist already', async () => {
+    addTrackMock.mockResolvedValueOnce({ data: { ok: true, added: false } });
+
+    customRender(<AddToPlaylistSubmenu trackId="track-123" />);
+    fireEvent.click(screen.getByRole('button', { name: /Chill Mix/i }));
+
+    await waitFor(() => {
+      expect(toast.info).toHaveBeenCalledWith('This song is already in the playlist');
+    });
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it('adds track to playlist successfully', async () => {

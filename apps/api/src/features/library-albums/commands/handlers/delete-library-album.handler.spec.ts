@@ -1,5 +1,8 @@
+import { PlaybackGateway } from '@/features/playback/playback.gateway';
+import { PlaybackStatePersistenceService } from '@/features/playback/services/playback-state-persistence.service';
 import { AlbumRepository } from '@/shared/repositories/album.repository';
 import { LibraryRepository } from '@/shared/repositories/library.repository';
+import { TrackRepository } from '@/shared/repositories/track.repository';
 import {
   BadRequestException,
   InternalServerErrorException,
@@ -18,6 +21,9 @@ describe('DeleteLibraryAlbumHandler', () => {
   let handler: DeleteLibraryAlbumHandler;
   let albumRepository: DeepMocked<AlbumRepository>;
   let libraryRepository: DeepMocked<LibraryRepository>;
+  let trackRepository: DeepMocked<TrackRepository>;
+  let playbackStatePersistence: DeepMocked<PlaybackStatePersistenceService>;
+  let playbackGateway: DeepMocked<PlaybackGateway>;
 
   const mockUserId = 'user-123';
   const mockAlbumId = 'album-123';
@@ -37,12 +43,19 @@ describe('DeleteLibraryAlbumHandler', () => {
   beforeEach(async () => {
     albumRepository = createMock<AlbumRepository>();
     libraryRepository = createMock<LibraryRepository>();
+    trackRepository = createMock<TrackRepository>();
+    playbackStatePersistence = createMock<PlaybackStatePersistenceService>();
+    playbackGateway = createMock<PlaybackGateway>();
+    trackRepository.listByAlbumId.mockResolvedValue([]);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         DeleteLibraryAlbumHandler,
         { provide: AlbumRepository, useValue: albumRepository },
         { provide: LibraryRepository, useValue: libraryRepository },
+        { provide: TrackRepository, useValue: trackRepository },
+        { provide: PlaybackStatePersistenceService, useValue: playbackStatePersistence },
+        { provide: PlaybackGateway, useValue: playbackGateway },
       ],
     }).compile();
 
@@ -66,6 +79,37 @@ describe('DeleteLibraryAlbumHandler', () => {
     expect(albumRepository.softDeleteCascade).toHaveBeenCalledWith(mockAlbumId);
     expect(albumRepository.softDeleteAlbumReassignTracksToUnknownBucket).not.toHaveBeenCalled();
     expect(libraryRepository.getByUserId).not.toHaveBeenCalled();
+  });
+
+  it('should take the deleted tracks out of playback', async () => {
+    const state = { version: 2 } as any;
+    albumRepository.getByIdForAlbumOwner.mockResolvedValue(mockAlbum);
+    albumRepository.softDeleteCascade.mockResolvedValue({ ...mockAlbum, deletedAt: new Date() });
+    trackRepository.listByAlbumId.mockResolvedValue([{ id: 't1' }, { id: 't2' }] as any);
+    playbackStatePersistence.purgeDeletedLibraryTracks.mockResolvedValue({
+      kind: 'updated',
+      state,
+    });
+
+    await handler.execute(new DeleteLibraryAlbumCommand(mockAlbumId, mockUserId, false));
+
+    expect(playbackStatePersistence.purgeDeletedLibraryTracks).toHaveBeenCalledWith(mockUserId, [
+      't1',
+      't2',
+    ]);
+    expect(playbackGateway.emitPlaybackStateToUserRoom).toHaveBeenCalledWith(mockUserId, state);
+  });
+
+  it('should still delete the album when playback cannot be updated', async () => {
+    const deleted = { ...mockAlbum, deletedAt: new Date() };
+    albumRepository.getByIdForAlbumOwner.mockResolvedValue(mockAlbum);
+    albumRepository.softDeleteCascade.mockResolvedValue(deleted);
+    trackRepository.listByAlbumId.mockResolvedValue([{ id: 't1' }] as any);
+    playbackStatePersistence.purgeDeletedLibraryTracks.mockRejectedValue(new Error('redis down'));
+
+    await expect(
+      handler.execute(new DeleteLibraryAlbumCommand(mockAlbumId, mockUserId, false)),
+    ).resolves.toEqual(deleted);
   });
 
   it('should reassign tracks when keepTracks is true', async () => {

@@ -72,6 +72,12 @@ export function useEditAlbumTracks(album: ZodAlbum) {
     /* v8 ignore stop */
   }, [album.artists]);
 
+  /** New files are numbered after this, so that they do not repeat a number on the album. */
+  const lastTrackNumber = useMemo(
+    () => Math.max(0, ...serverTracks.map((t) => t.trackNumber)),
+    [serverTracks],
+  );
+
   const trackIds = useMemo(() => {
     /* v8 ignore start */
     return stagedTracks.map((t) => t.id).join(',');
@@ -120,7 +126,7 @@ export function useEditAlbumTracks(album: ZodAlbum) {
             return {
               ...t,
               title: meta?.title || cleanFilenameToTitle(t.file.name, context),
-              trackNumber: meta?.trackNo ?? i + 1,
+              trackNumber: meta?.trackNo ?? t.trackNumber,
               diskNumber: meta?.diskNo ?? 1,
             };
           }),
@@ -195,13 +201,12 @@ export function useEditAlbumTracks(album: ZodAlbum) {
 
       setStagedTracks((prev) => {
         /* v8 ignore start -- merge/sort covered in useEditAlbumTracks.test.ts */
-        const albumCount = album.tracks?.length ?? 0;
         const combined = [...prev, ...newTracks].sort((a, b) =>
           a.file.name.localeCompare(b.file.name, undefined, { numeric: true }),
         );
         const nextStaged = combined.map((t, i) => ({
           ...t,
-          trackNumber: albumCount + i + 1,
+          trackNumber: lastTrackNumber + i + 1,
           artistIds: t.artistIds?.length ? t.artistIds : seedArtistIds,
           genreIds: t.genreIds?.length ? t.genreIds : seedGenreIds,
         }));
@@ -209,7 +214,7 @@ export function useEditAlbumTracks(album: ZodAlbum) {
         return nextStaged;
       });
     },
-    [album.genres, album.name, album.tracks?.length, defaultArtistIds],
+    [album.genres, album.name, lastTrackNumber, defaultArtistIds],
   );
 
   const updateStagedTrack = useCallback(
@@ -225,16 +230,15 @@ export function useEditAlbumTracks(album: ZodAlbum) {
       setStagedTracks((prev) => {
         /* v8 ignore start -- renumber after remove covered in useEditAlbumTracks.test.ts */
         const filtered = prev.filter((t) => t.id !== id);
-        const albumCount = album.tracks?.length ?? 0;
         const nextStaged = filtered.map((t, i) => ({
           ...t,
-          trackNumber: albumCount + i + 1,
+          trackNumber: lastTrackNumber + i + 1,
         }));
         /* v8 ignore stop */
         return nextStaged;
       });
     },
-    [album.tracks?.length],
+    [lastTrackNumber],
   );
 
   const clearStagedTracks = useCallback(() => {
@@ -371,7 +375,8 @@ export function useEditAlbumTracks(album: ZodAlbum) {
       if (!draft.title.trim()) {
         return { ok: false, error: 'Every track must have a title.' };
       }
-      if (draft.artistIds.length === 0) {
+      // A track whose artist was deleted has none already; only taking them away is refused.
+      if (draft.artistIds.length === 0 && track.artists?.length) {
         return { ok: false, error: 'Every track must have at least one artist.' };
       }
     }
@@ -391,7 +396,7 @@ export function useEditAlbumTracks(album: ZodAlbum) {
             trackNumber: draft.trackNumber,
             diskNumber: draft.diskNumber,
             explicit: draft.explicit,
-            artistIds: draft.artistIds,
+            artistIds: draft.artistIds.length ? draft.artistIds : undefined,
             genreIds: draft.genreIds,
           },
         });

@@ -1,10 +1,12 @@
 import { TrackRepository } from '@/shared/repositories/track.repository';
 import { createMock, DeepMocked } from '@golevelup/ts-vitest';
-import { HttpStatus } from '@nestjs/common';
+import { HttpStatus, Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { Test, TestingModule } from '@nestjs/testing';
 import { StreamAudioQuality, StreamPreferredFormat } from '@repo/contracts';
+import { PassThrough } from 'stream';
+import { finished } from 'stream/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CreateLibraryTrackCommand } from './commands/impl/create-library-track.command';
 import { DeleteLibraryTrackCommand } from './commands/impl/delete-library-track.command';
@@ -173,16 +175,28 @@ describe('LibraryTracksController', () => {
   });
 
   describe('getTrackStream', () => {
+    const createResponse = () =>
+      Object.assign(new PassThrough(), { status: vi.fn(), set: vi.fn() }) as any;
+
+    const streamResult = (source: PassThrough) => ({
+      stream: source,
+      metadata: {
+        start: 0,
+        end: 999,
+        totalSize: 1000,
+        mimeType: 'audio/mpeg',
+        quality: 'standard',
+        format: 'mp3',
+        isPartial: false,
+      },
+    });
+
     it('should stream track with partial content', async () => {
-      const mockRes = {
-        status: vi.fn(),
-        set: vi.fn(),
-        end: vi.fn(),
-      } as any;
-      const mockStream = { pipe: vi.fn() };
+      const mockRes = createResponse();
+      const source = new PassThrough();
 
       queryBus.execute.mockResolvedValue({
-        stream: mockStream,
+        stream: source,
         metadata: {
           start: 0,
           end: 100,
@@ -203,19 +217,16 @@ describe('LibraryTracksController', () => {
       expect(mockRes.set).toHaveBeenCalledWith(
         expect.objectContaining({ 'Content-Range': 'bytes 0-100/1000' }),
       );
-      expect(mockStream.pipe).toHaveBeenCalledWith(mockRes);
+      source.end('audio');
+      expect((await mockRes.toArray()).join('')).toBe('audio');
     });
 
     it('should stream track with OK status if not partial', async () => {
-      const mockRes = {
-        status: vi.fn(),
-        set: vi.fn(),
-        end: vi.fn(),
-      } as any;
-      const mockStream = { pipe: vi.fn() };
+      const mockRes = createResponse();
+      const source = new PassThrough();
 
       queryBus.execute.mockResolvedValue({
-        stream: mockStream,
+        stream: source,
         metadata: {
           start: 0,
           end: 999,
@@ -230,7 +241,56 @@ describe('LibraryTracksController', () => {
       await controller.getTrackStream(trackId, '', StreamAudioQuality.standard, mockRes);
 
       expect(mockRes.status).toHaveBeenCalledWith(HttpStatus.OK);
-      expect(mockStream.pipe).toHaveBeenCalledWith(mockRes);
+      source.end('audio');
+      expect((await mockRes.toArray()).join('')).toBe('audio');
+    });
+
+    it('should destroy the storage stream when the client leaves mid-response', async () => {
+      const logError = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+      const mockRes = createResponse();
+      // Like a storage body, which reports "aborted" when destroyed before its end.
+      const source = new PassThrough({
+        destroy: (_error, callback) => callback(new Error('aborted')),
+      });
+      queryBus.execute.mockResolvedValue(streamResult(source));
+
+      await controller.getTrackStream(trackId, '', StreamAudioQuality.standard, mockRes);
+      source.write('first chunk');
+      mockRes.destroy();
+
+      await expect(finished(source)).rejects.toThrow();
+      expect(source.destroyed).toBe(true);
+      expect(logError).not.toHaveBeenCalled();
+      logError.mockRestore();
+    });
+
+    it('should destroy the storage stream when the client left before it arrived', async () => {
+      const mockRes = createResponse();
+      const source = new PassThrough();
+      queryBus.execute.mockImplementation(async () => {
+        mockRes.destroy();
+        return streamResult(source);
+      });
+
+      await controller.getTrackStream(trackId, '', StreamAudioQuality.standard, mockRes);
+
+      expect(source.destroyed).toBe(true);
+      expect(mockRes.set).not.toHaveBeenCalled();
+    });
+
+    it('should end the response when the storage stream fails', async () => {
+      const logError = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+      const mockRes = createResponse();
+      const source = new PassThrough();
+      queryBus.execute.mockResolvedValue(streamResult(source));
+
+      await controller.getTrackStream(trackId, '', StreamAudioQuality.standard, mockRes);
+      source.destroy(new Error('storage connection reset'));
+
+      await expect(finished(mockRes)).rejects.toThrow('storage connection reset');
+      expect(mockRes.destroyed).toBe(true);
+      expect(logError).toHaveBeenCalledWith(`Failed to stream track ${trackId}`, expect.any(Error));
+      logError.mockRestore();
     });
 
     it('should handle Requested range not satisfiable', async () => {
@@ -270,15 +330,10 @@ describe('LibraryTracksController', () => {
     });
 
     it('should pass format preference to stream query', async () => {
-      const mockRes = {
-        status: vi.fn(),
-        set: vi.fn(),
-        end: vi.fn(),
-      } as any;
-      const mockStream = { pipe: vi.fn() };
+      const mockRes = createResponse();
 
       queryBus.execute.mockResolvedValue({
-        stream: mockStream,
+        stream: new PassThrough(),
         metadata: {
           start: 0,
           end: 99,

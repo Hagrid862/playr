@@ -23,10 +23,11 @@ import { isLocalPendingArtistId } from './pendingLibraryArtist';
 import { isLocalPendingGenreId } from './pendingLibraryGenre';
 import type { LibraryAlbumFromFilesFormData } from './useLibraryAlbumFromFilesForm';
 import { LIBRARY_ALBUM_ARTIST_NONE_VALUE } from './libraryAlbumArtistConstants';
+import { albumTypeDisplayName } from '@/lib/library/albumDetailMeta';
 
-const albumTypeOptions = Object.entries(AlbumType).map(([key, value]) => ({
+const albumTypeOptions = Object.values(AlbumType).map((value) => ({
   value,
-  label: key.charAt(0).toUpperCase() + key.slice(1),
+  label: albumTypeDisplayName(value),
 }));
 
 interface LibraryAlbumMetadataSectionProps {
@@ -441,7 +442,7 @@ function ArtistPendingOnlyNotice({ onClearAll }: { onClearAll: () => void }) {
               tabIndex={0}
             >
               Selected artists are drafts not in your library yet. Remove a draft from the chips
-              above to change your selection.
+              below to change your selection.
             </span>
           </TooltipTrigger>
           <TooltipContent sideOffset={4} className="max-w-xs">

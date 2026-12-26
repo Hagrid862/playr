@@ -44,8 +44,9 @@ export function AddToPlaylistSubmenu({ trackId }: { trackId: string }) {
 
   const handleAdd = async (playlistId: string) => {
     try {
-      await addTrack({ playlistId, body: { trackId } });
-      toast.success('Added to playlist');
+      const res = await addTrack({ playlistId, body: { trackId } });
+      if (res?.data?.added === false) toast.info('This song is already in the playlist');
+      else toast.success('Added to playlist');
     } catch (e) {
       console.error(e);
       toast.error('Could not add to playlist');
@@ -131,6 +132,9 @@ export function AddToPlaylistSubmenu({ trackId }: { trackId: string }) {
             onChange={(value) => {
               setNewName(value);
               setNameError(null);
+            }}
+            onSubmit={() => {
+              if (!isCreating && !isAdding) void handleCreate();
             }}
           />
           <DialogFooter>

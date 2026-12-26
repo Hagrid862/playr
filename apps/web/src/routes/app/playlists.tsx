@@ -3,7 +3,7 @@ import {
   PlaylistEditDraftProvider,
   usePlaylistEditDraft,
 } from '@/components/playlists/playlist-edit-draft.context';
-import { Outlet, createFileRoute, useLocation, Link } from '@tanstack/react-router';
+import { Outlet, createFileRoute, useLocation, useMatch, Link } from '@tanstack/react-router';
 import { SubHeader } from '@/components/app/SubHeader.tsx';
 import { PlusIcon } from '@phosphor-icons/react';
 import { CompactSearch } from '@/components/search/CompactSearch.tsx';
@@ -45,7 +45,7 @@ function PlaylistsEditActions() {
       data-testid="playlist-edit-actions"
       className="sticky bottom-0 z-20 flex flex-col gap-2 bg-background pb-2 max-lg:px-2 md:bottom-20 md:after:absolute md:after:inset-x-0 md:after:top-full md:after:h-20 md:after:bg-background"
     >
-      <FormActions>
+      <FormActions singleRow>
         <Button type="button" variant="secondary" disabled={isSaving} onClick={cancel}>
           Cancel
         </Button>
@@ -76,13 +76,12 @@ function PlaylistsLayout() {
   const segments = location.pathname.split('/').filter(Boolean);
   const isIndex = segments.join('/') === 'app/playlists';
   const isCreate = segments.includes('create');
-  const isEdit = segments.includes('edit');
-  const playlistId =
-    segments.length >= 3 && segments[0] === 'app' && segments[1] === 'playlists' && !isCreate
-      ? segments[2]
-      : null;
+  // From the matched route, not the address: the address changes first, while the outlet still
+  // shows the editor, which cannot render without its draft.
+  const editMatch = useMatch({ from: '/app/playlists/$playlistId/edit', shouldThrow: false });
+  const playlistId = editMatch?.params.playlistId;
 
-  if (isEdit && playlistId) {
+  if (playlistId) {
     return (
       <div className="flex flex-col gap-4 py-4 px-2 lg:px-4">
         <PlaylistEditDraftProvider key={playlistId} playlistId={playlistId}>

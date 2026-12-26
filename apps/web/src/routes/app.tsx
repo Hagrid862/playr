@@ -3,6 +3,7 @@ import { SidebarLayout } from '@/components/layout/sidebar-layout';
 import { MobileSearchOverlay } from '@/components/search/MobileSearchOverlay';
 import { Outlet, createFileRoute, useLocation } from '@tanstack/react-router';
 import { useCallback, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { PageHeader } from '@/components/app/PageHeader.tsx';
 import { useClosePlayerOnNavigation } from '@/hooks/use-close-player-on-navigation';
 
@@ -18,19 +19,21 @@ function AppLayout() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   useLibrary(isAuthenticated);
   const [mobileSearchExpanded, setMobileSearchExpanded] = useState(false);
-  useClosePlayerOnNavigation();
   // The search page has its own field on phones, instead of the header button.
   const isSearchPage = useLocation({
     select: (location) => location.pathname.replace(/\/$/, '') === '/app/search',
   });
 
   const handleMobileSearchToggle = useCallback(() => {
-    setMobileSearchExpanded((prev) => !prev);
+    // Mounts the field during the tap, so that it can take focus and open the keyboard.
+    flushSync(() => setMobileSearchExpanded((prev) => !prev));
   }, []);
 
   const handleMobileSearchClose = useCallback(() => {
     setMobileSearchExpanded(false);
   }, []);
+
+  useClosePlayerOnNavigation({ isOpen: mobileSearchExpanded, close: handleMobileSearchClose });
 
   return (
     <SidebarLayout>

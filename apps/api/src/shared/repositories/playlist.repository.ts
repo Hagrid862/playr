@@ -216,7 +216,7 @@ export class PlaylistRepository {
     );
   }
 
-  async addTrackToPlaylist(playlistId: string, trackId: string): Promise<void> {
+  async addTrackToPlaylist(playlistId: string, trackId: string): Promise<boolean> {
     const existing = await this.prisma.client.playlistTrack.findUnique({
       where: {
         playlistId_trackId: { playlistId, trackId },
@@ -229,13 +229,12 @@ export class PlaylistRepository {
     const nextOrder = (maxOrderAgg._max.order ?? -1) + 1;
     const now = new Date();
     if (existing) {
-      if (existing.deletedAt) {
-        await this.prisma.client.playlistTrack.update({
-          where: { id: existing.id },
-          data: { deletedAt: null, order: nextOrder, addedAt: now },
-        });
-      }
-      return;
+      if (!existing.deletedAt) return false;
+      await this.prisma.client.playlistTrack.update({
+        where: { id: existing.id },
+        data: { deletedAt: null, order: nextOrder, addedAt: now },
+      });
+      return true;
     }
     await this.prisma.client.playlistTrack.create({
       data: {
@@ -245,6 +244,7 @@ export class PlaylistRepository {
         addedAt: now,
       },
     });
+    return true;
   }
 
   /**

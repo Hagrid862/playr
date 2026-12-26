@@ -93,7 +93,7 @@ function RouteComponent() {
       await deleteAlbum({ id, keepTracks: keepTracksOnDelete });
       setIsDeleteDialogOpen(false);
       setKeepTracksOnDelete(false);
-      navigate({ to: '/app/library/albums' });
+      navigate({ to: '/app/library/albums', replace: true });
       toast.success('Album deleted successfully');
     } catch (error) {
       console.error('Failed to delete album:', error);

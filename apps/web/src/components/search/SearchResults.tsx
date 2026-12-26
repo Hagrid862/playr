@@ -1,4 +1,5 @@
 import {
+  AlbumType,
   type SearchResultItem,
   type SearchTrackResult,
   type SearchResultsData,
@@ -17,6 +18,7 @@ import { Fragment } from 'react';
 import { formatDuration } from '@/lib/format-time';
 import { clickableFocusClass, clickableProps } from '@/lib/clickable-props';
 import { ENTITY_ICONS } from '@/lib/entity-icons';
+import { albumTypeDisplayName } from '@/lib/library/albumDetailMeta';
 
 export type { SearchResultsData, SearchResultsResponse };
 
@@ -214,7 +216,7 @@ export function SearchResults({
             {result.type !== 'album' && <span className="capitalize shrink-0">{result.type}</span>}
             {result.type === 'album' && (
               <span className="capitalize shrink-0">
-                {result.albumType?.toLowerCase() || 'Album'}
+                {result.albumType ? albumTypeDisplayName(result.albumType) : 'Album'}
               </span>
             )}
             {result.type === 'track' && result.explicit === true && (
@@ -277,7 +279,7 @@ export function SearchResults({
             {result.type !== 'album' && <span className="capitalize shrink-0">{result.type}</span>}
             {result.type === 'album' && (
               <span className="capitalize shrink-0">
-                {result.albumType?.toLowerCase() || 'Album'}
+                {result.albumType ? albumTypeDisplayName(result.albumType) : 'Album'}
               </span>
             )}
             {result.type === 'track' && result.explicit === true && (
@@ -341,7 +343,9 @@ export function SearchResults({
               <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground truncate">
                 <span className="inline-block px-2 py-0.5 bg-foreground/10 rounded-md text-xs font-medium text-foreground shrink-0">
                   {topResult.type === 'album'
-                    ? topResult.albumType?.toLowerCase() || 'album'
+                    ? topResult.albumType === AlbumType.ep
+                      ? 'EP'
+                      : topResult.albumType?.toLowerCase() || 'album'
                     : topResult.type}
                 </span>
                 {topResult.type === 'track' && topResult.duration && (

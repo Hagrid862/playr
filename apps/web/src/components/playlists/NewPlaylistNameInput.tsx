@@ -7,10 +7,13 @@ export function NewPlaylistNameInput({
   value,
   error,
   onChange,
+  onSubmit,
 }: {
   value: string;
   error: string | null;
   onChange: (value: string) => void;
+  /** Return on the keyboard. */
+  onSubmit: () => void;
 }) {
   const errorId = useId();
   return (
@@ -18,6 +21,14 @@ export function NewPlaylistNameInput({
       <Input
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+          e.preventDefault();
+          onSubmit();
+        }}
+        enterKeyHint="done"
+        // Or iOS offers to fill in a contact.
+        autoComplete="off"
         placeholder="Playlist name"
         aria-label="Playlist name"
         aria-invalid={!!error}

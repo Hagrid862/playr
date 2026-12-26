@@ -7,10 +7,11 @@ import { cn } from '@/lib/utils';
 import { LibraryAlbumArtistPicker } from '../create/LibraryAlbumArtistPicker';
 import { LibraryAlbumGenrePicker } from '../create/LibraryAlbumGenrePicker';
 import { isLocalPendingArtistId } from '../create/pendingLibraryArtist';
+import { albumTypeDisplayName } from '@/lib/library/albumDetailMeta';
 
-const albumTypeOptions = Object.entries(AlbumType).map(([key, value]) => ({
+const albumTypeOptions = Object.values(AlbumType).map((value) => ({
   value,
-  label: key.charAt(0).toUpperCase() + key.slice(1),
+  label: albumTypeDisplayName(value),
 }));
 
 interface EditAlbumMetadataProps {

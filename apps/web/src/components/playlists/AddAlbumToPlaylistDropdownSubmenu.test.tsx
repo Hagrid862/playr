@@ -216,7 +216,7 @@ describe('AddAlbumToPlaylistDropdownSubmenu', () => {
     fireEvent.click(itemBtn);
 
     await waitFor(() => {
-      expect(toast.success).toHaveBeenCalledWith('Added 5 songs (3 new)');
+      expect(toast.success).toHaveBeenCalledWith('Added 3 songs; 2 already in the playlist');
     });
   });
 
