@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDuration, formatTimeLeft } from './format-time';
+import { formatDate, formatDuration, formatTimeLeft, releaseYear } from './format-time';
 
 describe('formatDuration', () => {
   it.each([
@@ -39,5 +39,24 @@ describe('formatDate', () => {
     expect(formatDate(undefined)).toBeNull();
     expect(formatDate(null)).toBeNull();
     expect(formatDate('nope')).toBeNull();
+  });
+});
+
+describe('releaseYear', () => {
+  // 1 January 2024 as entered east of, at and west of Greenwich.
+  it.each(['2023-12-31T23:00:00.000Z', '2024-01-01T00:00:00.000Z', '2024-01-01T11:00:00.000Z'])(
+    'reads %s as 2024',
+    (value) => {
+      expect(releaseYear(value)).toBe('2024');
+    },
+  );
+
+  it('keeps 31 December in its own year', () => {
+    expect(releaseYear('2024-12-30T23:00:00.000Z')).toBe('2024');
+  });
+
+  it('returns null without a date', () => {
+    expect(releaseYear(null)).toBeNull();
+    expect(releaseYear('nonsense')).toBeNull();
   });
 });

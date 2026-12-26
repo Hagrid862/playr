@@ -28,9 +28,14 @@ export function formatTotalDuration(seconds: number): string | null {
   return `${Math.floor(minutes / 60)} h${rest ? ` ${rest} min` : ''}`;
 }
 
-/** Release year. Release dates are stored as midnight UTC, so the local zone must not apply. */
+const HALF_DAY_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * Release year. A release date is midnight where it was entered (from a file tag or the date
+ * picker), which in UTC can be the evening before, so it is rounded to the nearest day.
+ */
 export function releaseYear(value: Date | string | null | undefined): string | null {
   if (value == null) return null;
   const date = value instanceof Date ? value : new Date(value);
-  return isValid(date) ? String(date.getUTCFullYear()) : null;
+  return isValid(date) ? String(new Date(date.getTime() + HALF_DAY_MS).getUTCFullYear()) : null;
 }
