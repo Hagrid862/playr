@@ -25,6 +25,8 @@ test.describe("Smoke tests", () => {
     await expect(page.getByRole("heading", { name: "Search" })).toBeVisible();
 
     await page.goto("/app/new");
-    await expect(page.getByRole("heading", { name: "Add New" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "New", exact: true }),
+    ).toBeVisible();
   });
 });

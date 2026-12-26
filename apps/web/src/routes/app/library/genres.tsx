@@ -10,6 +10,7 @@ import { useMemo } from 'react';
 import { CompactSearch } from '@/components/search/CompactSearch';
 import { usePersistentNavigation } from '@/hooks/usePersistentNavigation';
 import { SubHeader } from '@/components/app/SubHeader';
+import { LibraryNav } from '@/components/library/LibraryNav';
 
 export const Route = createFileRoute('/app/library/genres')({
   component: GenresLayout,
@@ -27,6 +28,7 @@ function GenresLayout() {
   usePersistentNavigation('genres', '/app/library/genres');
   const isMobile = useIsMobile();
   const location = useLocation();
+  const isGenrePage = !/\/genres\/?$/.test(location.pathname);
 
   const genresQuery = useLibraryGenresInfinite({ limit: GENRE_LIST_PAGE_SIZE });
 
@@ -54,7 +56,14 @@ function GenresLayout() {
           search={<CompactSearch category="genre" />}
           showBackButton={true}
         />
-        <div className="flex-1 overflow-y-auto p-4 pb-40 max-md:pb-[max(10rem,calc(6.5rem+env(safe-area-inset-bottom,0px)))]">
+        <LibraryNav />
+        <div
+          className={cn(
+            'flex-1 overflow-y-auto p-4 pb-40 max-md:pb-[max(10rem,calc(6.5rem+env(safe-area-inset-bottom,0px)))]',
+            // The genre page has its own gutter.
+            isGenrePage && 'px-0',
+          )}
+        >
           <LibraryGate>
             <Outlet />
           </LibraryGate>
@@ -67,6 +76,7 @@ function GenresLayout() {
   return (
     <div className="flex flex-col h-full w-full">
       <SubHeader title="Genres" search={<CompactSearch category="genre" />} showBackButton={true} />
+      <LibraryNav className="lg:hidden" />
       <LibraryGate>
         <div className="flex min-h-0 flex-1 overflow-hidden items-stretch w-full max-w-full">
           <div className="flex w-64 shrink-0 flex-col border-r bg-card/50 backdrop-blur-sm h-full min-h-full">
@@ -94,7 +104,7 @@ function GenresLayout() {
                         className: 'hover:bg-accent/50 text-muted-foreground hover:text-foreground',
                       }}
                       className={cn(
-                        'flex h-10 items-center rounded-lg px-3 text-sm font-medium transition-all',
+                        'flex h-10 pointer-coarse:h-11 shrink-0 items-center rounded-lg px-3 text-sm font-medium transition-all',
                       )}
                     >
                       {genre.name}
@@ -108,7 +118,7 @@ function GenresLayout() {
                       size="sm"
                       onClick={() => genresQuery.fetchNextPage()}
                       disabled={genresQuery.isFetchingNextPage}
-                      className="text-xs"
+                      className="text-xs pointer-coarse:h-11"
                     >
                       {genresQuery.isFetchingNextPage ? 'Loading...' : 'Load more'}
                     </Button>

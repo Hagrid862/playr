@@ -122,10 +122,9 @@ test.describe("Library Albums Workflow", () => {
     await artistsPage.gotoArtistsList();
     await artistsPage.clickArtistCard(artistName);
     await artistsPage.expectArtistDetailPage(artistName);
-    // The header "Add Content" link creates a new artist, the artist's own
-    // add-content entry lives in the "More options" menu
+    // The artist's add-content entry ("New album") lives in the "More options" menu
     await artistsPage.openMoreOptionsMenu();
-    await page.getByRole("menuitem", { name: "Add Content" }).click();
+    await page.getByRole("menuitem", { name: "New album" }).click();
     await expect(page).toHaveURL(/\/add-content/);
     await expect(page.getByLabel("Album title")).toBeVisible();
   });

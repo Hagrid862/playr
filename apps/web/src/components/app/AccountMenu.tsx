@@ -45,7 +45,7 @@ export function AccountMenu() {
           <span className="block truncate">@{user.username}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem className="gap-2" onSelect={() => void signOut()}>
+        <DropdownMenuItem className="gap-2 pointer-coarse:min-h-11" onSelect={() => void signOut()}>
           <SignOutIcon />
           Log out
         </DropdownMenuItem>

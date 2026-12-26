@@ -1,5 +1,7 @@
 import { LibraryGate } from '@/components/library/LibraryGate';
 import { SubHeader } from '@/components/app/SubHeader';
+import { LibraryNav } from '@/components/library/LibraryNav';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useLibraryStore } from '@/stores/library.store';
 import { PlusIcon } from '@phosphor-icons/react';
@@ -30,11 +32,11 @@ function AlbumLayout() {
   );
 
   const title = isCreate
-    ? 'Create Album'
+    ? 'New album'
     : isEdit
       ? `Edit ${album?.name ?? 'Album'}`
       : isAddContent
-        ? 'Add Content'
+        ? 'Add songs'
         : isDetail
           ? (album?.name ?? 'Album Detail')
           : 'Albums';
@@ -51,22 +53,30 @@ function AlbumLayout() {
               <Button variant="outline" className="h-7" asChild>
                 <Link to="/app/library/albums/create">
                   <PlusIcon size={12} className="mr-1" />
-                  Add Album
+                  New album
                 </Link>
               </Button>
             )}
             {album?.visibility === 'private' && isDetail && albumId && (
-              <Button variant="outline" className="h-7" asChild>
+              // Phones get the icon alone, so a long album title keeps its room beside it.
+              <Button variant="outline" className="h-7 max-sm:w-11 max-sm:px-0" asChild>
                 <Link to="/app/library/albums/$id/add-content" params={{ id: albumId }}>
-                  <PlusIcon size={12} className="mr-1" />
-                  Add Content
+                  <PlusIcon size={12} className="sm:mr-1 max-sm:size-4" />
+                  <span className="max-sm:sr-only">Add songs</span>
                 </Link>
               </Button>
             )}
           </>
         }
       />
-      <div className="flex-1 overflow-y-auto">
+      {isIndex && <LibraryNav className="lg:hidden" />}
+      {/* The detail page has its own gutter; the list's cards carry 8px of theirs. */}
+      <div
+        className={cn(
+          'flex-1 overflow-y-auto',
+          !isDetail && (isIndex ? 'max-lg:px-2' : 'max-lg:px-4'),
+        )}
+      >
         <LibraryGate>
           <Outlet />
         </LibraryGate>

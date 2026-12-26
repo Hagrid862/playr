@@ -29,7 +29,7 @@ const ACTIONS = [
 export function AddNewActions() {
   return (
     <div className="flex flex-col h-full w-full">
-      <SubHeader title="Add New" />
+      <SubHeader title="New" />
       <ul className="mx-auto flex w-full max-w-xl flex-col gap-2 px-4 pt-2">
         {ACTIONS.map(({ title, description, icon: ActionIcon, to }) => (
           <li key={title}>

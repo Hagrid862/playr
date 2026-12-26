@@ -24,6 +24,12 @@ describe('SearchScopeToggle', () => {
     expect(setSearchScope).toHaveBeenCalledWith('library');
   });
 
+  it('is not shown while the library is the only scope, as the button would do nothing', () => {
+    customRender(<SearchScopeToggle className="flex" />);
+    expect(screen.getByTestId('search-scope-toggle')).toHaveClass('hidden');
+    expect(screen.getByTestId('search-scope-toggle')).not.toHaveClass('flex');
+  });
+
   it('renders only the library scope button', () => {
     customRender(<SearchScopeToggle />);
     expect(screen.queryByTestId('scope-toggle-all')).not.toBeInTheDocument();

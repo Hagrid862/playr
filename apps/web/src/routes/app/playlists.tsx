@@ -9,6 +9,7 @@ import { PlusIcon } from '@phosphor-icons/react';
 import { CompactSearch } from '@/components/search/CompactSearch.tsx';
 import { usePersistentNavigation } from '@/hooks/usePersistentNavigation';
 import { LibraryGate } from '@/components/library/LibraryGate';
+import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/app/playlists')({
   component: PlaylistsLayout,
@@ -35,10 +36,21 @@ function PlaylistsEditActions() {
 
   return (
     <div className="flex items-center gap-2">
-      <Button type="button" variant="outline" disabled={isSaving} onClick={cancel}>
+      <Button
+        type="button"
+        variant="outline"
+        disabled={isSaving}
+        onClick={cancel}
+        className="pointer-coarse:h-11"
+      >
         Cancel
       </Button>
-      <Button type="button" disabled={!isDirty || isSaving} onClick={() => void save()}>
+      <Button
+        type="button"
+        disabled={!isDirty || isSaving}
+        onClick={() => void save()}
+        className="pointer-coarse:h-11"
+      >
         {isSaving ? 'Saving…' : 'Save'}
       </Button>
     </div>
@@ -59,9 +71,9 @@ function PlaylistsLayout() {
 
   if (isEdit && playlistId) {
     return (
-      <div className="flex flex-col gap-4 py-4 sm:px-4">
+      <div className="flex flex-col gap-4 py-4 px-2 lg:px-4">
         <PlaylistEditDraftProvider key={playlistId} playlistId={playlistId}>
-          <div className="flex justify-end mb-4">
+          <div className="flex justify-end mb-4 max-lg:px-2">
             <PlaylistsEditActions />
           </div>
           <div className="flex-1">
@@ -75,14 +87,19 @@ function PlaylistsLayout() {
   return (
     <div className="flex flex-col gap-4">
       <SubHeader
-        title="Playlists"
+        title={isCreate ? 'New playlist' : 'Playlists'}
         search={<CompactSearch category="playlist" />}
-        actions={addPlaylistButton}
+        actions={isIndex && addPlaylistButton}
         showBackButton={!isIndex}
       />
-      <LibraryGate>
-        <Outlet />
-      </LibraryGate>
+      {/* Cards carry 8px of gutter and the form 12px; the playlist page has all of its own. */}
+      <div
+        className={cn('flex flex-col gap-4', isIndex && 'max-lg:px-2', isCreate && 'max-sm:px-1')}
+      >
+        <LibraryGate>
+          <Outlet />
+        </LibraryGate>
+      </div>
     </div>
   );
 }

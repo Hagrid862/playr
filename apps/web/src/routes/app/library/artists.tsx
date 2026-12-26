@@ -4,6 +4,8 @@ import { useLibraryStore } from '@/stores/library.store';
 import { PlusIcon } from '@phosphor-icons/react';
 import { Link, Outlet, createFileRoute, useLocation } from '@tanstack/react-router';
 import { SubHeader } from '@/components/app/SubHeader.tsx';
+import { LibraryNav } from '@/components/library/LibraryNav';
+import { cn } from '@/lib/utils';
 import { CompactSearch } from '@/components/search/CompactSearch.tsx';
 import { usePersistentNavigation } from '@/hooks/usePersistentNavigation';
 
@@ -45,11 +47,11 @@ function ArtistsLayout() {
   );
 
   const title = isCreate
-    ? 'Create Artist'
+    ? 'New artist'
     : isEdit
       ? `Edit ${artist?.name ?? 'Artist'}`
       : isAddContent
-        ? 'Create Album'
+        ? 'New album'
         : isDetail
           ? (artist?.name ?? 'Artist Detail')
           : 'Artists';
@@ -60,18 +62,32 @@ function ArtistsLayout() {
         title={title}
         search={<CompactSearch category="artist" />}
         actions={
-          <Button variant="outline" className="h-7" asChild>
-            <Link to="/app/library/artists/create">
-              <PlusIcon />
-              Add Content
-            </Link>
-          </Button>
+          isIndex && (
+            <Button variant="outline" className="h-7" asChild>
+              <Link to="/app/library/artists/create">
+                <PlusIcon />
+                New artist
+              </Link>
+            </Button>
+          )
         }
         showBackButton={true}
       />
-      <LibraryGate>
-        <Outlet />
-      </LibraryGate>
+      {isIndex && <LibraryNav className="-mt-4 lg:hidden" />}
+      {/* The edit page has its own gutter; cards and the detail page carry 8px of theirs. */}
+      <div
+        className={cn(
+          'flex flex-col gap-4',
+          (isIndex || isDetail) && 'max-lg:px-2',
+          (isCreate || isAddContent) && 'max-lg:px-4',
+          // Its own `mx-auto` would otherwise shrink it to the width of its text in this column.
+          isEdit && 'max-lg:*:w-full',
+        )}
+      >
+        <LibraryGate>
+          <Outlet />
+        </LibraryGate>
+      </div>
     </div>
   );
 }
