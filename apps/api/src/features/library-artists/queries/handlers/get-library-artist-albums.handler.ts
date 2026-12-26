@@ -42,11 +42,12 @@ export class GetLibraryArtistAlbumsHandler implements IQueryHandler<GetLibraryAr
           libraryId: library.id,
           album: { artists: { some: { id: artistId } }, type: type },
         },
-        {
-          album: {
-            releaseDate: 'desc',
-          },
-        },
+        // Newest first; albums without a release date last.
+        [
+          { album: { releaseDate: { sort: 'desc', nulls: 'last' } } },
+          { album: { name: 'asc' } },
+          { id: 'asc' },
+        ],
         { include: LIBRARY_ALBUM_LIST_INCLUDE },
       ),
       this.libraryAlbumRepository.count({

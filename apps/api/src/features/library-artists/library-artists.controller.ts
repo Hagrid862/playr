@@ -108,10 +108,13 @@ export class LibraryArtistsController {
     @Query() query: GetLibraryArtistsRequestDto,
   ) {
     return this.queryBus.execute(
-      new GetLibraryArtistsQuery(userId, query.page, query.limit, {
-        sortBy: query.sortBy,
-        sortOrder: query.sortOrder,
-      }),
+      new GetLibraryArtistsQuery(
+        userId,
+        query.page,
+        query.limit,
+        { sortBy: query.sortBy, sortOrder: query.sortOrder },
+        query.genreId,
+      ),
     );
   }
 

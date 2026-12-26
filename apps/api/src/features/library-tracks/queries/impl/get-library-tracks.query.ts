@@ -10,5 +10,6 @@ export class GetLibraryTracksQuery implements IQuery {
     public readonly genreId?: string,
     public readonly sortBy?: LibraryTrackListSortBy,
     public readonly sortOrder?: LibraryTrackListSortOrder,
+    public readonly artistId?: string,
   ) {}
 }

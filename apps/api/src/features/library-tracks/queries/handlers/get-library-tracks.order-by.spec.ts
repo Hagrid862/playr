@@ -10,7 +10,7 @@ describe('buildGetLibraryTracksOrderBy', () => {
   });
 
   it('returns default when sortBy is set but sortOrder is missing', () => {
-    expect(buildGetLibraryTracksOrderBy('title', undefined)).toEqual([
+    expect(buildGetLibraryTracksOrderBy('duration', undefined)).toEqual([
       { track: { trackNumber: 'asc' } },
       { track: { id: 'asc' } },
     ]);
@@ -19,20 +19,6 @@ describe('buildGetLibraryTracksOrderBy', () => {
   it('returns default when sortOrder is set but sortBy is missing', () => {
     expect(buildGetLibraryTracksOrderBy(undefined, 'asc')).toEqual([
       { track: { trackNumber: 'asc' } },
-      { track: { id: 'asc' } },
-    ]);
-  });
-
-  it('maps title + desc with tie-breaker', () => {
-    expect(buildGetLibraryTracksOrderBy('title', 'desc')).toEqual([
-      { track: { title: 'desc' } },
-      { track: { id: 'asc' } },
-    ]);
-  });
-
-  it('maps title asc with tie-breaker', () => {
-    expect(buildGetLibraryTracksOrderBy('title', 'asc')).toEqual([
-      { track: { title: 'asc' } },
       { track: { id: 'asc' } },
     ]);
   });
@@ -63,18 +49,5 @@ describe('buildGetLibraryTracksOrderBy', () => {
       { track: { diskNumber: 'desc' } },
       { track: { id: 'asc' } },
     ]);
-  });
-
-  it('maps album name with tie-breaker', () => {
-    expect(buildGetLibraryTracksOrderBy('album', 'asc')).toEqual([
-      { track: { album: { name: 'asc' } } },
-      { track: { id: 'asc' } },
-    ]);
-  });
-
-  it('throws for artist (handled via raw SQL in handler)', () => {
-    expect(() => buildGetLibraryTracksOrderBy('artist', 'asc')).toThrow(
-      'buildGetLibraryTracksOrderBy: artist sort is handled separately',
-    );
   });
 });

@@ -1,3 +1,5 @@
+import { NAME_COLLATION, sqlDirection } from '@/common/library-sort-sql';
+import type { LibraryListSortOrder } from '@repo/contracts';
 import { Injectable } from '@nestjs/common';
 import {
   LibraryAlbum,
@@ -160,6 +162,78 @@ export class LibraryAlbumRepository {
     });
     return count > 0;
   }
+  /**
+   * Lists the ids of every matching record, to be ordered by `getSortedPageIds`.
+   * @param where Where clause constraints.
+   * @returns Ids of all matching records.
+   */
+  async listIds(where?: LibraryAlbumWhereInput): Promise<string[]> {
+    const { album, ...rest } = where || {};
+    const rows = await this.prisma.client.libraryAlbum.findMany({
+      where: {
+        ...rest,
+        deletedAt: null,
+        album: {
+          ...((album as object) || {}),
+          deletedAt: null,
+        },
+      },
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
+  }
+
+  /**
+   * One page of `ids` in the requested order. Prisma cannot order by a collation or by the first
+   * name of a many-to-many relation, hence the SQL. The unknown album bucket always goes last.
+   */
+  async getSortedPageIds(params: {
+    ids: string[];
+    sortBy: 'name' | 'artist' | 'year';
+    sortOrder: LibraryListSortOrder;
+    page: number;
+    limit: number;
+  }): Promise<string[]> {
+    const { ids, sortBy, sortOrder, page, limit } = params;
+    if (ids.length === 0) return [];
+    const direction = sqlDirection(sortOrder);
+    const primary = {
+      name: Prisma.sql`a.name ${NAME_COLLATION} ${direction}`,
+      artist: Prisma.sql`(
+          SELECT MIN(ar.name ${NAME_COLLATION})
+          FROM "_AlbumArtists" aa
+          INNER JOIN artists ar ON ar.id = aa."B"
+          WHERE aa."A" = a.id AND ar."deletedAt" IS NULL
+        ) ${direction}, a."releaseDate" DESC NULLS LAST`,
+      year: Prisma.sql`EXTRACT(YEAR FROM a."releaseDate") ${direction}`,
+    }[sortBy];
+
+    const rows = await this.prisma.client.$queryRaw<{ id: string }[]>`
+      SELECT la.id
+      FROM library_albums la
+      INNER JOIN albums a ON a.id = la."albumId"
+      WHERE la.id = ANY(${ids})
+      ORDER BY (a."systemKind" = 'unknown_bucket'), ${primary}, a.name ${NAME_COLLATION}, la.id
+      LIMIT ${limit} OFFSET ${(page - 1) * limit}
+    `;
+    return rows.map((row) => row.id);
+  }
+
+  async findManyByIdsOrdered<T extends Prisma.LibraryAlbumInclude>(
+    ids: string[],
+    options: { include: T },
+  ): Promise<LibraryAlbumGetPayload<{ include: T }>[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.prisma.client.libraryAlbum.findMany({
+      where: { id: { in: ids } },
+      include: options.include,
+    });
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return ids
+      .map((id) => byId.get(id))
+      .filter((row): row is LibraryAlbumGetPayload<{ include: T }> => row !== undefined);
+  }
+
   /**
    * Counts records that match the provided filters.
    * @param where Where clause constraints.

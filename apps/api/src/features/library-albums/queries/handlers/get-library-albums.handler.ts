@@ -25,7 +25,7 @@ export class GetLibraryAlbumsHandler implements IQueryHandler<GetLibraryAlbumsQu
   ) {}
 
   async execute(query: GetLibraryAlbumsQuery): Promise<GetLibraryAlbumsResponse['data']> {
-    const { userId, page, limit, genreId, sort } = query;
+    const { userId, page, limit, genreId, sort, artistId } = query;
 
     const library = await this.libraryRepository.getByUserId(userId);
 
@@ -34,18 +34,38 @@ export class GetLibraryAlbumsHandler implements IQueryHandler<GetLibraryAlbumsQu
     }
 
     const where: Prisma.LibraryAlbumWhereInput = { libraryId: library.id };
-    if (genreId) {
+    if (genreId || artistId) {
       where.album = {
-        genres: {
-          some: { genreId },
-        },
+        ...(genreId ? { genres: { some: { genreId } } } : {}),
+        ...(artistId ? { artists: { some: { id: artistId, deletedAt: null } } } : {}),
       };
     }
 
+    const include = LIBRARY_ALBUM_LIST_INCLUDE;
+    const { sortBy, sortOrder } = sort;
+    const getItems = async () => {
+      if (sortOrder && (sortBy === 'name' || sortBy === 'artist' || sortBy === 'year')) {
+        const ids = await this.libraryAlbumRepository.getSortedPageIds({
+          ids: await this.libraryAlbumRepository.listIds(where),
+          sortBy,
+          sortOrder,
+          page,
+          limit,
+        });
+        return this.libraryAlbumRepository.findManyByIdsOrdered(ids, { include });
+      }
+      return this.libraryAlbumRepository.getPaginated(
+        page,
+        limit,
+        where,
+        // The unknown album bucket is not an album anyone added, so it goes last.
+        [{ album: { systemKind: 'asc' } }, ...buildLibraryListOrderBy({ sortOrder })],
+        { include },
+      );
+    };
+
     const [items, total] = await Promise.all([
-      this.libraryAlbumRepository.getPaginated(page, limit, where, buildLibraryListOrderBy(sort), {
-        include: LIBRARY_ALBUM_LIST_INCLUDE,
-      }),
+      getItems(),
       this.libraryAlbumRepository.count(where),
     ]);
 

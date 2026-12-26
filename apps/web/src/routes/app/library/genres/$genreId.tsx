@@ -11,7 +11,7 @@ import { UNKNOWN_ARTIST_LABEL } from '@/lib/display-constants';
 import { getTrackAudioState } from '@/lib/library/trackAudioState';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { usePlayerStore } from '@/stores/player-store/player.store';
-import type { ZodLibraryAlbumInfer, ZodTrack } from '@repo/contracts';
+import type { ZodLibraryAlbumInfer, ZodTrackListItem } from '@repo/contracts';
 import { DiscIcon } from '@phosphor-icons/react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
@@ -47,7 +47,7 @@ function GenreDetail() {
     return pages.flatMap((page) => page.data?.items ?? []);
   }, [albumsQuery.data]);
 
-  const rawTracks = useMemo<ZodTrack[]>(() => {
+  const rawTracks = useMemo<ZodTrackListItem[]>(() => {
     const pages = tracksQuery.data?.pages;
     if (!pages?.length) return [];
     return pages.flatMap((page) => page.data?.items ?? []);
@@ -73,7 +73,7 @@ function GenreDetail() {
       if (aid && url) coverByAlbumId.set(aid, url);
     }
 
-    const byAlbum = new Map<string, ZodTrack[]>();
+    const byAlbum = new Map<string, ZodTrackListItem[]>();
     for (const t of rawTracks) {
       const aid = t.albumId;
       if (!byAlbum.has(aid)) byAlbum.set(aid, []);

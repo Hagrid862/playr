@@ -81,6 +81,7 @@ describe('GetLibraryTracksHandler', () => {
               artists: true,
               album: { include: { cover: true } },
               genres: { include: { genre: true } },
+              audioFiles: { select: { status: true } },
             },
           },
         },
@@ -161,68 +162,77 @@ describe('GetLibraryTracksHandler', () => {
     expect(libraryTrackRepository.count).toHaveBeenCalledWith(expectedWhere);
   });
 
-  it('should use Prisma orderBy when sorting by title', async () => {
-    const titleQuery = new GetLibraryTracksQuery(
+  it('keeps Prisma orderBy for sorts that need no collation', async () => {
+    const durationQuery = new GetLibraryTracksQuery(
       userId,
       1,
       10,
       undefined,
       undefined,
-      'title',
-      'asc',
+      'duration',
+      'desc',
     );
     libraryRepository.getByUserId.mockResolvedValue(mockLibrary);
     const mockItem: LibraryTrackWithTrack = { ...mockLibraryTrack, track: mockTrack };
     libraryTrackRepository.getPaginated.mockResolvedValue([mockItem]);
     libraryTrackRepository.count.mockResolvedValue(1);
 
-    await handler.execute(titleQuery);
+    await handler.execute(durationQuery);
 
     expect(libraryTrackRepository.getPaginated).toHaveBeenCalledWith(
       1,
       10,
       { libraryId: mockLibrary.id, track: {} },
-      [{ track: { title: 'asc' } }, { track: { id: 'asc' } }],
+      [{ track: { duration: 'desc' } }, { track: { id: 'asc' } }],
       expect.objectContaining({ include: expect.any(Object) }),
     );
-    expect(libraryTrackRepository.getIdsPaginatedByMinArtistName).not.toHaveBeenCalled();
+    expect(libraryTrackRepository.getSortedPageIds).not.toHaveBeenCalled();
   });
 
-  it('should use raw SQL artist path when sorting by artist', async () => {
-    const artistQuery = new GetLibraryTracksQuery(
-      userId,
-      2,
-      10,
-      undefined,
-      undefined,
-      'artist',
-      'desc',
-    );
-    libraryRepository.getByUserId.mockResolvedValue(mockLibrary);
-    const mockItem: LibraryTrackWithTrack = { ...mockLibraryTrack, track: mockTrack };
-    libraryTrackRepository.getIdsPaginatedByMinArtistName.mockResolvedValue([mockLibraryTrack.id]);
-    libraryTrackRepository.findManyByIdsOrdered.mockResolvedValue([
-      { ...mockItem, library: mockLibrary },
-    ]);
-    libraryTrackRepository.count.mockResolvedValue(1);
+  it.each(['title', 'artist', 'album', 'year'] as const)(
+    'orders every matching id before cutting the page when sorting by %s',
+    async (sortBy) => {
+      const sortQuery = new GetLibraryTracksQuery(
+        userId,
+        2,
+        10,
+        undefined,
+        'genre-1',
+        sortBy,
+        'desc',
+        'artist-1',
+      );
+      libraryRepository.getByUserId.mockResolvedValue(mockLibrary);
+      const mockItem: LibraryTrackWithTrack = { ...mockLibraryTrack, track: mockTrack };
+      libraryTrackRepository.listIds.mockResolvedValue(['lt-1', 'lt-2']);
+      libraryTrackRepository.getSortedPageIds.mockResolvedValue([mockLibraryTrack.id]);
+      libraryTrackRepository.findManyByIdsOrdered.mockResolvedValue([
+        { ...mockItem, library: mockLibrary },
+      ]);
+      libraryTrackRepository.count.mockResolvedValue(11);
 
-    const result = await handler.execute(artistQuery);
+      const result = await handler.execute(sortQuery);
 
-    expect(result.items).toEqual([mockTrack]);
-    expect(libraryTrackRepository.getPaginated).not.toHaveBeenCalled();
-    expect(libraryTrackRepository.getIdsPaginatedByMinArtistName).toHaveBeenCalledWith({
-      libraryId: mockLibrary.id,
-      albumId: undefined,
-      genreId: undefined,
-      page: 2,
-      limit: 10,
-      sortOrder: 'desc',
-    });
-    expect(libraryTrackRepository.findManyByIdsOrdered).toHaveBeenCalledWith(
-      [mockLibraryTrack.id],
-      expect.objectContaining({ include: expect.any(Object) }),
-    );
-  });
+      const where = {
+        libraryId: mockLibrary.id,
+        track: {
+          genres: { some: { genreId: 'genre-1' } },
+          artists: { some: { id: 'artist-1' } },
+        },
+      };
+      expect(result.items).toEqual([mockTrack]);
+      expect(libraryTrackRepository.getPaginated).not.toHaveBeenCalled();
+      expect(libraryTrackRepository.listIds).toHaveBeenCalledWith(where);
+      expect(libraryTrackRepository.count).toHaveBeenCalledWith(where);
+      expect(libraryTrackRepository.getSortedPageIds).toHaveBeenCalledWith({
+        ids: ['lt-1', 'lt-2'],
+        sortBy,
+        sortOrder: 'desc',
+        page: 2,
+        limit: 10,
+      });
+    },
+  );
 
   it('should throw PreconditionFailedException if library not found', async () => {
     libraryRepository.getByUserId.mockResolvedValue(null);

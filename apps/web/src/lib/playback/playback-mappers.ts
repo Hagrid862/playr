@@ -6,6 +6,7 @@ import {
   type ZodArtist,
   type ZodImage,
   type ZodTrack,
+  type ZodTrackListItem,
   AlbumSystemKind,
   AlbumType,
   FileBucket,
@@ -145,7 +146,7 @@ export function createOptimisticListenHistoryItem(
   };
 }
 
-export function zodTrackToPlaybackTrack(track: ZodTrack): PlaybackTrack {
+export function zodTrackToPlaybackTrack(track: ZodTrackListItem): PlaybackTrack {
   const albumName = track.album?.name?.trim();
   const albumId = track.albumId?.trim();
   const artistNames = track.artists?.map((a) => a.name.trim()).filter(Boolean) ?? [];

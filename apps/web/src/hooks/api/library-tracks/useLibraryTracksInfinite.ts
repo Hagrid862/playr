@@ -4,19 +4,22 @@ import type {
   LibraryTrackListSortOrder,
 } from '@repo/contracts';
 import { keepPreviousData, type InfiniteData, useInfiniteQuery } from '@tanstack/react-query';
+import { pollWhileProcessing } from './pollWhileProcessing';
 import { getLibraryTracks } from './requests/getLibraryTracks';
 
 type Params = {
   genreId?: string;
+  artistId?: string;
   limit?: number;
   sortBy?: LibraryTrackListSortBy;
   sortOrder?: LibraryTrackListSortOrder;
 };
 
-type TracksInfiniteKey = readonly ['library', 'tracks', 'infinite', number, string, string];
+type TracksInfiniteKey = readonly ['library', 'tracks', 'infinite', number, string, string, string];
 
 export const useLibraryTracksInfinite = ({
   genreId,
+  artistId,
   limit = 50,
   sortBy,
   sortOrder,
@@ -31,12 +34,13 @@ export const useLibraryTracksInfinite = ({
     TracksInfiniteKey,
     number
   >({
-    queryKey: ['library', 'tracks', 'infinite', limit, genreKey, sortKey],
+    queryKey: ['library', 'tracks', 'infinite', limit, genreKey, artistId ?? 'all', sortKey],
     queryFn: ({ pageParam }) =>
       getLibraryTracks({
         page: pageParam,
         limit,
         ...(genreId ? { genreId } : {}),
+        ...(artistId ? { artistId } : {}),
         ...(sortBy && sortOrder ? { sortBy, sortOrder } : {}),
       }),
     initialPageParam: 1,
@@ -48,5 +52,6 @@ export const useLibraryTracksInfinite = ({
     },
     /** Avoid empty flash / count flicker when `sortKey` (or other key parts) change. */
     placeholderData: keepPreviousData,
+    refetchInterval: (query) => pollWhileProcessing(query.state.data?.pages ?? []),
   });
 };

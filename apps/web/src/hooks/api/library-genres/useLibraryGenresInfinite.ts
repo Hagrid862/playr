@@ -4,12 +4,13 @@ import { getLibraryGenres } from './requests/getLibraryGenres';
 
 type Params = Partial<Pick<GetLibraryGenresRequest, 'query' | 'kind'>> & {
   limit?: number;
+  enabled?: boolean;
 };
 
 type GenresInfiniteKey = readonly ['library', 'genres', 'infinite', number, string, string];
 
 export const useLibraryGenresInfinite = (params: Params = {}) => {
-  const { limit = 50, query, kind } = params;
+  const { limit = 50, query, kind, enabled = true } = params;
   const queryStr = query ?? '';
   const kindStr = kind ?? '';
 
@@ -29,6 +30,7 @@ export const useLibraryGenresInfinite = (params: Params = {}) => {
         kind,
       }),
     initialPageParam: 1,
+    enabled,
     getNextPageParam: (lastPage) => {
       const d = lastPage.data;
       if (!d) return undefined;

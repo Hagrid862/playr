@@ -236,15 +236,14 @@ describe('LibraryArtistsController (Integration)', () => {
       expect(await getIds(`${query}&page=2`)).toEqual(newestFirst.slice(12));
     });
 
-    it('leaves the order alone for requests that do not ask for one', async () => {
-      await getIds('limit=12');
+    it('gives requests without a sort a stable order, oldest first', async () => {
+      const oldestFirst = added.map((row) => row.id);
 
-      expect(prismaMock.client.libraryArtist.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ orderBy: undefined }),
-      );
+      expect(await getIds('limit=12')).toEqual(oldestFirst.slice(0, 12));
+      expect(await getIds('limit=12&page=2')).toEqual(oldestFirst.slice(12));
     });
 
-    it.each(['sortBy=addedAt', 'sortOrder=desc', 'sortBy=name&sortOrder=desc'])(
+    it.each(['sortBy=addedAt', 'sortOrder=desc', 'sortBy=duration&sortOrder=desc'])(
       'rejects %s (400)',
       async (query) => {
         await request(app.getHttpServer())

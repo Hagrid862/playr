@@ -1,10 +1,18 @@
 import { useLibraryStore } from '@/stores/library.store';
-import type { GetLibraryArtistsResponseDto, LibraryListSort } from '@repo/contracts';
+import type {
+  GetLibraryArtistsResponseDto,
+  LibraryArtistListSortBy,
+  LibraryListSort,
+} from '@repo/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { getLibraryArtists } from './requests/getLibraryArtists';
 
-export const useLibraryArtists = (page = 1, limit = 20, sort?: LibraryListSort) => {
+export const useLibraryArtists = (
+  page = 1,
+  limit = 20,
+  sort?: LibraryListSort<LibraryArtistListSortBy>,
+) => {
   const setPrivateArtists = useLibraryStore((state) => state.setPrivateArtists);
 
   const query = useQuery<GetLibraryArtistsResponseDto, Error>({

@@ -18,7 +18,7 @@ import { useHomeList } from '@/components/app/home/useHomeList';
 import { MediaCard } from '@/components/library/MediaCard';
 import { DiscIcon, UsersThreeIcon, PlaylistIcon, MusicNotesIcon } from '@phosphor-icons/react';
 import { useAuthStore } from '@/stores/auth.store';
-import { PlaylistSystemRole, type ZodTrack } from '@repo/contracts';
+import { PlaylistSystemRole, type ZodTrackListItem } from '@repo/contracts';
 import { FavoritesPlaylistCover } from '@/components/playlists/FavoritesPlaylistCover';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
@@ -132,7 +132,7 @@ function HomeLibrary({
   const { data: tracksData } = tracksQuery;
 
   const playTrack = usePlayerStore((state) => state.playTrack);
-  const playZodTrack = (track: ZodTrack) => playTrack(zodTrackToPlaybackTrack(track));
+  const playZodTrack = (track: ZodTrackListItem) => playTrack(zodTrackToPlaybackTrack(track));
 
   const playlistList = useHomeList(playlistsQuery);
   const albumList = useHomeList(albumsQuery);
@@ -341,7 +341,13 @@ function RecentlyPlayedRefresh({ enabled }: { enabled: boolean }) {
   return null;
 }
 
-function TrackGrid({ tracks, onPlay }: { tracks: ZodTrack[]; onPlay: (track: ZodTrack) => void }) {
+function TrackGrid({
+  tracks,
+  onPlay,
+}: {
+  tracks: ZodTrackListItem[];
+  onPlay: (track: ZodTrackListItem) => void;
+}) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
       {tracks.map((track, i) => {

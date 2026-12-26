@@ -22,23 +22,32 @@ import {
   TrashIcon,
   UserIcon,
 } from '@phosphor-icons/react';
-import { AlbumType } from '@repo/contracts';
-import { useLibraryArtistAlbums } from '@/hooks/api/library-artists/useLibraryArtistAlbums';
+import { AlbumType, type ZodTrackListItem } from '@repo/contracts';
+import { useLibraryArtistAlbumsInfinite } from '@/hooks/api/library-artists/useLibraryArtistAlbumsInfinite';
+import { useLibraryTracksInfinite } from '@/hooks/api/library-tracks/useLibraryTracksInfinite';
+import { useFetchAllPages } from '@/hooks/useFetchAllPages';
+import { ArtistReleases } from '@/components/library/artists/ArtistReleases';
+import { ArtistSongs } from '@/components/library/artists/ArtistSongs';
+import { hasCompleteAudio } from '@/lib/library/audioProcessingSummary';
+import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
+import { shuffleArray } from '@/lib/playback/queue/playback-queue';
+import { usePlayerStore } from '@/stores/player-store/player.store';
 import { useLibraryArtist } from '@/hooks/api/library-artists/useLibraryArtist';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { DetailActions, DetailIconButton } from '@/components/library/DetailActions';
 import { DetailHeader } from '@/components/library/DetailHeader';
-import { MediaCard } from '@/components/library/MediaCard';
 import { shareOrCopyAppLink } from '@/lib/share-app-link';
 import { DetailPageSkeleton } from '@/components/app/LoadingSkeletons';
-import { Skeleton } from '@/components/ui/skeleton';
 
 export const Route = createFileRoute('/app/library/artists/$id/')({
   component: RouteComponent,
 });
 
-const noop = () => {};
+/** `1 song`, `3 songs`; nothing while the number is unknown or zero. */
+function countLabel(count: number | undefined, noun: string) {
+  return count ? `${count} ${noun}${count === 1 ? '' : 's'}` : null;
+}
 
 function RouteComponent() {
   const { id } = Route.useParams();
@@ -49,38 +58,56 @@ function RouteComponent() {
   const artist = artistResponse?.data?.artist;
 
   const { mutateAsync: deleteArtist, isPending: isDeleting } = useDeleteLibraryArtist();
-  const { data: albumsData, isLoading: isAlbumsLoading } = useLibraryArtistAlbums(
-    id,
-    1,
-    10,
-    AlbumType.album,
-  );
+  const albumsQuery = useLibraryArtistAlbumsInfinite({
+    artistId: id,
+    type: AlbumType.album,
+    limit: 50,
+  });
+  const epsQuery = useLibraryArtistAlbumsInfinite({ artistId: id, type: AlbumType.ep, limit: 50 });
+  const singlesQuery = useLibraryArtistAlbumsInfinite({
+    artistId: id,
+    type: AlbumType.single,
+    limit: 50,
+  });
+  const compilationsQuery = useLibraryArtistAlbumsInfinite({
+    artistId: id,
+    type: AlbumType.compilation,
+    limit: 50,
+  });
 
-  const { data: epsData, isLoading: isEpsLoading } = useLibraryArtistAlbums(
-    id,
-    1,
-    10,
-    AlbumType.ep,
-  );
+  const tracksQuery = useLibraryTracksInfinite({
+    artistId: id,
+    limit: 100,
+    sortBy: 'year',
+    sortOrder: 'desc',
+  });
+  // "Play" and "Shuffle" cover every song, so all of them are loaded.
+  useFetchAllPages({
+    hasNextPage: tracksQuery.hasNextPage === true && !tracksQuery.isPlaceholderData,
+    isFetchingNextPage: tracksQuery.isFetchingNextPage,
+    isError: tracksQuery.isError,
+    fetchNextPage: tracksQuery.fetchNextPage,
+  });
+  const { playTrack } = usePlayerStore();
 
-  const { data: singlesData, isLoading: isSinglesLoading } = useLibraryArtistAlbums(
-    id,
-    1,
-    10,
-    AlbumType.single,
-  );
-
-  const { data: compilationsData, isLoading: isCompilationsLoading } = useLibraryArtistAlbums(
-    id,
-    1,
-    10,
-    AlbumType.compilation,
-  );
-
-  const albums = albumsData?.data?.items?.map((item) => item.album) || [];
-  const eps = epsData?.data?.items?.map((item) => item.album) || [];
-  const singles = singlesData?.data?.items?.map((item) => item.album) || [];
-  const compilations = compilationsData?.data?.items?.map((item) => item.album) || [];
+  // While another artist's songs are still cached as a placeholder, show none of them.
+  const tracks = tracksQuery.isPlaceholderData
+    ? []
+    : (tracksQuery.data?.pages.flatMap((page) => page.data?.items ?? []) ?? []);
+  const playableTracks = tracks.filter(hasCompleteAudio);
+  const isLoadingTracks =
+    tracksQuery.isPending ||
+    tracksQuery.isPlaceholderData ||
+    (tracksQuery.hasNextPage === true && !tracksQuery.isError);
+  // A later page that failed leaves a partial list, which "Play" must not pass off as all songs.
+  const isIncomplete = tracksQuery.hasNextPage === true;
+  const retryTracks = () =>
+    void (tracksQuery.isFetchNextPageError ? tracksQuery.fetchNextPage() : tracksQuery.refetch());
+  const play = (list: ZodTrackListItem[]) => {
+    const mapped = list.map(zodTrackToPlaybackTrack);
+    const first = mapped[0];
+    if (first) playTrack(first, mapped);
+  };
 
   const handleDelete = async () => {
     try {
@@ -91,6 +118,13 @@ function RouteComponent() {
       console.error('Failed to delete artist:', error);
     }
   };
+
+  const releaseTotals = [albumsQuery, epsQuery, singlesQuery, compilationsQuery].map(
+    (query) => query.data?.pages[0]?.data?.total,
+  );
+  const releaseCount = releaseTotals.every((total) => total !== undefined)
+    ? releaseTotals.reduce((sum, total) => sum + total, 0)
+    : undefined;
 
   if (isArtistLoading) {
     return <DetailPageSkeleton label="Loading artist details..." />;
@@ -109,6 +143,14 @@ function RouteComponent() {
       <DetailHeader
         kind={artist.isCommunity ? 'Community Artist' : 'Private Artist'}
         title={artist.name}
+        facts={[
+          countLabel(releaseCount, 'release'),
+          countLabel(
+            // The placeholder is the previous artist's songs.
+            tracksQuery.isPlaceholderData ? undefined : tracksQuery.data?.pages[0]?.data?.total,
+            'song',
+          ),
+        ]}
         artworkShape="circle"
         artwork={
           artist.avatar?.url || artist.avatarId ? (
@@ -141,11 +183,10 @@ function RouteComponent() {
 
       {/* Actions & Content */}
       <div className="px-2 mt-8 md:mt-12 flex flex-col gap-6 md:gap-8">
-        {/* There is no API for an artist's tracks or favorites yet, so playback stays disabled. */}
         <DetailActions
-          onPlay={noop}
-          onShuffle={noop}
-          playDisabled
+          onPlay={() => play(playableTracks)}
+          onShuffle={() => play(shuffleArray(playableTracks))}
+          playDisabled={isLoadingTracks || isIncomplete || playableTracks.length === 0}
           menu={
             <>
               <DropdownMenuItem
@@ -186,42 +227,11 @@ function RouteComponent() {
 
         <Separator className="opacity-50 my-1 md:my-0" />
 
-        {/* Albums Section */}
-        <div className="flex flex-col gap-6">
-          <div className="flex items-center justify-between">
-            <h3 className="heading-section text-foreground">Albums</h3>
-          </div>
-
-          {isAlbumsLoading ? (
-            <div className="grid grid-cols-2 gap-3 md:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-              {[...Array(4)].map((_, i) => (
-                <div key={i} className="flex flex-col gap-3">
-                  <Skeleton className="aspect-square w-full rounded-xl" />
-                  <Skeleton className="h-4 w-3/4" />
-                  <Skeleton className="h-3 w-1/2" />
-                </div>
-              ))}
-            </div>
-          ) : albums.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3 md:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
-              {albums.map((album) => {
-                if (!album) return null;
-                return (
-                  <MediaCard
-                    key={album.id}
-                    id={album.id}
-                    title={album.name}
-                    subtitle={album.releaseDate?.getFullYear().toString() ?? 'Unknown'}
-                    coverUrl={album.cover?.url ?? undefined}
-                    link={`/app/library/albums/${album.id}`}
-                    placeholderIcon={
-                      <DiscIcon className="size-1/2 text-muted-foreground" weight="duotone" />
-                    }
-                  />
-                );
-              })}
-            </div>
-          ) : (
+        <ArtistReleases
+          title="Albums"
+          query={albumsQuery}
+          icon={DiscIcon}
+          empty={
             <div className="py-8 md:py-12 flex flex-col items-center justify-center border border-dashed border-border/40 rounded-xl bg-surface/10">
               <p className="text-muted-foreground text-sm font-medium">No albums yet</p>
               <Button variant="link" asChild className="mt-2 h-auto p-0 text-primary">
@@ -230,137 +240,22 @@ function RouteComponent() {
                 </Link>
               </Button>
             </div>
-          )}
-        </div>
+          }
+        />
+        <ArtistReleases title="EPs" query={epsQuery} icon={MusicNotesIcon} />
+        <ArtistReleases title="Singles" query={singlesQuery} icon={MusicNoteIcon} />
+        <ArtistReleases title="Compilations" query={compilationsQuery} icon={ListBulletsIcon} />
 
-        {/* EPs Section */}
-        {(isEpsLoading || eps.length > 0) && (
-          <div className="flex flex-col gap-6">
-            <div className="flex items-center justify-between">
-              <h3 className="heading-section text-foreground">EPs</h3>
-            </div>
-
-            {isEpsLoading ? (
-              <div className="grid grid-cols-2 gap-3 md:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-                {[...Array(4)].map((_, i) => (
-                  <div key={i} className="flex flex-col gap-3">
-                    <Skeleton className="aspect-square w-full rounded-xl" />
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-3 w-1/2" />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3 md:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
-                {eps.map((album) => {
-                  if (!album) return null;
-                  return (
-                    <MediaCard
-                      key={album.id}
-                      id={album.id}
-                      title={album.name}
-                      subtitle={album.releaseDate?.getFullYear().toString() ?? 'Unknown'}
-                      coverUrl={album.cover?.url ?? undefined}
-                      link={`/app/library/albums/${album.id}`}
-                      placeholderIcon={
-                        <MusicNotesIcon
-                          className="size-1/2 text-muted-foreground"
-                          weight="duotone"
-                        />
-                      }
-                    />
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Singles Section */}
-        {(isSinglesLoading || singles.length > 0) && (
-          <div className="flex flex-col gap-6">
-            <div className="flex items-center justify-between">
-              <h3 className="heading-section text-foreground">Singles</h3>
-            </div>
-
-            {isSinglesLoading ? (
-              <div className="grid grid-cols-2 gap-3 md:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-                {[...Array(4)].map((_, i) => (
-                  <div key={i} className="flex flex-col gap-3">
-                    <Skeleton className="aspect-square w-full rounded-xl" />
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-3 w-1/2" />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3 md:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
-                {singles.map((album) => {
-                  if (!album) return null;
-                  return (
-                    <MediaCard
-                      key={album.id}
-                      id={album.id}
-                      title={album.name}
-                      subtitle={album.releaseDate?.getFullYear().toString() ?? 'Unknown'}
-                      coverUrl={album.cover?.url ?? undefined}
-                      link={`/app/library/albums/${album.id}`}
-                      placeholderIcon={
-                        <MusicNoteIcon
-                          className="size-1/2 text-muted-foreground"
-                          weight="duotone"
-                        />
-                      }
-                    />
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Compilations Section */}
-        {(isCompilationsLoading || compilations.length > 0) && (
-          <div className="flex flex-col gap-6">
-            <div className="flex items-center justify-between">
-              <h3 className="heading-section text-foreground">Compilations</h3>
-            </div>
-
-            {isCompilationsLoading ? (
-              <div className="grid grid-cols-2 gap-3 md:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-                {[...Array(4)].map((_, i) => (
-                  <div key={i} className="flex flex-col gap-3">
-                    <Skeleton className="aspect-square w-full rounded-xl" />
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-3 w-1/2" />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3 md:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
-                {compilations.map((album) => {
-                  if (!album) return null;
-                  return (
-                    <MediaCard
-                      key={album.id}
-                      id={album.id}
-                      title={album.name}
-                      subtitle={album.releaseDate?.getFullYear().toString() ?? 'Unknown'}
-                      coverUrl={album.cover?.url ?? undefined}
-                      link={`/app/library/albums/${album.id}`}
-                      placeholderIcon={
-                        <ListBulletsIcon
-                          className="size-1/2 text-muted-foreground"
-                          weight="duotone"
-                        />
-                      }
-                    />
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
+        <ArtistSongs
+          key={id}
+          tracks={tracks}
+          playableTracks={playableTracks}
+          isLoading={isLoadingTracks}
+          isError={tracksQuery.isError}
+          isIncomplete={isIncomplete}
+          isRetrying={tracksQuery.isFetching}
+          onRetry={retryTracks}
+        />
       </div>
 
       <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>

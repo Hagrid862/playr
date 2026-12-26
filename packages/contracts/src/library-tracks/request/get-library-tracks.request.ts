@@ -8,6 +8,7 @@ export const LibraryTrackListSortBySchema = z.enum([
   "duration",
   "diskNumber",
   "addedAt",
+  "year",
 ]);
 
 export const LibraryTrackListSortOrderSchema = z.enum(["asc", "desc"]);
@@ -23,6 +24,7 @@ export const GetLibraryTracksRequestSchema = z
   .object({
     albumId: z.string().optional(),
     genreId: z.string().optional(),
+    artistId: z.string().optional(),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(20),
     sortBy: LibraryTrackListSortBySchema.optional(),

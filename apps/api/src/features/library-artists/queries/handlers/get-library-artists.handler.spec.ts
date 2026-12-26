@@ -62,10 +62,41 @@ describe('GetLibraryArtistsHandler', () => {
       page,
       limit,
       { libraryId },
-      undefined,
+      [{ createdAt: 'asc' }, { id: 'asc' }],
       { include: expect.any(Object) },
     );
     expect(libraryArtistRepository.count).toHaveBeenCalledWith({ libraryId });
+  });
+
+  it('sorts by name across the whole library and filters by genre', async () => {
+    libraryRepository.getByUserId.mockResolvedValue(mockLibrary);
+    libraryArtistRepository.listIds.mockResolvedValue(['la-1', 'la-2']);
+    libraryArtistRepository.getSortedPageIds.mockResolvedValue(['la-2']);
+    libraryArtistRepository.findManyByIdsOrdered.mockResolvedValue([mockItems[1]!] as any);
+    libraryArtistRepository.count.mockResolvedValue(2);
+
+    await handler.execute(
+      new GetLibraryArtistsQuery(userId, 2, 1, { sortBy: 'name', sortOrder: 'asc' }, 'genre-1'),
+    );
+
+    const where = {
+      libraryId,
+      artist: {
+        OR: [
+          { genres: { some: { genreId: 'genre-1' } } },
+          expect.objectContaining({ albums: expect.any(Object) }),
+          expect.objectContaining({ tracks: expect.any(Object) }),
+        ],
+      },
+    };
+    expect(libraryArtistRepository.listIds).toHaveBeenCalledWith(where);
+    expect(libraryArtistRepository.count).toHaveBeenCalledWith(where);
+    expect(libraryArtistRepository.getSortedPageIds).toHaveBeenCalledWith({
+      ids: ['la-1', 'la-2'],
+      sortOrder: 'asc',
+      page: 2,
+      limit: 1,
+    });
   });
 
   it('should throw PreconditionFailedException if library not found', async () => {

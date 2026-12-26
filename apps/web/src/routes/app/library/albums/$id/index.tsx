@@ -32,7 +32,7 @@ import {
   genreNamesFromAlbumGenres,
 } from '@/lib/library/albumDetailMeta';
 import { getTrackAudioState } from '@/lib/library/trackAudioState';
-import { formatDate } from '@/lib/format-time';
+import { formatTotalDuration, releaseYear } from '@/lib/format-time';
 import { hasCompleteAudio } from '@/lib/library/audioProcessingSummary';
 import { zodTrackToPlaybackTrack } from '@/lib/playback/playback-mappers';
 import { shuffleArray } from '@/lib/playback/queue/playback-queue';
@@ -125,7 +125,10 @@ function RouteComponent() {
 
   const genreNames = genreNamesFromAlbumGenres(album.genres);
   const genreMiddle = buildGenreMiddleSegment(genreNames);
-  const dateSegment = formatDate(album.releaseDate);
+  const trackCount = album.tracks?.length ?? 0;
+  const totalDuration = formatTotalDuration(
+    (album.tracks ?? []).reduce((sum, track) => sum + track.duration, 0),
+  );
   const typeLabel = albumTypeDisplayName(album.type);
 
   const genreMiddleEl = genreMiddle.showTooltip ? (
@@ -168,7 +171,12 @@ function RouteComponent() {
       <DetailHeader
         kind={typeLabel}
         title={album.name}
-        facts={[genreMiddleEl, dateSegment]}
+        facts={[
+          genreMiddleEl,
+          releaseYear(album.releaseDate),
+          trackCount > 0 ? `${trackCount} ${trackCount === 1 ? 'song' : 'songs'}` : null,
+          totalDuration,
+        ]}
         glowUrl={album.cover?.url ?? undefined}
         artwork={
           album.cover?.url ? (
@@ -194,14 +202,6 @@ function RouteComponent() {
               ))
             ) : (
               <span className="text-muted-foreground">{UNKNOWN_ARTIST_LABEL}</span>
-            )}
-            {album.tracks && album.tracks.length > 0 && (
-              <>
-                <span className="mx-1.5">•</span>
-                <span>
-                  {album.tracks.length} {album.tracks.length === 1 ? 'song' : 'songs'}
-                </span>
-              </>
             )}
           </>
         }

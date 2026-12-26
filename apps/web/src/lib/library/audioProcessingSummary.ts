@@ -1,4 +1,4 @@
-import type { ZodTrack } from '@repo/contracts';
+import type { ZodTrackListItem } from '@repo/contracts';
 import { getTrackAudioState } from './trackAudioState';
 
 export interface AudioProcessingSummary {
@@ -10,13 +10,13 @@ export interface AudioProcessingSummary {
 }
 
 /** Whether a track has audio the player can actually play. */
-export function hasCompleteAudio({ audioFiles }: Pick<ZodTrack, 'audioFiles'>): boolean {
+export function hasCompleteAudio({ audioFiles }: Pick<ZodTrackListItem, 'audioFiles'>): boolean {
   return audioFiles?.some((f) => f.status === 'complete') ?? false;
 }
 
 /** Counts tracks by the state of their audio, the only measure of processing there is. */
 export function summarizeAudioProcessing(
-  tracks: Pick<ZodTrack, 'audioFiles'>[],
+  tracks: Pick<ZodTrackListItem, 'audioFiles'>[],
 ): AudioProcessingSummary {
   const summary = { total: 0, ready: 0, processing: 0, failed: 0 };
 

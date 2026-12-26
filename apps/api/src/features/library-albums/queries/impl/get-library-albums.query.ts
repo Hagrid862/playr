@@ -8,5 +8,6 @@ export class GetLibraryAlbumsQuery implements IQuery {
     public readonly limit: number,
     public readonly genreId?: string,
     public readonly sort: LibraryListSort = {},
+    public readonly artistId?: string,
   ) {}
 }

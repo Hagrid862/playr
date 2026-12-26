@@ -18,3 +18,19 @@ export function formatDate(value: Date | string | null | undefined): string | nu
   const date = value instanceof Date ? value : new Date(value);
   return isValid(date) ? format(date, 'MMM d, yyyy') : null;
 }
+
+/** Length of a whole album, e.g. `45 min` or `1 h 12 min`. Null when nothing is known. */
+export function formatTotalDuration(seconds: number): string | null {
+  if (!Number.isFinite(seconds) || seconds <= 0) return null;
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  return `${Math.floor(minutes / 60)} h${rest ? ` ${rest} min` : ''}`;
+}
+
+/** Release year. Release dates are stored as midnight UTC, so the local zone must not apply. */
+export function releaseYear(value: Date | string | null | undefined): string | null {
+  if (value == null) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return isValid(date) ? String(date.getUTCFullYear()) : null;
+}
