@@ -4,6 +4,7 @@ import { PlaybackTrack } from '@repo/contracts';
 import { featureFlags } from '@/lib/feature-flags';
 import { customRender } from '@repo/testing/web';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { PropsWithChildren } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPlayerStateMock } from '../test-utils/player-test-utils';
@@ -686,6 +687,20 @@ describe('PlayerFullPage', () => {
       customRender(<PlayerFullPage />);
       const queueBtn = screen.getByRole('button', { name: 'Queue' });
       expect(queueBtn.className).toContain('bg-foreground/15');
+    });
+  });
+
+  describe('audio quality', () => {
+    it('keeps the player open when Escape closes the quality menu', async () => {
+      const user = userEvent.setup();
+      customRender(<PlayerFullPage />);
+
+      await user.click(screen.getByRole('button', { name: 'Audio quality: Auto' }));
+      expect(screen.getByRole('menu')).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(setPlayerExpanded).not.toHaveBeenCalled();
     });
   });
 

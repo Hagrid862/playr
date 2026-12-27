@@ -22,6 +22,7 @@ import {
 } from '@phosphor-icons/react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { PlayerBackdrop } from './PlayerBackdrop';
+import { PlayerQualityMenu } from './PlayerQualityMenu';
 import { PlayerTrackDetails } from './PlayerTrackDetails';
 import { PlayerTrackLinks } from './PlayerTrackLinks';
 import { useCanSetVolume } from './use-can-set-volume';
@@ -149,19 +150,21 @@ export function PlayerFullPage() {
 
           <div className="relative mx-auto flex h-full w-full max-w-lg flex-col overflow-y-auto short:max-w-3xl">
             {/* Header: Close button */}
-            <div className="flex items-center justify-between px-4 pt-4 pb-2 pointer-coarse:pt-2 pointer-coarse:pb-0 short:pt-2 short:pb-0 shrink-0">
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center px-4 pt-4 pb-2 pointer-coarse:pt-2 pointer-coarse:pb-0 short:pt-2 short:pb-0 shrink-0">
               <Button
                 size="icon"
                 variant="ghost"
                 ref={closeButtonRef}
                 aria-label="Close player"
-                className="text-foreground/70 hover:text-foreground h-10 w-10 pointer-coarse:size-11 rounded-full"
+                className="justify-self-start text-foreground/70 hover:text-foreground h-10 w-10 pointer-coarse:size-11 rounded-full"
                 onClick={() => setPlayerExpanded(false)}
               >
                 <CaretDownIcon size={24} weight="bold" />
               </Button>
               <span className="text-foreground/70 text-xs font-medium">Now Playing</span>
-              <div className="w-10 pointer-coarse:w-11" />
+              <div className="justify-self-end">
+                <PlayerQualityMenu />
+              </div>
             </div>
 
             {/* One column; short landscape screens put the cover beside the controls */}

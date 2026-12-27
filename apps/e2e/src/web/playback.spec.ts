@@ -218,7 +218,7 @@ test.describe("Playback Functionality", () => {
     await playerPage.moreActionsButton.click();
     await playerPage.audioQualityMenuTrigger.click();
     await expect(
-      page.getByRole("menuitemcheckbox", { name: "Auto" }),
+      page.getByRole("menuitemradio", { name: "Auto" }),
     ).toBeVisible();
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
@@ -295,9 +295,9 @@ test.describe("Playback Functionality", () => {
     await playerPage.moreActionsButton.click();
     await playerPage.audioQualityMenuTrigger.click();
     await expect(
-      page.getByRole("menuitemcheckbox", { name: "Auto" }),
+      page.getByRole("menuitemradio", { name: "Auto" }),
     ).toBeVisible();
-    const highOption = page.getByRole("menuitemcheckbox", { name: "High" });
+    const highOption = page.getByRole("menuitemradio", { name: "High" });
     if (await highOption.isVisible()) {
       await expect(highOption).toBeEnabled();
       // Keyboard selection: moving the pointer into the Radix submenu can close it
