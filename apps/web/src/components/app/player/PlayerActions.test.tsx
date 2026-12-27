@@ -107,30 +107,45 @@ vi.mock('@/components/ui/button', () => ({
   ),
 }));
 
-vi.mock('@/components/ui/dropdown-menu', () => ({
-  DropdownMenu: ({ children }: PropsWithChildren) => <div>{children}</div>,
-  DropdownMenuContent: ({ children }: PropsWithChildren) => <div>{children}</div>,
-  DropdownMenuSeparator: () => <hr />,
-  DropdownMenuTrigger: ({ children }: PropsWithChildren) => <>{children}</>,
-  DropdownMenuCheckboxItem: ({
-    children,
-    onCheckedChange,
-    checked = false,
-  }: PropsWithChildren<{ onCheckedChange?: (v: boolean) => void; checked?: boolean }>) => (
-    <button
-      type="button"
-      role="menuitemcheckbox"
-      aria-checked={checked}
-      onClick={() => onCheckedChange?.(!checked)}
-    >
-      {children}
-    </button>
-  ),
-  DropdownMenuSub: ({ children }: PropsWithChildren) => <div>{children}</div>,
-  DropdownMenuSubTrigger: ({ children }: PropsWithChildren) => <div>{children}</div>,
-  DropdownMenuSubContent: ({ children }: PropsWithChildren) => <div>{children}</div>,
-  DropdownMenuPortal: ({ children }: PropsWithChildren) => <div>{children}</div>,
-}));
+vi.mock('@/components/ui/dropdown-menu', async () => {
+  const { createContext, useContext } = await import('react');
+  const RadioContext = createContext<{ value?: string; onValueChange?: (v: string) => void }>({});
+
+  return {
+    DropdownMenu: ({ children }: PropsWithChildren) => <div>{children}</div>,
+    DropdownMenuContent: ({ children }: PropsWithChildren) => <div>{children}</div>,
+    DropdownMenuSeparator: () => <hr />,
+    DropdownMenuTrigger: ({ children }: PropsWithChildren) => <>{children}</>,
+    DropdownMenuRadioGroup: ({
+      children,
+      ...value
+    }: PropsWithChildren<{ value?: string; onValueChange?: (v: string) => void }>) => (
+      <RadioContext.Provider value={value}>{children}</RadioContext.Provider>
+    ),
+    DropdownMenuRadioItem: function RadioItem({
+      children,
+      value,
+      disabled,
+    }: PropsWithChildren<{ value: string; disabled?: boolean }>) {
+      const group = useContext(RadioContext);
+      return (
+        <button
+          type="button"
+          role="menuitemradio"
+          aria-checked={group.value === value}
+          disabled={disabled}
+          onClick={() => group.onValueChange?.(value)}
+        >
+          {children}
+        </button>
+      );
+    },
+    DropdownMenuSub: ({ children }: PropsWithChildren) => <div>{children}</div>,
+    DropdownMenuSubTrigger: ({ children }: PropsWithChildren) => <div>{children}</div>,
+    DropdownMenuSubContent: ({ children }: PropsWithChildren) => <div>{children}</div>,
+    DropdownMenuPortal: ({ children }: PropsWithChildren) => <div>{children}</div>,
+  };
+});
 
 vi.mock('@/components/ui/slider', () => ({
   Slider: ({ onChange }: { onChange: (val: number) => void }) => (
@@ -370,37 +385,46 @@ describe('PlayerActions', () => {
   });
 
   describe('audio quality selection', () => {
-    it('handles auto quality selection', () => {
+    it('marks only the chosen quality as checked', () => {
+      vi.mocked(usePlayerStore).mockReturnValue(buildState({ quality: StreamAudioQuality.high }));
       customRender(<PlayerActions />);
-      const autoItem = screen.getByRole('menuitemcheckbox', { name: /Auto/i });
+
+      expect(screen.getByRole('menuitemradio', { name: /High/i })).toBeChecked();
+      expect(screen.getByRole('menuitemradio', { name: /Auto/i })).not.toBeChecked();
+    });
+
+    it('handles auto quality selection', () => {
+      vi.mocked(usePlayerStore).mockReturnValue(buildState({ quality: StreamAudioQuality.low }));
+      customRender(<PlayerActions />);
+      const autoItem = screen.getByRole('menuitemradio', { name: /Auto/i });
       fireEvent.click(autoItem);
       expect(setQuality).toHaveBeenCalledWith('auto');
     });
 
     it('handles lossless quality selection', () => {
       customRender(<PlayerActions />);
-      const losslessItem = screen.getByRole('menuitemcheckbox', { name: /Lossless/i });
+      const losslessItem = screen.getByRole('menuitemradio', { name: /Lossless/i });
       fireEvent.click(losslessItem);
       expect(setQuality).toHaveBeenCalledWith(StreamAudioQuality.lossless);
     });
 
     it('handles high quality selection', () => {
       customRender(<PlayerActions />);
-      const highItem = screen.getByRole('menuitemcheckbox', { name: /High/i });
+      const highItem = screen.getByRole('menuitemradio', { name: /High/i });
       fireEvent.click(highItem);
       expect(setQuality).toHaveBeenCalledWith(StreamAudioQuality.high);
     });
 
     it('handles standard quality selection', () => {
       customRender(<PlayerActions />);
-      const standardItem = screen.getByRole('menuitemcheckbox', { name: /Standard/i });
+      const standardItem = screen.getByRole('menuitemradio', { name: /Standard/i });
       fireEvent.click(standardItem);
       expect(setQuality).toHaveBeenCalledWith(StreamAudioQuality.standard);
     });
 
     it('handles low quality selection', () => {
       customRender(<PlayerActions />);
-      const lowItem = screen.getByRole('menuitemcheckbox', { name: /Low/i });
+      const lowItem = screen.getByRole('menuitemradio', { name: /Low/i });
       fireEvent.click(lowItem);
       expect(setQuality).toHaveBeenCalledWith(StreamAudioQuality.low);
     });
@@ -409,15 +433,15 @@ describe('PlayerActions', () => {
       vi.mocked(usePlayerStore).mockReturnValue(buildState({ availableQualities: ['auto'] }));
 
       customRender(<PlayerActions />);
-      const highItem = screen.getByRole('menuitemcheckbox', { name: /High/i });
+      const highItem = screen.getByRole('menuitemradio', { name: /High/i });
       fireEvent.click(highItem);
       expect(setQuality).not.toHaveBeenCalledWith(StreamAudioQuality.high);
 
-      const standardItem = screen.getByRole('menuitemcheckbox', { name: /Standard/i });
+      const standardItem = screen.getByRole('menuitemradio', { name: /Standard/i });
       fireEvent.click(standardItem);
       expect(setQuality).not.toHaveBeenCalledWith(StreamAudioQuality.standard);
 
-      const lowItem = screen.getByRole('menuitemcheckbox', { name: /Low/i });
+      const lowItem = screen.getByRole('menuitemradio', { name: /Low/i });
       fireEvent.click(lowItem);
       expect(setQuality).not.toHaveBeenCalledWith(StreamAudioQuality.low);
     });

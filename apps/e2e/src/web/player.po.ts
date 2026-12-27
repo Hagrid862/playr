@@ -99,7 +99,7 @@ export class PlayerPage {
   ) {
     await this.moreActionsButton.click();
     await this.audioQualityMenuTrigger.click();
-    await this.page.getByRole("menuitemcheckbox", { name: quality }).click();
+    await this.page.getByRole("menuitemradio", { name: quality }).click();
   }
 
   async expectPlaying(expectedTitle?: string) {

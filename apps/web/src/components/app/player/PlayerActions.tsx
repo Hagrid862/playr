@@ -1,9 +1,7 @@
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
-  DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -26,14 +24,13 @@ import {
   DotsThreeIcon,
   QueueIcon,
   QuotesIcon,
-  SparkleIcon,
   SpeakerHighIcon,
   StarIcon,
 } from '@phosphor-icons/react';
-import { StreamAudioQuality } from '@repo/contracts';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { featureFlags } from '@/lib/feature-flags';
+import { AudioQualityOptions } from './AudioQualityOptions';
 import { useCanSetVolume } from './use-can-set-volume';
 
 export function PlayerActions() {
@@ -46,9 +43,6 @@ export function PlayerActions() {
     setQueueOpen,
     sidebarView,
     setSidebarView,
-    quality,
-    setQuality,
-    availableQualities,
     playbackDevices,
     activeDeviceId,
     localPlaybackDeviceId,
@@ -57,7 +51,6 @@ export function PlayerActions() {
     playbackFavorited,
   } = usePlayerStore();
 
-  const hasLossless = availableQualities.includes(StreamAudioQuality.lossless);
   // Volume is shared playback state: a device that cannot set its own can still set another's.
   const showVolume =
     canSetVolume ||
@@ -90,59 +83,7 @@ export function PlayerActions() {
               <span>Audio Quality</span>
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-48 bg-surface border-foreground/10 text-foreground">
-              <DropdownMenuCheckboxItem
-                checked={quality === 'auto'}
-                className="pointer-coarse:min-h-11"
-                onCheckedChange={() => setQuality('auto')}
-              >
-                Auto
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuCheckboxItem
-                checked={quality === StreamAudioQuality.lossless}
-                onCheckedChange={() => setQuality(StreamAudioQuality.lossless)}
-                disabled={!hasLossless}
-                className="pointer-coarse:min-h-11 text-amber-700 dark:text-amber-400 focus:text-amber-500 focus:bg-amber-500/10 data-disabled:opacity-50"
-              >
-                <div className="flex items-center gap-2">
-                  Lossless
-                  <SparkleIcon size={14} weight="fill" />
-                </div>
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuCheckboxItem
-                checked={quality === StreamAudioQuality.high}
-                onCheckedChange={() =>
-                  availableQualities.includes(StreamAudioQuality.high) &&
-                  setQuality(StreamAudioQuality.high)
-                }
-                disabled={!availableQualities.includes(StreamAudioQuality.high)}
-                className="pointer-coarse:min-h-11"
-              >
-                High
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem
-                checked={quality === StreamAudioQuality.standard}
-                onCheckedChange={() =>
-                  availableQualities.includes(StreamAudioQuality.standard) &&
-                  setQuality(StreamAudioQuality.standard)
-                }
-                disabled={!availableQualities.includes(StreamAudioQuality.standard)}
-                className="pointer-coarse:min-h-11"
-              >
-                Standard
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem
-                checked={quality === StreamAudioQuality.low}
-                onCheckedChange={() =>
-                  availableQualities.includes(StreamAudioQuality.low) &&
-                  setQuality(StreamAudioQuality.low)
-                }
-                disabled={!availableQualities.includes(StreamAudioQuality.low)}
-                className="pointer-coarse:min-h-11"
-              >
-                Low
-              </DropdownMenuCheckboxItem>
+              <AudioQualityOptions />
             </DropdownMenuSubContent>
           </DropdownMenuSub>
         </DropdownMenuContent>
