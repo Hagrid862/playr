@@ -2,6 +2,9 @@
   "id": "/",
   "short_name": "Playr",
   "name": "Playr - Your music, your way",
+  "description": "Your music, your way. Stream your favorite songs and discover new music.",
+  "lang": "en",
+  "categories": ["music", "entertainment"],
   "icons": [
     {
       "src": "icon-192.png",
