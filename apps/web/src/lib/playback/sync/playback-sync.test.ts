@@ -47,7 +47,7 @@ describe('playback/sync/playback-sync', () => {
 
   it('exports a connectable sync module', () => {
     expect(isPlaybackSyncConnected()).toBe(false);
-    connectPlaybackSync('token');
+    connectPlaybackSync();
     expect(isPlaybackSyncConnected()).toBe(true);
     expect(createPlaybackSocket).toHaveBeenCalled();
   });

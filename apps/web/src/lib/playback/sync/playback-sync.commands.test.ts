@@ -90,7 +90,7 @@ describe('playback-sync commands', () => {
       vi.mocked(usePlayerStore.getState).mockReturnValue(
         createPlayerStateMock({ ...basePlaybackSyncTestState, currentTrack: null }),
       );
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       syncPlayingStateToServer(false);
       await flushMicrotasks();
 
@@ -106,7 +106,7 @@ describe('playback-sync commands', () => {
       vi.mocked(usePlayerStore.getState).mockReturnValue(
         createPlayerStateMock({ ...basePlaybackSyncTestState, playbackVersion: 0 }),
       );
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       syncPlayingStateToServer(true);
       await flushMicrotasks();
 
@@ -119,7 +119,7 @@ describe('playback-sync commands', () => {
       vi.mocked(usePlayerStore.getState).mockReturnValue(
         createPlayerStateMock({ ...basePlaybackSyncTestState, playbackVersion: 5 }),
       );
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       playbackSyncState.setWriteInFlight(true);
       syncPlayingStateToServer(false);
       await flushMicrotasks();
@@ -133,7 +133,7 @@ describe('playback-sync commands', () => {
       vi.mocked(usePlayerStore.getState).mockReturnValue(
         createPlayerStateMock({ ...basePlaybackSyncTestState, playbackVersion: 5 }),
       );
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       playbackSyncState.setPendingSetStateWrite({ kind: 'full-state', claimActiveDevice: false });
       syncPlayingStateToServer(true);
       await flushMicrotasks();
@@ -148,7 +148,7 @@ describe('playback-sync commands', () => {
       vi.mocked(usePlayerStore.getState).mockReturnValue(
         createPlayerStateMock({ ...basePlaybackSyncTestState, playbackVersion: 12 }),
       );
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       syncPlayingStateToServer(true);
       await flushMicrotasks();
 
@@ -182,7 +182,7 @@ describe('playback-sync commands', () => {
 
   describe('listPlaybackDevices', () => {
     it('emits list-devices and updates store', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       const listDevice: ListPlaybackDeviceEntry = {
         id: 'd1',
         name: 'D1',
@@ -219,7 +219,7 @@ describe('playback-sync commands', () => {
     it('rejects when list-devices ack times out', async () => {
       vi.useFakeTimers();
       try {
-        connectPlaybackSync('token');
+        connectPlaybackSync();
         mockSocket.emit.mockImplementation(() => {
           /* never invoke ack */
         });
@@ -233,7 +233,7 @@ describe('playback-sync commands', () => {
     });
 
     it('rejects when socket disconnects before list-devices ack', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       mockSocket.emit.mockImplementation((event: string) => {
         if (event === 'query:list-devices') {
           queueMicrotask(() => mockSocket.simulateDisconnect());
@@ -247,7 +247,7 @@ describe('playback-sync commands', () => {
 
   describe('emitPresenceTouch', () => {
     it('emits command:presence-touch and resolves ack', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       mockSocket.emit.mockImplementation(
         (event: string, _data: unknown, callback: (r: unknown) => void) => {
           if (event === 'command:presence-touch') {
@@ -276,7 +276,7 @@ describe('playback-sync commands', () => {
 
   describe('emitCurrentTimeSync', () => {
     it('emits current time and handles response', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       mockSocket.emit.mockImplementation(
         (event: string, _data: unknown, callback: (r: EmitCallbackPayload) => void) => {
           if (event === 'command:set-current-time-state') {
@@ -297,7 +297,7 @@ describe('playback-sync commands', () => {
     });
 
     it('handles version conflict by refetching state', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       mockSocket.emit.mockImplementation(
         (event: string, _data: unknown, callback: (r: EmitCallbackPayload) => void) => {
           if (event === 'command:set-current-time-state') {
@@ -314,7 +314,7 @@ describe('playback-sync commands', () => {
     });
 
     it('detects version conflict from error message even when code is not CONFLICT', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       mockSocket.emit.mockImplementation(
         (event: string, _data: unknown, callback: (r: EmitCallbackPayload) => void) => {
           if (event === 'command:set-current-time-state') {
@@ -329,7 +329,7 @@ describe('playback-sync commands', () => {
     });
 
     it('isVersionConflict returns false when not a conflict', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       mockSocket.emit.mockImplementation(
         (_e: string, _d: unknown, callback: (r: EmitCallbackPayload) => void) => {
           callback({ error: 'general error', code: 'ERROR' });
@@ -351,7 +351,7 @@ describe('playback-sync commands', () => {
         expect.any(Function),
       );
 
-      connectPlaybackSync('token');
+      connectPlaybackSync();
 
       vi.mocked(usePlayerStore.getState).mockReturnValue(
         createPlayerStateMock({ ...basePlaybackSyncTestState, currentTrack: null }),
@@ -375,7 +375,7 @@ describe('playback-sync commands', () => {
     });
 
     it('handles null resync payload and non-error falsy result', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       mockSocket.emit
         .mockImplementationOnce(
           (_e: string, _d: unknown, callback: (r: EmitCallbackPayload) => void) => {
@@ -403,7 +403,7 @@ describe('playback-sync commands', () => {
     it('rejects when set-current-time-state ack times out', async () => {
       vi.useFakeTimers();
       try {
-        connectPlaybackSync('token');
+        connectPlaybackSync();
         mockSocket.emit.mockImplementation(() => {
           /* never invoke ack */
         });
@@ -419,7 +419,7 @@ describe('playback-sync commands', () => {
 
   describe('setActivePlaybackDevice', () => {
     it('emits set-active-device', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       mockSocket.emit.mockImplementation(
         (event: string, _data: unknown, callback: (r: EmitCallbackPayload) => void) => {
           if (event === 'command:set-active-device') {
@@ -443,7 +443,7 @@ describe('playback-sync commands', () => {
       vi.mocked(usePlayerStore.getState).mockReturnValue(
         createPlayerStateMock({ ...basePlaybackSyncTestState, playbackVersion: 0 }),
       );
-      connectPlaybackSync('token');
+      connectPlaybackSync();
 
       await setActivePlaybackDevice('new-device');
       expect(mockSocket.emit).not.toHaveBeenCalledWith(
@@ -476,7 +476,7 @@ describe('playback-sync commands', () => {
         }),
       );
 
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       let setActiveDeviceCalls = 0;
       mockSocket.emit.mockImplementation(
         (event: string, _data: unknown, callback: (r: EmitCallbackPayload) => void) => {
@@ -517,7 +517,7 @@ describe('playback-sync commands', () => {
     });
 
     it('on non-conflict error resolves without get-state', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       mockSocket.emit.mockImplementation(
         (_event: string, _data: unknown, callback: (r: EmitCallbackPayload) => void) => {
           callback({ error: 'other', code: 'ERROR' });
@@ -537,7 +537,7 @@ describe('playback-sync commands', () => {
       const apply = vi.mocked(usePlayerStore.getState().applyPlaybackStateFromServer);
       const callsBefore = apply.mock.calls.length;
 
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       mockSocket.emit.mockImplementation(
         (event: string, _data: unknown, callback: (r: EmitCallbackPayload) => void) => {
           if (event === 'command:set-active-device') {
@@ -556,7 +556,7 @@ describe('playback-sync commands', () => {
     });
 
     it('on conflict when getSocket is null after hydrate, skips set-active-device retry', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       const getSocketSpy = vi.spyOn(playbackSyncState, 'getSocket');
       let getSocketCalls = 0;
       getSocketSpy.mockImplementation(() => {
@@ -603,7 +603,7 @@ describe('playback-sync commands', () => {
         }),
       );
 
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       let setActiveDeviceCalls = 0;
       mockSocket.emit.mockImplementation(
         (event: string, _data: unknown, callback: (r: EmitCallbackPayload) => void) => {
@@ -632,7 +632,7 @@ describe('playback-sync commands', () => {
     it('when ack is not an error but not a playback state, skips apply and listPlaybackDevices', async () => {
       const apply = vi.mocked(usePlayerStore.getState().applyPlaybackStateFromServer);
 
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       const callsBefore = apply.mock.calls.length;
 
       mockSocket.emit.mockImplementation(
@@ -658,7 +658,7 @@ describe('playback-sync commands', () => {
     });
 
     it('returns immediately if currentTrack is missing or playbackVersion is 0', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       const apply = vi.mocked(usePlayerStore.getState().applyPlaybackStateFromServer);
       const callsBefore = apply.mock.calls.length;
 
@@ -680,7 +680,7 @@ describe('playback-sync commands', () => {
         ...basePlaybackSyncTestState,
         playbackVersion: 10,
       });
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       const apply = vi.mocked(usePlayerStore.getState().applyPlaybackStateFromServer);
 
       mockSocket.emit.mockImplementation(
@@ -697,7 +697,7 @@ describe('playback-sync commands', () => {
     });
 
     it('handles version conflict by requesting state and applying it if present', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       const apply = vi.mocked(usePlayerStore.getState().applyPlaybackStateFromServer);
 
       mockSocket.emit.mockImplementation(
@@ -716,7 +716,7 @@ describe('playback-sync commands', () => {
     });
 
     it('clears session playback on version conflict when query:get-state returns null/no state', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       const clear = vi.mocked(usePlayerStore.getState().clearSessionPlayback);
 
       mockSocket.emit.mockImplementation(
@@ -735,7 +735,7 @@ describe('playback-sync commands', () => {
     });
 
     it('on non-conflict error rejects without query:get-state', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       const apply = vi.mocked(usePlayerStore.getState().applyPlaybackStateFromServer);
 
       mockSocket.emit.mockImplementation(
@@ -759,7 +759,7 @@ describe('playback-sync commands', () => {
     });
 
     it('when ack is not an error but not a playback state, rejects', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       const apply = vi.mocked(usePlayerStore.getState().applyPlaybackStateFromServer);
 
       mockSocket.emit.mockImplementation(

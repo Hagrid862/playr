@@ -40,7 +40,23 @@ describe('components/app/PlaybackSync', () => {
 
     render(<PlaybackSync />);
 
-    expect(connectPlaybackSync).toHaveBeenCalledWith('token');
+    expect(connectPlaybackSync).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the connection when the access token is rotated, and renews it for a new session', () => {
+    let state = mockAuthState({ accessToken: 'token', _hasHydrated: true });
+    vi.mocked(useAuthStore).mockImplementation((selector) => selector(state));
+    const { rerender } = render(<PlaybackSync />);
+
+    state = { ...state, accessToken: 'rotated' };
+    rerender(<PlaybackSync />);
+
+    expect(connectPlaybackSync).toHaveBeenCalledOnce();
+
+    state = { ...state, sessionVersion: 1 };
+    rerender(<PlaybackSync />);
+
+    expect(connectPlaybackSync).toHaveBeenCalledTimes(2);
   });
 
   it('disconnects when missing token', () => {
