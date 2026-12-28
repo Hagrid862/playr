@@ -25,7 +25,7 @@ Only these sources are supported (enforced by [`extractAccessTokenFromSocket`](.
 
 Query parameters (for example `?token=...`) are intentionally **not** read: putting a JWT in the URL risks leaking it via server logs, proxies, referrer headers, and browser history.
 
-If the token is missing or invalid, the connection is rejected. After a successful connection, the socket joins the room `user:<userId>` (see `handleConnection` in the gateway).
+If the token is missing, invalid or expired, the connection is rejected. After a successful connection, the socket joins the room `user:<userId>` (see `handleConnection` in the gateway).
 
 ---
 
@@ -76,8 +76,9 @@ Clients should **subscribe** to `event:playback-state-updated` and treat the pay
 
 ## Errors
 
-- The gateway uses [`PlaybackWsExceptionFilter`](../../common/filters/ws-exception.filter.ts), which maps **`HttpException`** to **`WsException`**.
-- Clients should listen for the Socket.IO **`exception`** event (Nest `BaseWsExceptionFilter` behavior) for structured error payloads.
+- The gateway uses [`PlaybackWsExceptionFilter`](../../common/filters/ws-exception.filter.ts).
+- A message sent **with an acknowledgement** receives the failure there, as `{ error, code }`; `code` is the HTTP status name (`CONFLICT`, `UNAUTHORIZED`, ...).
+- A message sent **without** one gets the Socket.IO **`exception`** event instead.
 - Typical cases:
   - **400** — validation / bad request (e.g. invalid body, `expectedVersion === 0` on a partial update).
   - **404** — no stored playback state when an update expects a document.
