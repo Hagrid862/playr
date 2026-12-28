@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config';
 
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import { fileURLToPath, URL } from 'node:url';
+import { siteUrlPlugin } from './site-url.plugin';
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -16,6 +17,7 @@ export default defineConfig({
     }),
     viteReact(),
     tailwindcss(),
+    siteUrlPlugin(),
   ],
   resolve: {
     alias: {

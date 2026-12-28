@@ -25,6 +25,9 @@ COPY turbo.json turbo.json
 # Set build arguments for Vite
 ARG VITE_API_URL
 ENV VITE_API_URL=$VITE_API_URL
+# Public address of this app, for link previews.
+ARG VITE_WEB_URL
+ENV VITE_WEB_URL=$VITE_WEB_URL
 
 # Build the project
 RUN pnpm turbo build --filter=@repo/web...
