@@ -95,6 +95,7 @@ function handleSyncWriteAck(
   }
 
   setWriteInFlight(false);
+  if (err) console.warn('[playback-sync] the server refused a write', err.message);
   if (isPlaybackStateSyncAck(result)) {
     const local = usePlayerStore.getState();
     if (getPendingSetStateWrite() && result.version >= local.playbackVersion) {

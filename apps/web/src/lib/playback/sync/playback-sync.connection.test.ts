@@ -435,4 +435,22 @@ describe('playback-sync connection', () => {
       expect(mockSocket.connect).not.toHaveBeenCalled();
     });
   });
+
+  it('ignores a hydrate the server refused', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    connectPlaybackSync();
+    findOnHandler(mockSocket.on.mock.calls, 'connect')();
+
+    findEmitAck(
+      mockSocket.emit.mock.calls,
+      'query:get-state',
+    )({
+      error: 'Internal server error',
+      code: 'INTERNAL_SERVER_ERROR',
+    });
+
+    expect(usePlayerStore.getState().applyPlaybackStateFromServer).not.toHaveBeenCalled();
+    expect(usePlayerStore.getState().clearSessionPlayback).not.toHaveBeenCalled();
+    vi.mocked(console.warn).mockRestore();
+  });
 });

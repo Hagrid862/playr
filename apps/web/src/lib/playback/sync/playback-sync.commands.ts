@@ -14,6 +14,7 @@ import {
 } from './playback-sync.emit-with-ack';
 import { firePlaybackCommand } from './playback-sync.fire-and-forget';
 import {
+  getPendingPlayingWrite,
   getPendingSetStateWrite,
   getSocket,
   getWriteInFlight,
@@ -72,6 +73,8 @@ export function listPlaybackDevices(
     {},
     ackTimeoutMs,
   ).then((result) => {
+    const err = parseSyncAckError(result);
+    if (err) throw new PlaybackSyncCommandFailedError('query:list-devices', err.message, err.code);
     if (getSocket() === socket) usePlayerStore.getState().setPlaybackDevices(result.devices);
   });
 }
@@ -111,28 +114,44 @@ export async function emitCurrentTimeSync(
     ackTimeoutMs,
   );
 
-  if (getSocket() !== socket || usePlayerStore.getState().currentTrack?.id !== currentTrack.id)
-    return;
+  // A queued or running write settles its own conflict. A state read now could predate the
+  // change it carries and undo it here.
+  const isStale = () =>
+    getSocket() !== socket ||
+    usePlayerStore.getState().currentTrack?.id !== currentTrack.id ||
+    getWriteInFlight() ||
+    getPendingSetStateWrite() !== null ||
+    getPendingPlayingWrite() !== null;
+
   const err = parseSyncAckError(result);
   if (err) {
-    if (isVersionConflict(err.message, err.code)) {
+    if (isVersionConflict(err.message, err.code) && !isStale()) {
       const state = await emitWithAck<PlaybackState | null>(
         socket,
         'query:get-state',
         {},
         ackTimeoutMs,
       );
-      if (getSocket() !== socket || usePlayerStore.getState().currentTrack?.id !== currentTrack.id)
-        return;
+      if (isStale()) return;
       if (state) {
         applyStateFromServer(state);
       } else {
         usePlayerStore.getState().clearSessionPlayback();
       }
+      return;
+    }
+    if (!isVersionConflict(err.message, err.code)) {
+      throw new PlaybackSyncCommandFailedError(
+        'command:set-current-time-state',
+        err.message,
+        err.code,
+      );
     }
     return;
   }
 
+  if (getSocket() !== socket || usePlayerStore.getState().currentTrack?.id !== currentTrack.id)
+    return;
   if (isPlaybackStateSyncAck(result)) {
     applyCurrentTimeServerUpdate({
       currentTime: result.currentTime,
@@ -216,7 +235,9 @@ export async function setActivePlaybackDevice(
   if (getSocket() !== socket) return;
   const err = parseSyncAckError(result);
   if (err) {
-    if (!isVersionConflict(err.message, err.code)) return;
+    if (!isVersionConflict(err.message, err.code)) {
+      throw new PlaybackSyncCommandFailedError('command:set-active-device', err.message, err.code);
+    }
 
     const state = await emitWithAck<PlaybackState | null>(
       socket,

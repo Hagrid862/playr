@@ -1,4 +1,5 @@
 import { getOrderedNextQueue } from '@/lib/playback/queue/playback-queue';
+import { isPlaybackStateSyncAck } from './playback-sync.utils';
 import { isLocalActiveDevice } from '@/stores/player-store/player-store.utils';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import {
@@ -50,6 +51,8 @@ export function buildSetStateBody(trackData: PlaybackTrack): SetPlaybackStateReq
 }
 
 export function applyStateFromServer(state: PlaybackState) {
+  // A refused `query:get-state` answers with an error instead of a state.
+  if (!isPlaybackStateSyncAck(state)) return;
   const local = usePlayerStore.getState();
   if (state.version < local.playbackVersion) return;
   local.applyPlaybackStateFromServer(state);

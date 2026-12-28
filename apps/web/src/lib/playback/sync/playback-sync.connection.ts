@@ -12,6 +12,7 @@ import {
   resetPlaybackSyncModuleState,
   setSocket,
 } from './playback-sync.state';
+import { parseSyncAckError } from './playback-sync.utils';
 import { applyCurrentTimeServerUpdate, applyStateFromServer } from './playback-sync.store-bridge';
 import { clearPlaybackWrites } from './playback-sync.write-pipeline';
 
@@ -70,6 +71,11 @@ function hydrate(sock: Socket, stillConnected: () => boolean) {
   const start = usePlayerStore.getState();
   sock.emit('query:get-state', {}, (payload: PlaybackState | null) => {
     if (getSocket() !== sock || !stillConnected()) return;
+    const error = parseSyncAckError(payload);
+    if (error) {
+      console.warn('[playback] could not load the playback state', error.message);
+      return;
+    }
     const local = usePlayerStore.getState();
     if (
       local.currentTrack?.id !== start.currentTrack?.id ||

@@ -328,14 +328,68 @@ describe('playback-sync commands', () => {
       expect(mockSocket.emit).toHaveBeenCalledWith('query:get-state', {}, expect.any(Function));
     });
 
-    it('isVersionConflict returns false when not a conflict', async () => {
+    it('leaves a time sync conflict to the write that is in flight', async () => {
+      connectPlaybackSync();
+      vi.spyOn(playbackSyncState, 'getWriteInFlight').mockReturnValue(true);
+      mockSocket.emit.mockImplementation(
+        (_e: string, _d: unknown, callback: (r: EmitCallbackPayload) => void) => {
+          callback({ error: 'Expected version mismatch.', code: 'CONFLICT' });
+        },
+      );
+
+      await emitCurrentTimeSync(10);
+
+      expect(mockSocket.emit).not.toHaveBeenCalledWith(
+        'query:get-state',
+        expect.any(Object),
+        expect.any(Function),
+      );
+      vi.mocked(playbackSyncState.getWriteInFlight).mockRestore();
+    });
+
+    it('does not undo a change made while the conflicting state was being read', async () => {
+      connectPlaybackSync();
+      const apply = vi.mocked(usePlayerStore.getState().applyPlaybackStateFromServer);
+      apply.mockClear();
+      mockSocket.emit.mockImplementation(
+        (event: string, _d: unknown, callback: (r: EmitCallbackPayload) => void) => {
+          if (event === 'query:get-state') {
+            playbackSyncState.setPendingPlayingWrite({
+              kind: 'playing-state',
+              claimActiveDevice: false,
+            });
+            callback(playbackStateFixture({ version: 5 }));
+          } else {
+            callback({ error: 'Expected version mismatch.', code: 'CONFLICT' });
+          }
+        },
+      );
+
+      await emitCurrentTimeSync(10);
+
+      expect(apply).not.toHaveBeenCalled();
+    });
+
+    it('keeps the device list when the server refuses to send it', async () => {
+      connectPlaybackSync();
+      mockSocket.emit.mockImplementation(
+        (_e: string, _d: unknown, callback: (r: EmitCallbackPayload) => void) => {
+          callback({ error: 'Internal server error', code: 'INTERNAL_SERVER_ERROR' });
+        },
+      );
+
+      await expect(listPlaybackDevices()).rejects.toThrow(PlaybackSyncCommandFailedError);
+      expect(usePlayerStore.getState().setPlaybackDevices).not.toHaveBeenCalled();
+    });
+
+    it('rejects a refused time sync without reading the state', async () => {
       connectPlaybackSync();
       mockSocket.emit.mockImplementation(
         (_e: string, _d: unknown, callback: (r: EmitCallbackPayload) => void) => {
           callback({ error: 'general error', code: 'ERROR' });
         },
       );
-      await emitCurrentTimeSync(10);
+      await expect(emitCurrentTimeSync(10)).rejects.toThrow(PlaybackSyncCommandFailedError);
       expect(mockSocket.emit).not.toHaveBeenCalledWith(
         'query:get-state',
         expect.any(Object),
@@ -516,7 +570,7 @@ describe('playback-sync commands', () => {
       );
     });
 
-    it('on non-conflict error resolves without get-state', async () => {
+    it('on non-conflict error rejects without get-state', async () => {
       connectPlaybackSync();
       mockSocket.emit.mockImplementation(
         (_event: string, _data: unknown, callback: (r: EmitCallbackPayload) => void) => {
@@ -524,7 +578,9 @@ describe('playback-sync commands', () => {
         },
       );
 
-      await setActivePlaybackDevice('new-device');
+      await expect(setActivePlaybackDevice('new-device')).rejects.toThrow(
+        PlaybackSyncCommandFailedError,
+      );
 
       expect(mockSocket.emit).not.toHaveBeenCalledWith(
         'query:get-state',
