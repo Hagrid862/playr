@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { PlaybackState, SetPlaybackStateRequest } from '@repo/contracts';
+import { sessionBuilder } from '@repo/testing/builders';
 import type { AddressInfo } from 'node:net';
 import { io, type Socket } from 'socket.io-client';
 import { PrismaServiceMock } from '../src/testing/prisma-service.mock';
@@ -66,6 +67,9 @@ describe('Playback socket (Integration)', () => {
   const send = <T = PlaybackState>(socket: Socket, event: string, body: object = {}) =>
     socket.timeout(2000).emitWithAck(event, body) as Promise<T>;
 
+  /** Past the `exp` of a token signed for one second. */
+  const outliveOneSecondToken = () => new Promise((resolve) => setTimeout(resolve, 2100));
+
   beforeAll(async () => {
     const setup = await createIntegrationApp();
     app = setup.app;
@@ -85,6 +89,34 @@ describe('Playback socket (Integration)', () => {
 
   afterAll(async () => {
     await app.close();
+  });
+
+  it('refuses to connect with an expired access token', async () => {
+    const token = await accessToken(1);
+    await outliveOneSecondToken();
+
+    await expect(connect(token)).rejects.toThrow('Invalid token');
+  });
+
+  it('keeps serving an open connection after its access token expired', async () => {
+    const socket = await connect(await accessToken(1));
+    await outliveOneSecondToken();
+
+    const created = await send(socket, 'command:set-state', { state, expectedVersion: 0 });
+
+    expect(created.version).toBe(1);
+  });
+
+  it('stops serving a connection once its session is revoked', async () => {
+    const socket = await connect(await accessToken(60));
+    prismaMock.client.session.findUnique.mockResolvedValue(
+      sessionBuilder({ id: SESSION_ID, userId: USER_ID, revokedAt: new Date(), deletedAt: null }),
+    );
+
+    await expect(send(socket, 'command:presence-touch')).resolves.toEqual({
+      error: 'Unauthorized: Invalid token',
+      code: 'UNAUTHORIZED',
+    });
   });
 
   it('answers a version conflict through the acknowledgement', async () => {

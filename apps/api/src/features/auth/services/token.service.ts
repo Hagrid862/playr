@@ -265,7 +265,9 @@ export class TokenService {
     }
   }
 
-  async toAuthenticatedUser(payload: JwtPayload): Promise<AuthenticatedUser> {
+  async toAuthenticatedUser(
+    payload: Pick<JwtPayload, 'sub' | 'sessionId'>,
+  ): Promise<AuthenticatedUser> {
     const session = await this.sessionRepository.getById(payload.sessionId);
     if (!session || session.deletedAt || session.revokedAt || session.userId !== payload.sub) {
       throw new UnauthorizedException('Invalid token');

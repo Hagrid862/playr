@@ -27,6 +27,8 @@ Query parameters (for example `?token=...`) are intentionally **not** read: putt
 
 If the token is missing, invalid or expired, the connection is rejected. After a successful connection, the socket joins the room `user:<userId>` (see `handleConnection` in the gateway).
 
+The access token is checked **only at the handshake**, so an open connection keeps working after it expires. Every message instead checks the **session** the token belongs to, and revoking a session (logout, password reset, refresh token reuse) also closes its sockets. A client that reconnects must send a current access token.
+
 ---
 
 ## Client → server events

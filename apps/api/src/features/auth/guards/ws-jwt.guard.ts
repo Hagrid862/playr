@@ -1,5 +1,5 @@
-import { extractAccessTokenFromSocket } from '@/common/utils/ws.util';
 import { TokenService } from '@/features/auth/services/token.service';
+import type { AuthenticatedUser } from '@/common/types/auth.types';
 import {
   CanActivate,
   ExecutionContext,
@@ -10,6 +10,11 @@ import {
 import { WsException } from '@nestjs/websockets';
 import { Socket } from 'socket.io';
 
+/**
+ * The access token is verified once, by the handshake middleware of the gateway. It outlives no
+ * connection, so each message checks the session it was issued for: a revoked or expired session
+ * is refused, a short-lived token running out is not.
+ */
 @Injectable()
 export class WsJwtGuard implements CanActivate {
   private readonly logger = new Logger(WsJwtGuard.name);
@@ -18,15 +23,17 @@ export class WsJwtGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const client: Socket = context.switchToWs().getClient();
+    const authenticated: AuthenticatedUser | undefined = client.data.user;
 
-    const token = extractAccessTokenFromSocket(client);
-
-    if (!token) {
-      throw new WsException('Unauthorized: No token provided');
+    if (!authenticated?.user.id || !authenticated.sessionId) {
+      throw new WsException('Unauthorized: Not authenticated');
     }
 
     try {
-      client.data.user = await this.tokenService.authenticateWithAccessToken(token);
+      client.data.user = await this.tokenService.toAuthenticatedUser({
+        sub: authenticated.user.id,
+        sessionId: authenticated.sessionId,
+      });
       return true;
     } catch (error) {
       if (error instanceof UnauthorizedException) {
