@@ -4,14 +4,15 @@ import { io } from 'socket.io-client';
 const getApiBaseUrl = () => import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 type CreatePlaybackSocketOptions = {
-  accessToken: string;
+  /** Read on every handshake: the token in use when the socket was made expires. */
+  getAccessToken: () => string | null;
   playbackDeviceId: string;
   deviceName: string;
   deviceIcon: PlaybackDevice['icon'];
 };
 
 export function createPlaybackSocket({
-  accessToken,
+  getAccessToken,
   playbackDeviceId,
   deviceName,
   deviceIcon,
@@ -19,12 +20,13 @@ export function createPlaybackSocket({
   const apiBaseUrl = new URL('/playback', getApiBaseUrl()).toString();
 
   const socket = io(apiBaseUrl, {
-    auth: {
-      token: accessToken,
-      playbackDeviceId,
-      deviceName,
-      deviceIcon,
-    },
+    auth: (send) =>
+      send({
+        token: getAccessToken(),
+        playbackDeviceId,
+        deviceName,
+        deviceIcon,
+      }),
     withCredentials: true,
   });
 

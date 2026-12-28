@@ -7,18 +7,21 @@ import { useEffect } from 'react';
  * Renders nothing; mount once under the authenticated app layout.
  */
 export function PlaybackSync() {
-  const accessToken = useAuthStore((s) => s.accessToken);
+  // Not the token itself: reconnecting on each rotation would pause playback, because the server
+  // releases the active device when it disconnects.
+  const hasAccessToken = useAuthStore((s) => s.accessToken !== null);
+  const sessionVersion = useAuthStore((s) => s.sessionVersion);
   const hasHydrated = useAuthStore((s) => s._hasHydrated);
 
   useEffect(() => {
-    if (!hasHydrated || !accessToken) {
+    if (!hasHydrated || !hasAccessToken) {
       disconnectPlaybackSync();
       return;
     }
 
-    connectPlaybackSync(accessToken);
+    connectPlaybackSync();
     return () => disconnectPlaybackSync();
-  }, [hasHydrated, accessToken]);
+  }, [hasHydrated, hasAccessToken, sessionVersion]);
 
   return null;
 }

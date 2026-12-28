@@ -1,5 +1,6 @@
 import { getLocalPlaybackDeviceMetadata } from '@/lib/playback/playback-device';
 import { createPlaybackSocket } from '@/lib/playback/playback-socket';
+import { restoreSessionFromCookie, useAuthStore } from '@/stores/auth.store';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import type { PlaybackState } from '@repo/contracts';
 import type { Socket } from 'socket.io-client';
@@ -11,6 +12,7 @@ import {
   resetPlaybackSyncModuleState,
   setSocket,
 } from './playback-sync.state';
+import { parseSyncAckError } from './playback-sync.utils';
 import { applyCurrentTimeServerUpdate, applyStateFromServer } from './playback-sync.store-bridge';
 import { clearPlaybackWrites } from './playback-sync.write-pipeline';
 
@@ -24,6 +26,35 @@ function clearPresenceTouchInterval() {
     clearInterval(presenceTouchInterval);
     presenceTouchInterval = null;
   }
+}
+
+const RECONNECT_BASE_DELAY_MS = 1000;
+const RECONNECT_MAX_DELAY_MS = 30_000;
+
+let reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
+let reconnectAttempts = 0;
+let handshakeToken: string | null = null;
+
+function clearReconnect() {
+  if (reconnectTimeout !== null) clearTimeout(reconnectTimeout);
+  reconnectTimeout = null;
+  reconnectAttempts = 0;
+}
+
+/**
+ * Socket.IO retries a dropped connection by itself, but not one the server refused or closed.
+ * Mostly the access token expired while the connection was down, so a new one is fetched first.
+ */
+function reconnectAfterRefusal(sock: Socket) {
+  if (reconnectTimeout !== null) return;
+  const delay = Math.min(RECONNECT_BASE_DELAY_MS * 2 ** reconnectAttempts, RECONNECT_MAX_DELAY_MS);
+  reconnectAttempts++;
+  reconnectTimeout = setTimeout(async () => {
+    reconnectTimeout = null;
+    // Signs out if the session is over. Skipped when something else already rotated the token.
+    if (useAuthStore.getState().accessToken === handshakeToken) await restoreSessionFromCookie();
+    if (getSocket() === sock && !sock.active) sock.connect();
+  }, delay);
 }
 
 export function getPlaybackSocket(): Socket | null {
@@ -40,6 +71,11 @@ function hydrate(sock: Socket, stillConnected: () => boolean) {
   const start = usePlayerStore.getState();
   sock.emit('query:get-state', {}, (payload: PlaybackState | null) => {
     if (getSocket() !== sock || !stillConnected()) return;
+    const error = parseSyncAckError(payload);
+    if (error) {
+      console.warn('[playback] could not load the playback state', error.message);
+      return;
+    }
     const local = usePlayerStore.getState();
     if (
       local.currentTrack?.id !== start.currentTrack?.id ||
@@ -59,14 +95,14 @@ function hydrate(sock: Socket, stillConnected: () => boolean) {
   });
 }
 
-export function connectPlaybackSync(accessToken: string) {
+export function connectPlaybackSync() {
   disconnectPlaybackSync();
   const localDevice = getLocalPlaybackDeviceMetadata();
   usePlayerStore.getState().setLocalPlaybackDeviceId(localDevice.playbackDeviceId);
 
   setSocket(
     createPlaybackSocket({
-      accessToken,
+      getAccessToken: () => (handshakeToken = useAuthStore.getState().accessToken),
       playbackDeviceId: localDevice.playbackDeviceId,
       deviceName: localDevice.deviceName,
       deviceIcon: localDevice.deviceIcon,
@@ -77,6 +113,7 @@ export function connectPlaybackSync(accessToken: string) {
 
   let connection = 0;
   sock.on('connect', () => {
+    clearReconnect();
     const generation = ++connection;
     hydrate(sock, () => generation === connection);
     firePlaybackCommand(listPlaybackDevices(), 'listPlaybackDevices');
@@ -91,10 +128,11 @@ export function connectPlaybackSync(accessToken: string) {
     }, PLAYBACK_PRESENCE_TOUCH_INTERVAL_MS);
   });
 
-  sock.on('disconnect', () => {
+  sock.on('disconnect', (reason) => {
     connection++;
     clearPlaybackWrites();
     clearPresenceTouchInterval();
+    if (reason === 'io server disconnect') reconnectAfterRefusal(sock);
   });
 
   sock.on('event:playback-state-updated', (state: PlaybackState) => {
@@ -111,6 +149,7 @@ export function connectPlaybackSync(accessToken: string) {
 
   sock.on('connect_error', (err: Error) => {
     console.error('[playback] connect_error', err.message);
+    if (!sock.active) reconnectAfterRefusal(sock);
   });
 
   sock.on('exception', (err: unknown) => {
@@ -120,6 +159,7 @@ export function connectPlaybackSync(accessToken: string) {
 
 export function disconnectPlaybackSync() {
   clearPresenceTouchInterval();
+  clearReconnect();
   const sock = getSocket();
   if (!sock) return;
   resetPlaybackSyncModuleState();

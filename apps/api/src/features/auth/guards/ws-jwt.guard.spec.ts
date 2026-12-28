@@ -10,6 +10,17 @@ describe('WsJwtGuard', () => {
   let guard: WsJwtGuard;
   let tokenService: DeepMocked<TokenService>;
 
+  const user = userBuilder();
+  const authenticated = { user, sessionId: 'session-id' };
+
+  const contextFor = (data: object) => {
+    const context = createMock<ExecutionContext>();
+    context.switchToWs.mockReturnValue({
+      getClient: () => ({ handshake: { auth: { token: 'token-from-handshake' } }, data }),
+    } as any);
+    return context;
+  };
+
   beforeEach(() => {
     tokenService = createMock<TokenService>();
     guard = new WsJwtGuard(tokenService);
@@ -19,122 +30,58 @@ describe('WsJwtGuard', () => {
     vi.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(guard).toBeDefined();
+  it('should check the session of the handshake, not the expiring access token', async () => {
+    const data = { user: authenticated };
+    const refreshed = { user: userBuilder({ id: user.id }), sessionId: 'session-id' };
+    tokenService.toAuthenticatedUser.mockResolvedValue(refreshed);
+
+    await expect(guard.canActivate(contextFor(data))).resolves.toBe(true);
+
+    expect(tokenService.toAuthenticatedUser).toHaveBeenCalledWith({
+      sub: user.id,
+      sessionId: 'session-id',
+    });
+    expect(tokenService.authenticateWithAccessToken).not.toHaveBeenCalled();
+    expect(data.user).toBe(refreshed);
   });
 
-  describe('canActivate', () => {
-    it('should return true and set user in client data when token is valid', async () => {
-      // Arrange
-      const mockUser = userBuilder();
-      const mockSocket = {
-        handshake: { auth: { token: 'valid-token' } },
-        data: {},
-      };
+  it('should refuse a connection that never authenticated', async () => {
+    await expect(guard.canActivate(contextFor({}))).rejects.toThrow(
+      new WsException('Unauthorized: Not authenticated'),
+    );
+    expect(tokenService.toAuthenticatedUser).not.toHaveBeenCalled();
+  });
 
-      const mockContext = createMock<ExecutionContext>();
-      mockContext.switchToWs.mockReturnValue({
-        getClient: () => mockSocket,
-      } as any);
+  it('should refuse a session that is no longer valid', async () => {
+    tokenService.toAuthenticatedUser.mockRejectedValue(
+      new UnauthorizedException('Session expired'),
+    );
 
-      tokenService.authenticateWithAccessToken.mockResolvedValue({
-        user: mockUser,
-        sessionId: 'session-id',
-      });
+    await expect(guard.canActivate(contextFor({ user: authenticated }))).rejects.toThrow(
+      new WsException('Unauthorized: Session expired'),
+    );
+  });
 
-      // Act
-      const result = await guard.canActivate(mockContext);
+  it('should throw Internal server error and log when an unexpected error occurs', async () => {
+    const loggerSpy = vi.spyOn((guard as any).logger, 'error').mockImplementation(() => {});
+    const error = new Error('Database connection failed');
+    tokenService.toAuthenticatedUser.mockRejectedValue(error);
 
-      // Assert
-      expect(result).toBe(true);
-      expect((mockSocket as any).data.user).toEqual({
-        user: mockUser,
-        sessionId: 'session-id',
-      });
-      expect(tokenService.authenticateWithAccessToken).toHaveBeenCalledWith('valid-token');
-    });
+    await expect(guard.canActivate(contextFor({ user: authenticated }))).rejects.toThrow(
+      'Internal server error',
+    );
+    expect(loggerSpy).toHaveBeenCalledWith(
+      'WsJwtGuard: unexpected error — Database connection failed',
+      error.stack,
+    );
+  });
 
-    it('should throw WsException when token is missing', async () => {
-      // Arrange
-      const mockSocket = {
-        handshake: { auth: {} },
-        data: {},
-      };
+  it('should handle non-Error objects being thrown gracefully', async () => {
+    vi.spyOn((guard as any).logger, 'error').mockImplementation(() => {});
+    tokenService.toAuthenticatedUser.mockRejectedValue('String error');
 
-      const mockContext = createMock<ExecutionContext>();
-      mockContext.switchToWs.mockReturnValue({
-        getClient: () => mockSocket,
-      } as any);
-
-      // Act & Assert
-      await expect(guard.canActivate(mockContext)).rejects.toThrow(WsException);
-      await expect(guard.canActivate(mockContext)).rejects.toThrow(
-        'Unauthorized: No token provided',
-      );
-    });
-
-    it('should throw WsException when token service throws UnauthorizedException', async () => {
-      // Arrange
-      const mockSocket = {
-        handshake: { auth: { token: 'invalid-token' } },
-      };
-
-      const mockContext = createMock<ExecutionContext>();
-      mockContext.switchToWs.mockReturnValue({
-        getClient: () => mockSocket,
-      } as any);
-
-      tokenService.authenticateWithAccessToken.mockRejectedValue(
-        new UnauthorizedException('Invalid or expired token'),
-      );
-
-      // Act & Assert
-      await expect(guard.canActivate(mockContext)).rejects.toThrow(WsException);
-      await expect(guard.canActivate(mockContext)).rejects.toThrow(
-        'Unauthorized: Invalid or expired token',
-      );
-    });
-
-    it('should throw Internal server error and log when an unexpected error occurs', async () => {
-      // Arrange
-      const loggerSpy = vi.spyOn((guard as any).logger, 'error');
-      const mockSocket = {
-        handshake: { auth: { token: 'erroneous-token' } },
-      };
-
-      const mockContext = createMock<ExecutionContext>();
-      mockContext.switchToWs.mockReturnValue({
-        getClient: () => mockSocket,
-      } as any);
-
-      const errorMessage = 'Database connection failed';
-      const error = new Error(errorMessage);
-      tokenService.authenticateWithAccessToken.mockRejectedValue(error);
-
-      // Act & Assert
-      await expect(guard.canActivate(mockContext)).rejects.toThrow('Internal server error');
-      expect(loggerSpy).toHaveBeenCalledWith(
-        expect.stringContaining('WsJwtGuard: unexpected error — ' + errorMessage),
-        error.stack,
-      );
-    });
-
-    it('should handle non-Error objects being thrown gracefully', async () => {
-      // Arrange
-      vi.spyOn((guard as any).logger, 'error').mockImplementation(() => {});
-      const mockSocket = {
-        handshake: { auth: { token: 'strange-token' } },
-      };
-
-      const mockContext = createMock<ExecutionContext>();
-      mockContext.switchToWs.mockReturnValue({
-        getClient: () => mockSocket,
-      } as any);
-
-      tokenService.authenticateWithAccessToken.mockRejectedValue('String error');
-
-      // Act & Assert
-      await expect(guard.canActivate(mockContext)).rejects.toThrow('Internal server error');
-    });
+    await expect(guard.canActivate(contextFor({ user: authenticated }))).rejects.toThrow(
+      'Internal server error',
+    );
   });
 });

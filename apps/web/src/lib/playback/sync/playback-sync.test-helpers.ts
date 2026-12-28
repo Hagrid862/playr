@@ -135,6 +135,9 @@ export type PlaybackSocketMock = {
   once: Mock<PlaybackSocketOnceFn>;
   off: Mock<PlaybackSocketOffFn>;
   disconnect: Mock<() => void>;
+  connect: Mock<() => void>;
+  /** False once the server refused or closed the connection. */
+  active: boolean;
   removeAllListeners: Mock<() => void>;
   connected: boolean;
   /** Invokes handlers registered with once('disconnect', …) (for emitWithAck tests). */
@@ -187,6 +190,7 @@ export function createPlaybackSocketMock(): PlaybackSocketMock {
   const emit: Mock<PlaybackSocketEmitFn> = vi.fn();
   const disconnect: Mock<() => void> = vi.fn();
   const removeAllListeners: Mock<() => void> = vi.fn();
+  const connect: Mock<() => void> = vi.fn();
 
   return {
     on,
@@ -195,6 +199,8 @@ export function createPlaybackSocketMock(): PlaybackSocketMock {
     off,
     disconnect,
     removeAllListeners,
+    connect,
+    active: true,
     connected: true,
     simulateDisconnect,
   };

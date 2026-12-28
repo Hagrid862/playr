@@ -1,4 +1,5 @@
 import { createPlayerStateMock } from '@/components/app/test-utils/player-test-utils';
+import { restoreSessionFromCookie, useAuthStore } from '@/stores/auth.store';
 import { usePlayerStore } from '@/stores/player-store/player.store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPlaybackSocket } from '../playback-socket';
@@ -32,6 +33,11 @@ vi.mock('../playback-socket', () => ({
     removeAllListeners: vi.fn(),
     connected: true,
   })),
+}));
+
+vi.mock('@/stores/auth.store', () => ({
+  useAuthStore: { getState: vi.fn(() => ({ accessToken: 'token' })) },
+  restoreSessionFromCookie: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('../playback-device', () => ({
@@ -73,7 +79,7 @@ describe('playback-sync connection', () => {
 
   describe('connectPlaybackSync', () => {
     it('initializes socket and registers listeners', () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
 
       expect(createPlaybackSocket).toHaveBeenCalled();
       expect(mockSocket.on).toHaveBeenCalledWith('connect', expect.any(Function));
@@ -95,7 +101,7 @@ describe('playback-sync connection', () => {
     });
 
     it('hydrates state on connect', () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       const connectHandler = findOnHandler(mockSocket.on.mock.calls, 'connect');
 
       connectHandler();
@@ -111,7 +117,7 @@ describe('playback-sync connection', () => {
     it('accepts a reset server version on reconnect and discards the old hydrate response', () => {
       const local = createPlayerStateMock({ ...basePlaybackSyncTestState, playbackVersion: 25 });
       vi.mocked(usePlayerStore.getState).mockReturnValue(local);
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       const connectHandler = findOnHandler(mockSocket.on.mock.calls, 'connect');
       const disconnectHandler = findOnHandler(mockSocket.on.mock.calls, 'disconnect');
 
@@ -140,7 +146,7 @@ describe('playback-sync connection', () => {
       emitPresenceTouchMock.mockRejectedValueOnce(new Error('presence failed on connect'));
       emitPresenceTouchMock.mockResolvedValue(undefined);
 
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       const connectHandler = findOnHandler(mockSocket.on.mock.calls, 'connect');
       connectHandler();
       await flushMicrotasks();
@@ -164,7 +170,7 @@ describe('playback-sync connection', () => {
         emitPresenceTouchMock.mockResolvedValueOnce(undefined);
         emitPresenceTouchMock.mockRejectedValue(new Error('presence failed'));
 
-        connectPlaybackSync('token');
+        connectPlaybackSync();
         const connectHandler = findOnHandler(mockSocket.on.mock.calls, 'connect');
         connectHandler();
 
@@ -191,7 +197,7 @@ describe('playback-sync connection', () => {
         const emitPresenceTouchMock = vi.mocked(emitPresenceTouch);
         emitPresenceTouchMock.mockResolvedValue(undefined);
 
-        connectPlaybackSync('token');
+        connectPlaybackSync();
         const connectHandler = findOnHandler(mockSocket.on.mock.calls, 'connect');
         const disconnectHandler = findOnHandler(mockSocket.on.mock.calls, 'disconnect');
         connectHandler();
@@ -209,7 +215,7 @@ describe('playback-sync connection', () => {
     });
 
     it('recovers when first listPlaybackDevices call fails on connect', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       const connectHandler = findOnHandler(mockSocket.on.mock.calls, 'connect');
       let listDevicesEmits = 0;
       mockSocket.emit.mockImplementation((event, _data, cb) => {
@@ -232,7 +238,7 @@ describe('playback-sync connection', () => {
     });
 
     it('applies state from server on update event', () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       const updateHandler = findOnHandler(mockSocket.on.mock.calls, 'event:playback-state-updated');
 
       const newState = playbackStateFixture({ version: 2 });
@@ -242,14 +248,14 @@ describe('playback-sync connection', () => {
     });
 
     it('clears session when playback-session-ended fires', () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       const endedHandler = findOnHandler(mockSocket.on.mock.calls, 'event:playback-session-ended');
       endedHandler();
       expect(usePlayerStore.getState().clearSessionPlayback).toHaveBeenCalled();
     });
 
     it('applies current time update from server', () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       const timeHandler = findOnHandler(mockSocket.on.mock.calls, 'event:current-time-updated');
 
       vi.mocked(usePlayerStore.getState).mockReturnValue(
@@ -294,7 +300,7 @@ describe('playback-sync connection', () => {
     });
 
     it('handles connect errors and exceptions', () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       const errorHandler = findOnHandler(mockSocket.on.mock.calls, 'connect_error');
       const exceptionHandler = findOnHandler(mockSocket.on.mock.calls, 'exception');
 
@@ -309,21 +315,21 @@ describe('playback-sync connection', () => {
   describe('isPlaybackSyncConnected', () => {
     it('returns socket status', () => {
       expect(isPlaybackSyncConnected()).toBe(false);
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       expect(isPlaybackSyncConnected()).toBe(true);
     });
   });
 
   describe('getPlaybackSocket', () => {
     it('returns the socket', () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       expect(getPlaybackSocket()).toBe(mockSocket);
     });
   });
 
   describe('hydrate edge cases', () => {
     it('handles null payload', () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       const connectHandler = findOnHandler(mockSocket.on.mock.calls, 'connect');
       mockSocket.emit.mockImplementation(
         (event: string, _data: unknown, callback: (r: EmitCallbackPayload) => void) => {
@@ -336,7 +342,7 @@ describe('playback-sync connection', () => {
     });
 
     it('returns early if disconnected', () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       mockSocket.connected = false;
       const connectHandler = findOnHandler(mockSocket.on.mock.calls, 'connect');
       connectHandler();
@@ -346,5 +352,105 @@ describe('playback-sync connection', () => {
         expect.any(Function),
       );
     });
+  });
+
+  describe('a connection the server refused or closed', () => {
+    let accessToken: string | null;
+    let connectError: (...args: unknown[]) => void;
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      accessToken = 'expired';
+      vi.mocked(useAuthStore.getState).mockImplementation(
+        () => ({ accessToken }) as ReturnType<typeof useAuthStore.getState>,
+      );
+      connectPlaybackSync();
+      // What the socket does before each handshake.
+      vi.mocked(createPlaybackSocket).mock.calls[0]![0].getAccessToken();
+      connectError = findOnHandler(mockSocket.on.mock.calls, 'connect_error');
+      mockSocket.active = false;
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.mocked(console.error).mockRestore();
+    });
+
+    it('fetches a new access token and reconnects', async () => {
+      connectError({ message: 'Invalid token' });
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(restoreSessionFromCookie).toHaveBeenCalledOnce();
+      expect(mockSocket.connect).toHaveBeenCalledOnce();
+    });
+
+    it('reconnects after the server closed the connection', async () => {
+      findOnHandler(mockSocket.on.mock.calls, 'disconnect')('io server disconnect');
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(mockSocket.connect).toHaveBeenCalledOnce();
+    });
+
+    it('does not rotate a token that was already replaced', async () => {
+      accessToken = 'rotated';
+
+      connectError({ message: 'Invalid token' });
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(restoreSessionFromCookie).not.toHaveBeenCalled();
+      expect(mockSocket.connect).toHaveBeenCalledOnce();
+    });
+
+    it('waits longer after each refusal', async () => {
+      connectError({ message: 'Internal server error' });
+      await vi.advanceTimersByTimeAsync(1000);
+      connectError({ message: 'Internal server error' });
+      await vi.advanceTimersByTimeAsync(1999);
+
+      expect(mockSocket.connect).toHaveBeenCalledOnce();
+
+      await vi.advanceTimersByTimeAsync(1);
+
+      expect(mockSocket.connect).toHaveBeenCalledTimes(2);
+    });
+
+    it('leaves a dropped connection to Socket.IO', async () => {
+      mockSocket.active = true;
+
+      connectError({ message: 'xhr poll error' });
+      findOnHandler(mockSocket.on.mock.calls, 'disconnect')('transport close');
+      await vi.advanceTimersByTimeAsync(30_000);
+
+      expect(mockSocket.connect).not.toHaveBeenCalled();
+    });
+
+    it('gives up once playback sync is turned off', async () => {
+      connectError({ message: 'Invalid token' });
+
+      disconnectPlaybackSync();
+      await vi.advanceTimersByTimeAsync(30_000);
+
+      expect(restoreSessionFromCookie).not.toHaveBeenCalled();
+      expect(mockSocket.connect).not.toHaveBeenCalled();
+    });
+  });
+
+  it('ignores a hydrate the server refused', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    connectPlaybackSync();
+    findOnHandler(mockSocket.on.mock.calls, 'connect')();
+
+    findEmitAck(
+      mockSocket.emit.mock.calls,
+      'query:get-state',
+    )({
+      error: 'Internal server error',
+      code: 'INTERNAL_SERVER_ERROR',
+    });
+
+    expect(usePlayerStore.getState().applyPlaybackStateFromServer).not.toHaveBeenCalled();
+    expect(usePlayerStore.getState().clearSessionPlayback).not.toHaveBeenCalled();
+    vi.mocked(console.warn).mockRestore();
   });
 });

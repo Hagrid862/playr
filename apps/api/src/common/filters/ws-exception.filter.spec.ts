@@ -1,4 +1,4 @@
-import { ArgumentsHost, HttpException, HttpStatus } from '@nestjs/common';
+import { ArgumentsHost, ConflictException, HttpException, HttpStatus } from '@nestjs/common';
 import { BaseWsExceptionFilter, WsException } from '@nestjs/websockets';
 import { createMock } from '@repo/testing/nestjs';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
@@ -23,6 +23,7 @@ describe('PlaybackWsExceptionFilter', () => {
     // Arrange
     const mockClient = { emit: vi.fn() };
     const mockContext = {
+      getArgs: () => [mockClient, { foo: 'bar' }, 'test_pattern'],
       switchToWs: () => ({
         getClient: () => mockClient,
         getPattern: () => 'test_pattern',
@@ -59,7 +60,7 @@ describe('PlaybackWsExceptionFilter', () => {
     const superCatchSpy = vi
       .spyOn(BaseWsExceptionFilter.prototype, 'catch')
       .mockImplementation(() => {});
-    const mockHost = createMock<ArgumentsHost>();
+    const mockHost = createMock<ArgumentsHost>({ getArgs: (() => []) as any });
     const exception = new Error('Some generic error');
 
     // Act
@@ -67,5 +68,34 @@ describe('PlaybackWsExceptionFilter', () => {
 
     // Assert
     expect(superCatchSpy).toHaveBeenCalledWith(exception, mockHost);
+  });
+
+  describe('when the message asked for an acknowledgement', () => {
+    const ackFor = (exception: unknown) => {
+      const ack = vi.fn();
+      const host = createMock<ArgumentsHost>({
+        getArgs: (() => [{}, {}, ack, 'test_pattern']) as any,
+      });
+      vi.spyOn((filter as any).logger, 'error').mockImplementation(() => {});
+      filter.catch(exception, host);
+      return ack;
+    };
+
+    it.each([
+      [
+        new ConflictException('Expected version mismatch.'),
+        'Expected version mismatch.',
+        'CONFLICT',
+      ],
+      [
+        new WsException('Unauthorized: Session expired'),
+        'Unauthorized: Session expired',
+        'UNAUTHORIZED',
+      ],
+      [new WsException('Internal server error'), 'Internal server error', 'INTERNAL_SERVER_ERROR'],
+      [new Error('redis://secret@host is down'), 'Internal server error', 'INTERNAL_SERVER_ERROR'],
+    ])('should answer %s there', (exception, error, code) => {
+      expect(ackFor(exception)).toHaveBeenCalledExactlyOnceWith({ error, code });
+    });
   });
 });

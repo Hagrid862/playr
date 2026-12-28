@@ -14,7 +14,7 @@ describe('playback-socket', () => {
 
   it('creates socket with correct url and options', () => {
     const options = {
-      accessToken: 'token',
+      getAccessToken: () => 'token',
       playbackDeviceId: 'device-id',
       deviceName: 'Device',
       deviceIcon: 'desktop' as const,
@@ -23,21 +23,48 @@ describe('playback-socket', () => {
     createPlaybackSocket(options);
 
     expect(io).toHaveBeenCalledWith('http://api.test/playback', {
-      auth: {
-        token: 'token',
+      auth: expect.any(Function),
+      withCredentials: true,
+    });
+  });
+
+  it('reads the access token again on every handshake', () => {
+    const getAccessToken = vi.fn().mockReturnValueOnce('first').mockReturnValueOnce('rotated');
+    createPlaybackSocket({
+      getAccessToken,
+      playbackDeviceId: 'device-id',
+      deviceName: 'Device',
+      deviceIcon: 'desktop',
+    });
+    const { auth } = vi.mocked(io).mock.calls[0]![1] as {
+      auth: (send: (data: object) => void) => void;
+    };
+    const send = vi.fn();
+
+    auth(send);
+    auth(send);
+
+    expect(send.mock.calls.map(([data]) => data)).toEqual([
+      {
+        token: 'first',
         playbackDeviceId: 'device-id',
         deviceName: 'Device',
         deviceIcon: 'desktop',
       },
-      withCredentials: true,
-    });
+      {
+        token: 'rotated',
+        playbackDeviceId: 'device-id',
+        deviceName: 'Device',
+        deviceIcon: 'desktop',
+      },
+    ]);
   });
 
   it('handles trailing slash in api url', () => {
     vi.stubEnv('VITE_API_URL', 'http://api.test/');
 
     createPlaybackSocket({
-      accessToken: 'token',
+      getAccessToken: () => 'token',
       playbackDeviceId: 'id',
       deviceName: 'device',
       deviceIcon: 'desktop',
@@ -50,7 +77,7 @@ describe('playback-socket', () => {
     vi.stubEnv('VITE_API_URL', '');
 
     createPlaybackSocket({
-      accessToken: 'token',
+      getAccessToken: () => 'token',
       playbackDeviceId: 'id',
       deviceName: 'device',
       deviceIcon: 'desktop',

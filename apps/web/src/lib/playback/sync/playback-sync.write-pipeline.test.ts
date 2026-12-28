@@ -68,7 +68,7 @@ describe('playback-sync write pipeline', () => {
 
   describe('flushWriteQueue', () => {
     it('returns when a write is already in flight', () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       setWriteInFlight(true);
       flushWriteQueue();
       expect(mockSocket.emit).not.toHaveBeenCalledWith(
@@ -87,7 +87,7 @@ describe('playback-sync write pipeline', () => {
     });
 
     it('emits set-state if connected and track exists', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       afterLocalPlaybackMutation();
       await flushMicrotasks();
 
@@ -99,7 +99,7 @@ describe('playback-sync write pipeline', () => {
     });
 
     it('handles set-state response', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       afterLocalPlaybackMutation();
       await flushMicrotasks();
       const ack = findEmitAck(mockSocket.emit.mock.calls, 'command:set-state');
@@ -110,7 +110,7 @@ describe('playback-sync write pipeline', () => {
     });
 
     it('keeps the queued next track when a play ack arrives for the previous track', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       syncPlayingStateToServer(false);
       await flushMicrotasks();
       const ack = findEmitAck(mockSocket.emit.mock.calls, 'command:set-playing-state');
@@ -133,7 +133,7 @@ describe('playback-sync write pipeline', () => {
     });
 
     it('set-state ack without a playback state shape skips apply but still flushes', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       afterLocalPlaybackMutation();
       await flushMicrotasks();
       const applyPlaybackStateFromServer = usePlayerStore.getState().applyPlaybackStateFromServer;
@@ -145,7 +145,7 @@ describe('playback-sync write pipeline', () => {
     });
 
     it('second scheduleFlushWriteQueue before microtask is a no-op', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       afterLocalPlaybackMutation();
       afterLocalPlaybackMutation();
       await flushMicrotasks();
@@ -157,7 +157,7 @@ describe('playback-sync write pipeline', () => {
     });
 
     it('with claim: emits set-state with claimActiveDevice true and handles response', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       afterLocalPlaybackMutationWithClaim(true);
       await flushMicrotasks();
 
@@ -175,7 +175,7 @@ describe('playback-sync write pipeline', () => {
     });
 
     it('set-state ack with non-conflict error flushes without hydrate', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       afterLocalPlaybackMutation();
       await flushMicrotasks();
 
@@ -191,7 +191,7 @@ describe('playback-sync write pipeline', () => {
     });
 
     it('skips set-state emit when pending full flush sees no currentTrack', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       afterLocalPlaybackMutation();
 
       vi.mocked(usePlayerStore.getState).mockReturnValue(
@@ -211,7 +211,7 @@ describe('playback-sync write pipeline', () => {
     });
 
     it('on set-state version conflict accepts the other client’s state without replaying the failed write', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       afterLocalPlaybackMutation();
       await flushMicrotasks();
 
@@ -242,7 +242,7 @@ describe('playback-sync write pipeline', () => {
     });
 
     it('conflict hydrate with null get-state does not replay the failed write', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       afterLocalPlaybackMutation();
       await flushMicrotasks();
 
@@ -272,7 +272,7 @@ describe('playback-sync write pipeline', () => {
       vi.mocked(usePlayerStore.getState).mockReturnValue(
         createPlayerStateMock({ ...basePlaybackSyncTestState, currentTrack: null }),
       );
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       afterLocalPlaybackMutation();
       expect(mockSocket.emit).not.toHaveBeenCalledWith(
         'command:set-state',
@@ -285,7 +285,7 @@ describe('playback-sync write pipeline', () => {
       vi.mocked(usePlayerStore.getState).mockReturnValue(
         createPlayerStateMock({ ...basePlaybackSyncTestState, currentTrack: null }),
       );
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       afterLocalPlaybackMutationWithClaim(true);
       expect(mockSocket.emit).not.toHaveBeenCalledWith(
         'command:set-state',
@@ -307,7 +307,7 @@ describe('playback-sync write pipeline', () => {
 
   describe('syncPlayingStateToServer', () => {
     it('emits set-playing-state when version > 0 and no write is queued', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       syncPlayingStateToServer(false);
       await flushMicrotasks();
 
@@ -322,7 +322,7 @@ describe('playback-sync write pipeline', () => {
       vi.mocked(usePlayerStore.getState).mockReturnValue(
         createPlayerStateMock({ ...basePlaybackSyncTestState, isPlaying: false }),
       );
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       syncPlayingStateToServer(false);
       await flushMicrotasks();
 
@@ -337,7 +337,7 @@ describe('playback-sync write pipeline', () => {
       vi.mocked(usePlayerStore.getState).mockReturnValue(
         createPlayerStateMock({ ...basePlaybackSyncTestState, playbackVersion: 0 }),
       );
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       syncPlayingStateToServer(true);
       await flushMicrotasks();
 
@@ -349,7 +349,7 @@ describe('playback-sync write pipeline', () => {
     });
 
     it('invokes set-playing-state ack through handleSyncWriteAck (playing meta)', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       syncPlayingStateToServer(false);
       await flushMicrotasks();
 
@@ -361,7 +361,7 @@ describe('playback-sync write pipeline', () => {
     });
 
     it('set-playing-state conflict applies the authoritative snapshot', async () => {
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       syncPlayingStateToServer(false);
       await flushMicrotasks();
 
@@ -400,7 +400,7 @@ describe('playback-sync write pipeline', () => {
           playbackVersion: 1,
         }),
       );
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       syncPlayingStateToServer(false);
 
       vi.mocked(usePlayerStore.getState).mockReturnValue(
@@ -427,7 +427,7 @@ describe('playback-sync write pipeline', () => {
           playbackVersion: 1,
         }),
       );
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       syncPlayingStateToServer(false);
 
       vi.mocked(usePlayerStore.getState).mockReturnValue(
@@ -469,7 +469,7 @@ describe('playback-sync write pipeline', () => {
           playbackVersion: 1,
         }),
       );
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       afterLocalPlaybackMutation();
 
       vi.mocked(usePlayerStore.getState).mockReturnValue(
@@ -512,7 +512,7 @@ describe('playback-sync write pipeline', () => {
           playbackVersion: 1,
         }),
       );
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       afterLocalPlaybackMutation();
       await flushMicrotasks();
       expect(mockSocket.emit).toHaveBeenCalledWith(
@@ -547,7 +547,7 @@ describe('playback-sync write pipeline', () => {
           playbackVersion: 1,
         }),
       );
-      connectPlaybackSync('token');
+      connectPlaybackSync();
       afterLocalPlaybackMutation();
       await flushMicrotasks();
       expect(mockSocket.emit).toHaveBeenCalledWith(
